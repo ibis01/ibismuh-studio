@@ -93,7 +93,7 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
   const [nextKey,setNextKey]=useState(Math.max(0,...initialRows.map(r=>r.key))+1);
   // Comparison only; unsaved reference is not persisted or promoted to server authority.
   // A saved version can be compared on each edit; a resumed unsaved draft needs a new Apply.
-  const [narrationReference,setNarrationReference]=useState<DraftNarrationSnapshot|undefined>(()=>edit?{revision:edit.deck.fingerprint,rows:initialRows.map(({key,narration})=>({key,narration}))}:undefined);
+  const [narrationReference,setNarrationReference]=useState<DraftNarrationSnapshot|undefined>(()=>edit&&(edit.deck.version===4||edit.deck.version===5||edit.deck.version===6)?{revision:edit.deck.fingerprint,rows:initialRows.map(({key,narration})=>({key,narration}))}:undefined);
   const [sequenceNotice,setSequenceNotice]=useState("");
   const headlineInputs=useRef(new Map<number,HTMLInputElement>());
   const rowEditors=useRef(new Map<number,HTMLDivElement>());

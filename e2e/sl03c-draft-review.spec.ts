@@ -109,6 +109,15 @@ test("draft review explains blockers, focuses exact fields, and preserves saved 
     expect(nextState.deck.rows[2].spec.headline).toBe("Corrected ending");
     expect(nextState.job).toBeNull();
     expect(nextState.previewReadyIndices).toEqual([]);
+    // A silent saved version has no earlier spoken source. Choosing a voice
+    // must not create a bogus source comparison against empty narration.
+    await page.getByLabel("Edit current deck").click();
+    await expect(page.getByLabel("Director post-edit critique")).toContainText("Silent deck");
+    await page.getByLabel("Authored deck voice").selectOption("piper:en_US-joe-medium");
+    await page.getByLabel("Slide 1 narration").fill("Newly written narration, not an earlier source.");
+    await expect(page.getByLabel("Director post-edit critique")).toContainText("No narration reference for this session");
+    await expect(page.getByLabel("Director post-edit critique")).toContainText("Warnings: 0");
+    await page.getByRole("button",{name:"Discard draft",exact:true}).click();
     // An independent fictional tenant cannot read either immutable version.
     const outsider=await browser.newContext({baseURL:new URL(page.url()).origin});
     try {

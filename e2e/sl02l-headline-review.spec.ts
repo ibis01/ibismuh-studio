@@ -131,17 +131,26 @@ test("Source headline review is opt-in, atomically confirmed, and cannot overwri
 test("Deferred valid headline confirmation cannot cross a real private account switch",async({page,browser,baseURL})=>{
  test.setTimeout(240000);await register(page.request);const oldCookies=(await page.context().cookies()).filter(c=>c.name==="ibismuh_session");expect(oldCookies).toHaveLength(1);
  const separate=await browser.newContext({baseURL});await register(separate.request);const nextCookies=(await separate.cookies()).filter(c=>c.name==="ibismuh_session");expect(nextCookies).toHaveLength(1);
- let held:Awaited<ReturnType<typeof holdConfirmation>>|undefined,switched=false,authoredWrites=0,contaminatedCommonWrites=0;
+ let held:Awaited<ReturnType<typeof holdConfirmation>>|undefined,switched=false,authoredWrites=0,contaminatedCommonWrites=0,contaminatedAuthoredWrites=0;
  const authoredPath="/api/videos/authored-slides/creation-draft";
  page.on("request",r=>{
   if(!switched||r.method()!=="PUT")return;
   const path=new URL(r.url()).pathname;
-  if(path===authoredPath)authoredWrites++;
+  if(path===authoredPath){authoredWrites++;if(r.postData()?.includes("Fictional classroom model")||r.postData()?.includes("A classroom model shows a battery")||r.postData()?.includes("Actor A private correction"))contaminatedAuthoredWrites++;}
   if(path==="/api/videos/creation-draft"&&(r.postData()?.includes("Fictional classroom model")||r.postData()?.includes("A classroom model shows a battery")))contaminatedCommonWrites++;
  });
  async function privateReceipt(request:APIRequestContext){const r=await request.get(authoredPath);expect(r.ok()).toBe(true);return r.json();}
  try{
-  await openDraft(page);await review(page,1);await expect(page.getByLabel("Private authored creation draft")).toContainText("Saved to your account");
+  const initial=await openDraft(page);await review(page,1);
+  const accepted=page.waitForResponse(r=>r.url().endsWith(editorial)&&r.request().postDataJSON()?.action==="headline-confirm");
+  await page.getByLabel("Apply director storyboard").click();expect((await accepted).ok()).toBe(true);
+  await expect(page.getByLabel("Director post-edit critique")).toContainText("Comparing current narration");
+  await page.getByLabel("Slide 1 narration").fill(initial.rows[0].narration+" Actor A private correction.");
+  await expect(page.getByLabel("Director post-edit critique")).toContainText("Warnings: 1");
+  await page.getByLabel("Direct my video",{exact:true}).click();
+  const fresh=page.waitForResponse(r=>r.url().endsWith(direction)&&r.request().method()==="POST");
+  await page.getByLabel("Draft storyboard direction").click();expect((await fresh).ok()).toBe(true);
+  await review(page,1);await expect(page.getByLabel("Private authored creation draft")).toContainText("Saved to your account");
   const oldReceipt=await privateReceipt(page.request);expect(oldReceipt.scopeToken).toMatch(/^[a-f0-9]{64}$/);expect(oldReceipt.revision).not.toBeNull();
   held=await holdConfirmation(page);await page.getByLabel("Apply director storyboard").click();await held.started.promise;
   await page.context().addCookies(nextCookies);switched=true;await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
@@ -154,14 +163,25 @@ test("Deferred valid headline confirmation cannot cross a real private account s
   await expect(status.or(keynote).first()).toBeVisible({timeout:60000});if(!await status.isVisible())await keynote.click();
   await expect(status).toContainText("Ready",{timeout:60000});
   await expect(page.getByLabel("Open Creative Director")).toBeVisible();
-  // New actor has no applied reference or previous source comparison.
+  // B explicitly opens the editor and chooses narration; these are B's own
+  // legitimate draft edits. No A baseline, wording or warning may carry over.
   await expect(page.getByLabel("Director post-edit critique")).toHaveCount(0);
-  held.release.release();await held.completed.promise;
-  // Check beyond the existing 400ms autosave debounce: no old callback
-  // may write B's authored draft. Selecting B's lane above is an explicit
-  // common form choice; it must not contain the old creator's source.
+  await page.getByLabel("Open Creative Director").click();
+  await page.getByLabel("Authored deck voice").selectOption("piper:en_US-joe-medium");
+  const bCritique=page.getByLabel("Director post-edit critique");
+  await expect(bCritique).toContainText("No narration reference for this session");
+  await expect(bCritique).toContainText("Warnings: 0");
+  await expect(page.getByLabel("Authored deck title")).toHaveValue("");
+  await expect(page.getByLabel("Slide 1 narration")).toHaveValue("");
+  await expect(page.getByLabel("Draft slide sequence")).not.toContainText("Actor A private correction");
+  await expect(page.getByLabel("Private authored creation draft")).toContainText("Saved to your account");
+  const bReceipt=await privateReceipt(page.request);
+  expect(bReceipt.scopeToken).toBe(nextReceipt.scopeToken);expect(bReceipt.draft).not.toBeNull();
+  expect(JSON.stringify(bReceipt.draft)).not.toContain("Actor A private correction");
+  authoredWrites=0;held.release.release();await held.completed.promise;
+  // After B's own save, no old callback can alter it or add its source.
   await page.waitForTimeout(1200);
-  const data=await privateReceipt(page.request);expect(data.scopeToken).toBe(nextReceipt.scopeToken);expect(data.draft).toBeNull();expect(data.revision).toBeNull();expect(authoredWrites).toBe(0);expect(contaminatedCommonWrites).toBe(0);
+  const data=await privateReceipt(page.request);expect(data.scopeToken).toBe(nextReceipt.scopeToken);expect(data.draft).toEqual(bReceipt.draft);expect(data.revision).toBe(bReceipt.revision);expect(authoredWrites).toBe(0);expect(contaminatedAuthoredWrites).toBe(0);expect(contaminatedCommonWrites).toBe(0);
   const old=await browser.newContext({baseURL});try{await old.addCookies(oldCookies);const after=await privateReceipt(old.request);expect(after.revision).toBe(oldReceipt.revision);expect(after.draft).toEqual(oldReceipt.draft);}finally{await old.close();}
  }finally{if(held){held.release.release();await held.clear();}const old=await browser.newContext({baseURL});try{await old.addCookies(oldCookies);await old.request.post("/api/account/delete",{data:{confirm:"DELETE"}});}finally{await old.close();await separate.request.post("/api/account/delete",{data:{confirm:"DELETE"}});await separate.close();}}
 });
