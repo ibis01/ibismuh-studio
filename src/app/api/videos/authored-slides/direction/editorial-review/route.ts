@@ -2,6 +2,8 @@ import { NextRequest,NextResponse } from "next/server";
 import { requireUser } from "@/lib/ibismuh/tenant";
 import { AuthoredSlidesError,refuse } from "@/lib/ibismuh/authored-slides-source";
 import { reviewAuthoredAlternate } from "@/lib/ibismuh/authored-slide-alternate-review";
+import { isHeadlineReviewAction } from "@/lib/ibismuh/authored-slide-headline-contract";
+import { reviewAuthoredHeadlines } from "@/lib/ibismuh/authored-slide-headline-review-service";
 import { hitSharedBucket } from "@/lib/ibismuh/shared-rate-limit";
 export const dynamic="force-dynamic";
 const privateHeaders={"Cache-Control":"private, no-store"},maxBytes=256*1024;
@@ -19,6 +21,6 @@ export async function POST(req:NextRequest){
   if(!["owner","admin","editor"].includes(auth.ctx.role))return NextResponse.json({error:"Editor permission required"},{status:403,headers:privateHeaders});
   const limit=await hitSharedBucket("slide-editorial-review:"+auth.ctx.organizationId,20);
   if(!limit.ok)return NextResponse.json({error:"Editorial review request limit reached; try again shortly"},{status:429,headers:{...privateHeaders,"Retry-After":String(limit.retryAfterSec)}});
-  try{return NextResponse.json({review:await reviewAuthoredAlternate(await readBounded(req))},{headers:privateHeaders});}
+  try{const raw=await readBounded(req);return NextResponse.json({review:isHeadlineReviewAction(raw)?await reviewAuthoredHeadlines(raw):await reviewAuthoredAlternate(raw)},{headers:privateHeaders});}
   catch(e){return NextResponse.json({error:e instanceof AuthoredSlidesError?e.message:"Could not review the editorial alternate"},{status:e instanceof AuthoredSlidesError?e.status:500,headers:privateHeaders});}
 }

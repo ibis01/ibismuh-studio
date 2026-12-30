@@ -324,6 +324,10 @@ jobs:
         run: npm run test:sl02f-visual-advice
       - name: SL02G authenticated editorial alternate review (no provider)
         run: npm run test:sl02g-editorial-alternate
+      - name: SL02L source-literal headline advice (public tuning and strict response checks; no provider)
+        run: npm run test:sl02l-headline-review
+      - name: SL02L signed headline review (actual authenticated isolated SQLite; no provider)
+        run: npm run test:sl02l-headline-route
       - name: SL03C draft structural review (creator correction and no automatic approval)
         run: npm run test:sl03c-draft-review
       - name: Legacy script terminal request and complete-response safety (hermetic)

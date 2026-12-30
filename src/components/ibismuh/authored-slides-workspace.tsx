@@ -19,6 +19,7 @@ import {useDraftField,usePersonalCreationDraft} from "./personal-creation-draft-
 import type {PersonalSlideForm,PersonalSlideRow} from "@/lib/ibismuh/personal-creation-draft-contract";
 import { AuthoredSlidesDirection } from "./authored-slides-direction";
 import type { ModelDirectionDraft } from "@/lib/ibismuh/authored-slide-model-contract";
+import type { HeadlineChoice } from "@/lib/ibismuh/authored-slide-headline-contract";
 import type { AuthoredSlideDirectionDraft } from "@/lib/ibismuh/authored-slide-direction-contract";
 
 type Layout = "statement" | "steps" | "bars" | "photo";
@@ -67,7 +68,13 @@ function authorPayload(topic:string,aspect:"9:16"|"16:9",rows:DraftRow[],voice:L
 }
 export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreated:(video:VideoDTO)=>void;disabled?:boolean;edit?:EditSeed;onCancel?:()=>void}){
   const ctx=usePersonalCreationDraft(),personal=edit?null:ctx,restored=personal?.hasDraft?personal.draft.form:null;
-  const persist=<K extends keyof PersonalSlideForm>(key:K,value:PersonalSlideForm[K])=>personal?.change(old=>({...old,form:{...old.form,[key]:value}}));
+  // All editable form fields (including async image updates) call persist,
+  // even when editing a saved version without a private autosave controller.
+  // Advance synchronously before a deferred Director response can overwrite
+  // a newer edit; an old React callback retains access to this same ref.
+  const formEditEpoch=useRef(0);
+  const persist=<K extends keyof PersonalSlideForm>(key:K,value:PersonalSlideForm[K])=>{formEditEpoch.current++;personal?.change(old=>({...old,form:{...old.form,[key]:value}}));};
+  const captureFormEpoch=()=>formEditEpoch.current;
   const [expanded,setExpanded]=useDraftField(restored?.expanded??!!edit,v=>persist("expanded",v));
   const [directorInitiallyOpen,setDirectorInitiallyOpen]=useState(false);
   const [topic,setTopic]=useDraftField(edit?.topic??restored?.topic??"",v=>persist("topic",v));
@@ -98,6 +105,7 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
   const update=(key:number,patch:Partial<DraftRow>)=>{setSequenceNotice("");setRows(current=>current.map(row=>row.key===key?{...row,...patch}:row));};
   async function loadTracks(){setTracksLoading(true);setTracksError(null);try{const result=await requestJson<{tracks:AuthoredSlideMusicTrackDTO[]}>("/api/videos/authored-slide-music");setTracks(result.tracks);}catch(e){setTracksError(e instanceof Error?e.message:String(e));}finally{setTracksLoading(false);}}
   async function create(){
+    formEditEpoch.current++;
     const proof=personal&&!draftBlocked?await personal.verifyCurrent():null;
     if(personal&&!proof){setError("Review and save your private draft before creating.");return;}
     if(!creationAlive.current||personal&&!personal.isCurrent())return;
@@ -111,9 +119,10 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
       onCreated(video);
     }catch(err){setError(err instanceof Error?err.message:String(err));}finally{setSaving(false);}
   }
-  function applyDirection(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,selectedAssets:Record<string,AuthoredSlideAssetDTO>){
-    if(!narrated||saving||rows.some(r=>r.imageBusy))return;
-    setTopic(draft.topic);setRows(draft.rows.map((row,i)=>{const image=selectedAssets[row.sceneRef]??null;const layout:Layout=image?(row.layout==="steps"?"steps":"photo"):row.layout==="steps"?"steps":"statement";return {...newRow(nextKey+i,layout),durationMs:row.durationMs,headline:row.headline,narration:row.narration,steps:row.steps??["","",""],image,fit:"contain" as const};}));setNextKey(k=>k+draft.rows.length);setMusic(null);setError(null);setSequenceNotice("");
+  function applyDirection(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,selectedAssets:Record<string,AuthoredSlideAssetDTO>,headlineChoices?:Readonly<Record<string,HeadlineChoice>>,expectedFormEpoch?:number):boolean{
+    if(!creationAlive.current||!narrated||saving||rows.some(r=>r.imageBusy)||ctx&&!ctx.isCurrent()||
+       expectedFormEpoch!==undefined&&expectedFormEpoch!==formEditEpoch.current)return false;
+    setTopic(draft.topic);setRows(draft.rows.map((row,i)=>{const image=selectedAssets[row.sceneRef]??null;const layout:Layout=image?(row.layout==="steps"?"steps":"photo"):row.layout==="steps"?"steps":"statement";return {...newRow(nextKey+i,layout),durationMs:row.durationMs,headline:headlineChoices?.[row.sceneRef]?.text??row.headline,narration:row.narration,steps:row.steps??["","",""],image,fit:"contain" as const};}));setNextKey(k=>k+draft.rows.length);setMusic(null);setError(null);setSequenceNotice("");return true;
   }
   const anyImageBusy=rows.some(row=>row.imageBusy);
   const pendingMedia=rows.some(r=>r.pendingImage&&(r.layout==="photo"||r.layout==="steps")&&!r.image)||!!pendingMusic;
@@ -177,7 +186,7 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
       {warningNeedsReview&&personal?.phase==="saved"&&<div className="rounded-lg border border-amber-400/30 p-3 text-sm"><p>Review changed draft references. Unavailable images must be chosen again and unavailable music stays off.</p><Button type="button" size="sm" variant="outline" onClick={reviewRemoved}>{removedRowKeys.length||removedMusic?"Clear unavailable choices":"Use these reviewed choices"}</Button></div>}
       {pendingMusic&&<div className="text-sm text-muted-foreground">A previous soundtrack was saved. Choose a current approved track again, or <Button type="button" size="sm" variant="outline" onClick={()=>{setPendingMusic(null);setMusic(null);persist("pendingMusic",null);}}>Keep music off</Button>.</div>}
       {narrated&&<div className="min-w-0 rounded-xl border border-border bg-background/40 p-3 space-y-3"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-sm font-semibold">Original background music</p><p className="text-xs text-muted-foreground">Off unless you choose it. Use an approved native original V3 track; audition the actual voice-and-score mix after saving.</p></div><Button type="button" variant="outline" size="sm" onClick={()=>{if(!musicExpanded)void loadTracks();setMusicExpanded(v=>!v);}}>{musicExpanded?"Hide music options":"Choose music"}</Button></div>{musicExpanded&&<><div className="flex gap-2 flex-wrap"><Button type="button" variant="outline" size="sm" disabled={tracksLoading} onClick={()=>void loadTracks()}>Refresh approved tracks</Button><a className="text-xs text-primary underline self-center" href="/#/music" target="_blank" rel="noreferrer">Open Music Workshop</a></div>{tracksError&&<p role="alert" className="text-xs text-red-300">{tracksError}</p>}<label className="grid gap-1 text-xs">Original score<select aria-label="Authored original music track" className={inputClass} disabled={saving||tracksLoading} value={music?.trackId??""} onChange={e=>{setPendingMusic(null);const trackId=e.target.value;setMusic(trackId?{trackId,gain:.12,fadeInSec:2,fadeOutSec:3,duckIntensity:"standard"}:null);}}><option value="">Off · narration only</option>{music&&!tracks.some(t=>t.id===music.trackId)&&<option value={music.trackId}>Previously selected · verify availability</option>}{tracks.map(t=><option key={t.id} value={t.id} disabled={t.durationSec*1000<totalMs}>{t.name} · {t.durationSec}s{t.durationSec*1000<totalMs?" (too short)":""}</option>)}</select></label>{music&&<>{tracks.find(t=>t.id===music.trackId)&&<audio controls preload="none" aria-label="Original score audition" src={tracks.find(t=>t.id===music.trackId)?.previewUrl} className="w-full"/>}<div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-xs">Bed gain · {Math.round(music.gain*100)}%<input className="w-full accent-primary" type="range" aria-label="Authored music gain" min=".01" max=".30" step=".01" value={music.gain} disabled={saving} onChange={e=>setMusic({...music,gain:Number(e.target.value)})}/></label><label className="grid gap-1 text-xs">Voice ducking<select aria-label="Authored music ducking" className={inputClass} disabled={saving} value={music.duckIntensity} onChange={e=>setMusic({...music,duckIntensity:e.target.value as AuthoredSlideMusicControls["duckIntensity"]})}>{["off","subtle","standard","strong"].map(v=><option key={v}>{v}</option>)}</select></label><label className="grid gap-1 text-xs">Fade in (seconds)<input type="number" aria-label="Authored music fade in" className={inputClass} min="0" max="10" step="1" value={music.fadeInSec} onChange={e=>setMusic({...music,fadeInSec:Number(e.target.value)})}/></label><label className="grid gap-1 text-xs">Fade out (seconds)<input type="number" aria-label="Authored music fade out" className={inputClass} min="0" max="10" step="1" value={music.fadeOutSec} onChange={e=>setMusic({...music,fadeOutSec:Number(e.target.value)})}/></label></div></>}</>}</div>}
-      {(!edit||narrated)&&<AuthoredSlidesDirection revision={edit?{videoId:edit.videoId,expectedFingerprint:edit.deck.fingerprint}:null} initialOpen={directorInitiallyOpen} topic={topic} aspect={aspect} narrated={narrated} disabled={saving||anyImageBusy||disabled} initialScript={edit?draftFromDeck(edit.deck).map(r=>r.narration).filter(Boolean).join(" "):""} onApply={applyDirection}/>}
+      {(!edit||narrated)&&<AuthoredSlidesDirection revision={edit?{videoId:edit.videoId,expectedFingerprint:edit.deck.fingerprint}:null} initialOpen={directorInitiallyOpen} topic={topic} aspect={aspect} narrated={narrated} disabled={saving||anyImageBusy||disabled} initialScript={edit?draftFromDeck(edit.deck).map(r=>r.narration).filter(Boolean).join(" "):""} captureFormEpoch={captureFormEpoch} onApply={applyDirection}/>}
       <AuthoredSlidesSequence rows={rows} narrated={narrated} disabled={saving||anyImageBusy||disabled} onJump={focusSequenceRow} onDuplicate={duplicateSlide} notice={sequenceNotice} review={draftReview} onCorrect={focusReviewField} onTitle={focusDeckTitle}/>
       <div className="grid gap-3" aria-label="Authored slide rows">
         {rows.map((row,i)=><div key={row.key} ref={node=>{if(node)rowEditors.current.set(row.key,node);else rowEditors.current.delete(row.key);}} className="min-w-0 rounded-xl border border-border bg-background/40 p-3 sm:p-4 space-y-3">
