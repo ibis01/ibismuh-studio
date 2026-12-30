@@ -13,6 +13,7 @@
 
 export const DEFAULT_SETTINGS: Record<string, string> = {
   defaultVoice: "jam",
+  defaultStoryVoice: "",
   defaultSpeed: "1",
   defaultTone: "informative",
   defaultLength: "medium",

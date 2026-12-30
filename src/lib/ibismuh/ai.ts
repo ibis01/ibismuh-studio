@@ -1,6 +1,8 @@
 // AI pipeline services for Ibismuh Studio — LLM script generation, TTS voiceover, thumbnail art.
 // z-ai-web-dev-sdk is used server-side only.
 
+import { stageLegacyDirectReads, checkLegacyDirectReady } from "./legacy-local-voice";
+import { isLegacyDirectSelection } from "./legacy-voice-selection";
 import fs from "fs";
 import path from "path";
 import { mergeWavs } from "./wav";
@@ -573,10 +575,19 @@ export async function generateVoiceover(opts: {
   voice: string;
   speed: number;
   videoId: string;
+  signal?:AbortSignal;
+  beforePublish?:()=>Promise<void>;
 }): Promise<{ durationSec: number; fileBytes: number }> {
   const speech = scriptToSpeech(opts.script);
   if (!speech) throw new Error("Script has no speakable content");
 
+  if(isLegacyDirectSelection(opts.voice)){
+    await checkLegacyDirectReady(opts.voice,opts.speed,"script");
+    const [read]=await stageLegacyDirectReads([speech],opts.voice,opts.signal);
+    await opts.beforePublish?.();
+    await storage.put(`${opts.videoId}/voiceover.wav`,read.buffer);
+    return {durationSec:read.durationSec,fileBytes:read.buffer.length};
+  }
   const chunks = splitForTts(speech);
   if (chunks.length === 0) throw new Error("Nothing to speak");
 

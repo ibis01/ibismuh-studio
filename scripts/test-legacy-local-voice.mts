@@ -1,0 +1,163 @@
+// Hermetic authenticated legacy API + durable queue proof. Fictional PCM only.
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { NextRequest } from "next/server";
+const mark="legacyvoice"+randomBytes(4).toString("hex"),secret=randomBytes(32).toString("hex"),root=await fs.mkdtemp(path.join(os.tmpdir(),"legacy-voice-fixture-"));
+process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=root;process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
+delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
+const {signToken}=await import("../src/lib/ibismuh/auth-token"),{withCtx}=await import("../src/lib/ibismuh/tenant");
+const {DIRECT_VOICES}=await import("../src/lib/ibismuh/providers/direct-voice-contract");
+const {legacyDirectChunks}=await import("../src/lib/ibismuh/legacy-local-voice");
+const {GET:catalog}=await import("../src/app/api/settings/voices/route");
+const {POST:preview}=await import("../src/app/api/settings/voices/preview/route");
+const {GET:settings,PUT:saveSettings}=await import("../src/app/api/settings/route");
+const {GET:getVideo,PATCH:patch}=await import("../src/app/api/videos/[id]/route");
+const {POST:generate}=await import("../src/app/api/videos/[id]/voiceover/route");
+const {POST:swap}=await import("../src/app/api/videos/[id]/studio/voice/route");
+const {setClaiming,tickQueue}=await import("../src/lib/ibismuh/queue");
+const {registerDefaultHandlers}=await import("../src/lib/ibismuh/queue-handlers");registerDefaultHandlers();
+const {assembleTimeline,serializeTimeline,parseTimeline}=await import("../src/lib/ibismuh/timeline");
+const {wavDurationSec}=await import("../src/lib/ibismuh/wav");
+const storage=await import("../src/lib/ibismuh/storage");
+const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
+const {setUserSetting}=await import("../src/lib/ibismuh/settings");
+let orgId="",userId="",foreignId="",foreignOrg="",calls=0;
+const oldFetch=globalThis.fetch,refuse=()=>{calls++;throw Error("Network forbidden in legacy voice fixture");};globalThis.fetch=async()=>refuse();__installTestTransport(refuse);
+const worker=path.join(root,"synthetic-voice-worker"),fail=path.join(root,"fail");
+try {
+ await fs.writeFile(worker,`#!/usr/bin/python3
+import sys,json,wave,struct
+from pathlib import Path
+req=json.loads(Path(sys.argv[sys.argv.index('--request')+1]).read_text());out=Path(sys.argv[sys.argv.index('--out')+1])
+if Path(${JSON.stringify(fail)}).exists():
+ (out/'error.json').write_text(json.dumps({'phase':'configuration'}));sys.exit(1)
+rate=24000 if req['voice'].startswith('kokoro:') else 22050
+frames=rate if req['voice'].startswith('kokoro:') else rate*2
+parts=[]
+for i,text in enumerate(req['texts']):
+ with wave.open(str(out/f'{i:03d}.wav'),'wb') as f:
+  f.setparams((1,2,rate,0,'NONE','not compressed'));f.writeframes(struct.pack('<h',700)*frames)
+ parts.append({'frames':frames,'sampleRate':rate,'wallMs':1})
+(out/'receipt.json').write_text(json.dumps({'voice':req['voice'],'purpose':req.get('purpose'),'parts':parts,'modelLoadMs':1,'maxRssKiB':1}))
+`,{mode:0o700});
+ orgId=(await db.organization.create({data:{name:mark,slug:mark}})).id;
+ userId=(await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional",passwordHash:"fixture"}})).id;
+ await db.membership.create({data:{organizationId:orgId,userId,role:"owner"}});
+ foreignOrg=(await db.organization.create({data:{name:mark+"foreign",slug:mark+"foreign"}})).id;
+ foreignId=(await db.user.create({data:{email:mark+"foreign@fixture.test",name:"Foreign",passwordHash:"fixture"}})).id;
+ await db.membership.create({data:{organizationId:foreignOrg,userId:foreignId,role:"owner"}});
+ async function token(uid:string,jti:string){await db.apiToken.create({data:{userId:uid,jti,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});return signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti,uid},secret);}
+ const auth=await token(userId,mark),foreign=await token(foreignId,mark+"foreign");
+ const ctx={organizationId:orgId,userId,role:"owner"},scoped=<T>(f:()=>Promise<T>)=>withCtx(ctx,f);
+ const req=(url:string,body?:unknown,method=body===undefined?"GET":"POST",bearer=auth)=>new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+bearer,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const heart="kokoro:af_heart",joe="piper:en_US-joe-medium";
+ assert.deepEqual(legacyDirectChunks("A sentence.  Unpunctuated tail"),["A sentence.","Unpunctuated tail"]);
+ assert.equal((await preview(req("/api/settings/voices/preview",{voice:heart}))).status,503);
+ const scenes=[{index:1,title:"Bridge",narration:"A fictional bridge. Final phrase",visual:"Manual visual",camera:"pan",mood:"calm",caption:"Manual caption",captionUser:true,hostInScene:false,rehook:false,sfx:"none"},{index:2,title:"Inspection",narration:"Inspect carefully.",visual:"Manual second visual",camera:"still",mood:"calm",caption:"Second caption",hostInScene:false,rehook:false,sfx:"none"}];
+ const video=await db.video.create({data:{organizationId:orgId,topic:"Fictional bridge",niche:"education",format:"story",renderMode:"kenburns",lane:"story",script:scenes.map(s=>s.narration).join(" "),scenes:JSON.stringify(scenes),voice:"af_heart",status:"scripted"}});
+ const id=video.id,base="/api/videos/"+id,scope={params:Promise.resolve({id})};
+ assert.equal((await patch(req(base,{voice:heart},"PATCH"),scope)).status,503);
+ assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,"af_heart");
+ for(const v of DIRECT_VOICES)for(const file of v.files)await fs.writeFile(path.join(root,file),"synthetic fixture model presence");
+ process.env.IBISMUH_LOCAL_TTS_PYTHON=worker;process.env.IBISMUH_LOCAL_TTS_MODEL_DIR=root;
+ // Scope the fake actor to a keyless HTTP Kokoro selection, not real provider configuration.
+ await scoped(()=>setUserSetting("ai.tts",JSON.stringify({provider:"kokoro",model:"kokoro"})));
+ const cat=await catalog(req("/api/settings/voices?local=story"));assert.equal(cat.status,200);
+ const c=await cat.json();assert.equal(c.provider,"kokoro");assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="af_heart"&&v.disabled));assert.equal((await preview(req("/api/settings/voices/preview",{voice:"af_heart"}))).status,400);assert.equal(c.voices.filter((v:{local?:boolean})=>v.local).length,DIRECT_VOICES.length);
+ const classic=await (await catalog(req("/api/settings/voices?local=script"))).json();assert.equal(classic.voices.filter((v:{local?:boolean})=>v.local).length,2);
+ const aud=await preview(req("/api/settings/voices/preview",{voice:heart}));assert.equal(aud.status,200);assert.equal(aud.headers.get("X-Studio-Voice-Transport"),"local-direct");assert.equal(wavDurationSec(Buffer.from(await aud.arrayBuffer())),1);
+ assert.equal((await preview(req("/api/settings/voices/preview",{voice:heart,speed:1.2}))).status,400);
+ assert.equal((await preview(req("/api/settings/voices/preview",{voice:"kokoro:unknown"}))).status,400);
+ const defaults=await saveSettings(req("/api/settings",{defaultStoryVoice:heart},"PUT"));assert.equal(defaults.status,200,await defaults.clone().text());
+ const prefs=(await (await settings(req("/api/settings"))).json()).settings;assert.equal(prefs.defaultStoryVoice,heart);assert.equal(prefs.defaultVoice,"jam");
+ assert.equal((await saveSettings(req("/api/settings",{defaultVoice:heart},"PUT"))).status,400);
+ assert.equal((await patch(req(base,{voice:heart},"PATCH",foreign),scope)).status,404);
+ const saved=await patch(req(base,{voice:heart},"PATCH"),scope);assert.equal(saved.status,200,await saved.clone().text());
+ const queued=await generate(req(base+"/voiceover",{mode:"tts"}),scope);assert.equal(queued.status,202,await queued.clone().text());
+ const j=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover",status:"pending"}});
+ setClaiming(true);await tickQueue();
+ let terminal=await db.job.findUniqueOrThrow({where:{id:j.id}});
+ for(let i=0;i<100&&!["done","failed"].includes(terminal.status);i++){
+  await new Promise(r=>setTimeout(r,100));terminal=await db.job.findUniqueOrThrow({where:{id:j.id}});
+ }
+ setClaiming(false);
+ assert.equal(terminal.status,"done",terminal.error??"");
+ const done=await db.video.findUniqueOrThrow({where:{id}});assert.equal(done.hasVoiceover,true);assert.equal(done.audioDuration,3);
+ const doc=assembleTimeline(scenes,{renderMode:"kenburns",wavDurations:{1:2,2:1}}),serialized=serializeTimeline(doc);
+ await db.video.update({where:{id},data:{timeline:serialized,hasVideo:true,openingVoiceApprovedAt:new Date()}});
+ const old=await scoped(()=>storage.get(id+"/voiceover.wav"));assert.equal(wavDurationSec(old),3);
+ await scoped(()=>storage.put(id+"/final.mp4",Buffer.from("fictional-old-render")));
+ await fs.writeFile(fail,"1");
+ const refused=await swap(req(base+"/studio/voice",{voice:joe}),scope);assert.ok(refused.status>=400);
+ assert.deepEqual(await scoped(()=>storage.get(id+"/voiceover.wav")),old);
+ assert.equal((await db.video.findUniqueOrThrow({where:{id}})).timeline,serialized);
+ assert.equal((await scoped(()=>storage.get(id+"/final.mp4"))).toString(),"fictional-old-render");
+ await fs.rm(fail);
+ const changed=await swap(req(base+"/studio/voice",{voice:joe}),scope);assert.equal(changed.status,200,await changed.clone().text());
+ const updated=await db.video.findUniqueOrThrow({where:{id}});assert.equal(updated.voice,joe);assert.equal(updated.audioDuration,6);assert.equal(updated.openingVoiceApprovedAt,null);
+ assert.equal(parseTimeline(updated.timeline)?.scenes[0].caption?.text,doc.scenes[0].caption?.text);
+ assert.equal(JSON.parse(updated.scenes!)[0].visual,"Manual visual");
+ assert.equal(wavDurationSec(await scoped(()=>storage.get(id+"/voiceover.wav"))),6);
+ assert.equal(await db.usageRecord.count({where:{organizationId:orgId}}),0);
+ assert.equal(await db.spendReservation.count({where:{organizationId:orgId}}),0);assert.equal(calls,0);
+ if(process.argv.includes("browser")){
+   const {spawn}=await import("node:child_process"),{createServer}=await import("node:net"),{request}=await import("node:http"),{chromium}=await import("playwright"),{createWriteStream}=await import("node:fs");
+   const port=await new Promise<number>(resolve=>{const s=createServer();s.listen(0,"127.0.0.1",()=>{const a=s.address();assert.ok(typeof a==="object"&&a);s.close(()=>resolve(a.port));});});
+   const base="http://127.0.0.1:"+port,log=createWriteStream("/tmp/legacy-local-ui-"+port+".log",{flags:"wx",mode:0o600});
+   const server=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--hostname","127.0.0.1","--port",String(port)],{env:{...process.env,NODE_ENV:"development",NEXT_TELEMETRY_DISABLED:"1",IBISMUH_STUDIO_ENQUEUE_ONLY:"1",IBISMUH_STUDIO_EMAIL_MODE:"console"},stdio:["ignore","pipe","pipe"]});
+   server.stdout.pipe(log,{end:false});server.stderr.pipe(log,{end:false});server.once("exit",()=>log.end());
+   let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+   try{
+     const until=Date.now()+240000;
+     for(const target of ["/","/api/auth/status"]){
+       let ready=false;
+       while(Date.now()<until&&!ready){
+         if(server.exitCode!==null)throw Error("Isolated UI server exited");
+         ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{authorization:"Bearer "+auth}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
+         if(!ready)await new Promise(r=>setTimeout(r,500));
+       }assert.ok(ready,"Isolated browser server not ready: "+target);
+     }
+     browser=await chromium.launch({executablePath:process.env.LEGACY_VOICE_CHROMIUM??chromium.executablePath(),headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
+     const page=await browser.newPage({viewport:{width:1440,height:920},extraHTTPHeaders:{authorization:"Bearer "+auth}});
+     await page.route("**/*",async r=>{
+       const u=new URL(r.request().url());if(u.origin!==new URL(base).origin)return r.abort();
+       const method=r.request().method(),body=r.request().postData(),request=new NextRequest("http://localhost"+u.pathname+u.search,{method,headers:{authorization:"Bearer "+auth,"content-type":"application/json"},...(body===null?{}:{body})});
+       let result:Response|undefined;
+       if(u.pathname==="/api/settings/voices")result=await catalog(request);
+       else if(u.pathname==="/api/settings/voices/preview")result=await preview(request);
+       else if(u.pathname==="/api/settings")result=method==="PUT"?await saveSettings(request):await settings(request);
+       else if(u.pathname==="/api/videos/"+id)result=method==="PATCH"?await patch(request,scope):await getVideo(request,scope);
+       else if(u.pathname==="/api/videos/"+id+"/studio/voice")result=await swap(request,scope);
+       if(result)return r.fulfill({status:result.status,headers:Object.fromEntries(result.headers.entries()),body:Buffer.from(await result.arrayBuffer())});
+       if(u.pathname==="/api/music")return r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({tracks:[]})});
+       return r.continue();
+     });
+     await page.goto(base+"/#/voice",{timeout:120000});
+     await page.getByText("Narration voices",{exact:true}).waitFor({timeout:120000});
+     const card=page.locator('[data-slot="card"]').filter({has:page.getByText("Joe — local Piper (male)",{exact:true})});
+     await card.waitFor();
+     const audition=page.waitForResponse(r=>r.url().endsWith("/api/settings/voices/preview")&&r.request().method()==="POST");
+     await card.getByRole("button",{name:"Audition",exact:true}).click();const audio=await audition;assert.equal(audio.status(),200);assert.equal(audio.headers()["x-studio-voice-transport"],"local-direct");
+     await card.getByRole("button",{name:"Set Story default"}).click();
+     await card.getByText("Story default",{exact:true}).waitFor();
+     await page.reload({timeout:120000});await card.getByText("Story default",{exact:true}).waitFor({timeout:30000});
+     await page.goto(base+"/#/inspector/"+id,{timeout:120000});
+     await page.getByRole("button",{name:/Change the voice/}).click();
+     const panel=page.locator("div").filter({has:page.getByRole("button",{name:"Regenerate with this voice"})}).last();
+     await page.getByRole("combobox").filter({hasText:/Joe — local Piper/}).click();
+     await page.getByRole("option",{name:/Heart — local Kokoro/}).click();
+     const requested=page.waitForResponse(r=>r.url().endsWith("/studio/voice")&&r.request().method()==="POST");
+     await panel.getByRole("button",{name:"Regenerate with this voice"}).click();
+     assert.equal((await requested).status(),200);
+     await page.getByRole("button",{name:/Change the voice/}).waitFor();
+     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,heart);
+     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).audioDuration,3);
+     console.log(JSON.stringify({nativeBrowser:true,lowerVoiceStudio:true,storyDefaultReload:true,inspectorRevoice:true,syntheticPCM:true}));
+   }finally{await browser?.close();server.kill("SIGTERM");}
+ }
+ console.log(JSON.stringify({ok:true,initialSeconds:3,revoiceSeconds:6,failedSwapPreserved:true,networkAttempts:calls,usage:0,spend:0}));
+}finally{__installTestTransport(null);globalThis.fetch=oldFetch;for(const organizationId of [orgId,foreignOrg])if(organizationId)await db.organization.deleteMany({where:{id:organizationId}});for(const id of [userId,foreignId])if(id)await db.user.deleteMany({where:{id}});await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

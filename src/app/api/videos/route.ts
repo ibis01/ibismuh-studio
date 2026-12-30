@@ -1,3 +1,6 @@
+import { isLegacyDirectSelection,legacyDirectScope } from "@/lib/ibismuh/legacy-voice-selection";
+import { checkLegacyDirectReady } from "@/lib/ibismuh/legacy-local-voice";
+import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -172,6 +175,10 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       lane = laneInput;
+    }
+    if(isLegacyDirectSelection(voice)){
+      try{await checkLegacyDirectReady(voice,ttsSpeed,legacyDirectScope({format,lane,renderMode,characterId}));}
+      catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
     }
 
     // S49 — the content policy (Islamic visual protection). Snapped against

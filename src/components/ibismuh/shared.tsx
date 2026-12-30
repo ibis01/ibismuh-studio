@@ -1,5 +1,6 @@
 "use client";
 
+import { isLegacyDirectSelection,legacyDirectCompatible,type LegacyDirectScope } from "@/lib/ibismuh/legacy-voice-selection";
 import { useEffect, useSyncExternalStore, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,9 @@ export const VOICES_CHANGED_EVENT = "ibismuh:voices-changed";
 
 export type CloneStatus = "ready" | "needs-setup" | "zhipu-ready" | "unknown";
 
-export function useVoices() {
-  const [voices, setVoices] = useState<{ id: string; label: string }[]>(() =>
+export type PickerVoice={id:string;label:string;local?:boolean;disabled?:boolean;reason?:string};
+export function useVoices(localScope?:LegacyDirectScope) {
+  const [voices, setVoices] = useState<PickerVoice[]>(() =>
     VOICES.map((v) => ({ id: v.id, label: v.label }))
   );
   const [provider, setProvider] = useState("");
@@ -41,7 +43,7 @@ export function useVoices() {
   useEffect(() => {
     let cancelled = false;
     const load = () => {
-      fetch("/api/settings/voices", { cache: "no-store" })
+      fetch("/api/settings/voices"+(localScope?"?local="+localScope:""), { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (cancelled || !d?.voices?.length) return;
@@ -69,9 +71,9 @@ export function useVoices() {
       cancelled = true;
       window.removeEventListener(VOICES_CHANGED_EVENT, load);
     };
-  }, []);
+  }, [localScope]);
 
-  return { voices, provider, canClone, cloneStatus, cloneHint, cloneProvider };
+  return { voices:voices.filter(v=>!isLegacyDirectSelection(v.id)||legacyDirectCompatible(v.id,localScope)), provider, canClone, cloneStatus, cloneHint, cloneProvider };
 }
 
 export function StatusBadge({
@@ -531,6 +533,7 @@ function setPreviewState(partial: Partial<PreviewState>) {
 function stopPreviewAudio() {
   if (previewAudio) {
     previewAudio.pause();
+    if(previewState.playing&&isLegacyDirectSelection(previewState.playing))URL.revokeObjectURL(previewAudio.src);
     previewAudio.src = "";
     previewAudio = null;
   }
@@ -568,7 +571,8 @@ function toggleVoicePreview(voiceId: string) {
   stopPreviewAudio();
   setPreviewState({ loading: voiceId, error: null });
 
-  const cached = previewBlobUrls.get(voiceId);
+  const direct=isLegacyDirectSelection(voiceId);
+  const cached = direct?undefined:previewBlobUrls.get(voiceId);
   const ready = cached ? Promise.resolve(cached) : fetchPreviewBlob(voiceId);
 
   ready
@@ -577,14 +581,16 @@ function toggleVoicePreview(voiceId: string) {
       // cached blob, but don't play it.
       if (previewState.loading !== voiceId) return;
       const url = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
-      if (typeof blobOrUrl !== "string") previewBlobUrls.set(voiceId, url);
+      if (typeof blobOrUrl !== "string"&&!direct) previewBlobUrls.set(voiceId, url);
       const audio = new Audio(url);
       previewAudio = audio;
       audio.onended = () => {
+        if(direct)URL.revokeObjectURL(url);
         previewAudio = null;
         if (previewState.playing === voiceId) setPreviewState({ playing: null });
       };
       audio.onerror = () => {
+        if(direct)URL.revokeObjectURL(url);
         previewAudio = null;
         setPreviewState({ playing: null, error: "Couldn't play the preview" });
       };
@@ -630,7 +636,7 @@ export function VoiceSelectWithPreview({
 }: {
   value: string;
   onValueChange: (voice: string) => void;
-  voices: { id: string; label: string }[];
+  voices: PickerVoice[];
   disabled?: boolean;
   className?: string;
   triggerClassName?: string;
@@ -656,6 +662,8 @@ export function VoiceSelectWithPreview({
                 key={v.id}
                 value={v.id}
                 textValue={v.label}
+                disabled={v.disabled}
+                title={v.reason}
                 className={clsx(
                   "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none",
                   "focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
@@ -669,7 +677,7 @@ export function VoiceSelectWithPreview({
                   </SelectPrimitive.ItemIndicator>
                 </span>
                 <SelectPrimitive.ItemText asChild>
-                  <span className="truncate flex-1">{v.label}</span>
+                  <span className="truncate flex-1">{v.label}{v.disabled&&v.reason?" — "+v.reason:""}</span>
                 </SelectPrimitive.ItemText>
                 <button
                   type="button"

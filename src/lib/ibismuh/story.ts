@@ -3,6 +3,9 @@
 // final video timeline maps 1:1 to scenes, and SRT caption building.
 // The `render.ts` compositor consumes these artifacts to assemble the MP4.
 
+import { directAuditionIdentity } from "./providers/direct-voice-contract";
+import { stageLegacyDirectReads,checkLegacyDirectReady } from "./legacy-local-voice";
+import { isLegacyDirectSelection } from "./legacy-voice-selection";
 import { execFile } from "child_process";
 import fs from "fs";
 import path from "path";
@@ -1459,7 +1462,16 @@ export async function generateSceneVoiceovers(opts: {
   /** Programme V — the Voice Director's per-scene directives (optional;
    *  absent scenes ride the classic path). */
   directing?: Map<number, SceneVoiceDirective> | null;
+  signal?:AbortSignal;
+  beforePublish?:()=>Promise<void>;
 }): Promise<{ durationSec: number; sceneDurations: number[] }> {
+  if(isLegacyDirectSelection(opts.voice)){
+    await checkLegacyDirectReady(opts.voice,opts.speed,"story");
+    if(opts.pacing?.size||opts.directing?.size)throw Error("Installed local narration cannot change the approved pace or expression");
+    const reads=await stageLegacyDirectReads(opts.scenes.map(s=>s.narration),opts.voice,opts.signal);
+    await opts.beforePublish?.();
+    return publishLegacyDirectReads(opts.videoId,opts.scenes,opts.voice,reads,opts.beforePublish);
+  }
   const dir = videoDir(opts.videoId);
   const allBuffers: Buffer[] = [];
   const sceneDurations: number[] = [];
@@ -1639,6 +1651,37 @@ export async function generateSceneVoiceovers(opts: {
   }
 
   return { durationSec: full.durationSec, sceneDurations };
+}
+
+/** Synthesis is fully staged before the first write. Existing legacy storage keys
+ * are retained; this does not claim crash-atomic multi-object publication. */
+export async function publishLegacyDirectReads(videoId:string,scenes:Scene[],voice:string,reads:Awaited<ReturnType<typeof stageLegacyDirectReads>>,beforePublish?:()=>Promise<void>){
+  if(scenes.length!==reads.length)throw Error("Local read count mismatch");
+  const identity=directAuditionIdentity(voice);if(!identity)throw Error("Unknown exact local voice identity");
+  const dir=videoDir(videoId),receipts:VoiceSegmentReceipt[]=[];
+  const video=await db.video.findUnique({where:{id:videoId},select:{id:true,organizationId:true,scenes:true}});
+  for(const [i,scene] of scenes.entries()){
+    await beforePublish?.();
+    const read=reads[i],file=sceneWavFile(scene.index),key=`${videoId}/${file}`;
+    const attribution=video?await beginSceneArtifact({video,sceneIndex:scene.index,type:"audio",storageKey:key,prompt:scene.narration,provider:identity.provider,model:identity.model}):null;
+    await storage.put(key,read.buffer);
+    fs.writeFileSync(path.join(dir,file),read.buffer);
+    await finalizeSceneArtifact(attribution,{input:`${scene.narration}|voice=${voice}|speed=1|transport=local-direct`,prompt:scene.narration,bytes:read.buffer.length,provider:identity.provider,model:identity.model});
+    const words=[...scene.narration.matchAll(/\S+/g)];let cursor=0;
+    for(const [j,text] of read.chunks.entries()){
+      const count=text.split(" ").length,first=words[cursor],last=words[cursor+count-1];
+      if(!first||!last)throw Error("Local source range mismatch");
+      receipts.push({sceneIndex:scene.index,chunkIndex:j,chunkId:`chunk-${file.replace(".wav","")}-${String(j).padStart(3,"0")}`,text,charRange:[first.index!,last.index!+last[0].length],wavFile:file,durationSec:read.durations[j],sceneDurationSec:read.durationSec,voice,speed:1});
+      cursor+=count;
+    }
+    if(cursor!==words.length)throw Error("Incomplete local source range");
+  }
+  await beforePublish?.();
+  const full=mergeWavs(reads.map(r=>r.buffer));
+  await storage.put(`${videoId}/voiceover.wav`,full.buffer);
+  const result=await writeSegmentReceipts(videoId,receipts);
+  if(!result.ok)throw Error("Local narration segment receipt publication failed");
+  return {durationSec:full.durationSec,sceneDurations:reads.map(r=>r.durationSec)};
 }
 
 // ---------- Captions ----------

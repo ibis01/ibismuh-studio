@@ -6,6 +6,7 @@
 // a runaway or hostile payload fails fast with a readable message instead of
 // reaching the pipeline. Add new schemas here rather than inline checks.
 
+import { DIRECT_VOICES } from "./providers/direct-voice-contract";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 
@@ -277,7 +278,8 @@ export const voiceSwapSchema = z.object({
     .trim()
     .min(1, "Pick a voice to narrate with")
     .max(64)
-    .regex(/^[A-Za-z0-9_-]+$/, "Voice ids are slugs or clone ids"),
+    .refine(v=>/^[A-Za-z0-9_-]+$/.test(v)||DIRECT_VOICES.some(d=>d.voiceId===v),"Choose an exact voice ID"),
+  regenerateLocal:z.boolean().optional(),
 });
 
 /** POST /studio/pace — S11: the pacing pick. Shape only (a finite number

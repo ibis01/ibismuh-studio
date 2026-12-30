@@ -11,6 +11,9 @@
 // Drives the ▶ buttons inside every voice picker — and, since S11, the
 // studio pacing control's audition.
 
+import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
+import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
+import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { getVoicePreview, resolvePreviewVoice } from "@/lib/ibismuh/voice-preview";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -45,6 +48,12 @@ export async function POST(req: NextRequest) {
     speed = n;
   }
 
+  if(isLegacyDirectSelection(voice)){
+    try{
+      const r=await auditionDirectVoice({provider:voice.split(":")[0],voiceId:voice,text,speed,signal:req.signal});
+      return new NextResponse(new Uint8Array(r.part.wav),{headers:{"Content-Type":"audio/wav","Cache-Control":"no-store","X-Studio-Voice-Transport":"local-direct"}});
+    }catch(err){return NextResponse.json({error:errorText(err,"Local voice unavailable")},{status:err instanceof LocalNarrationError?err.status:502});}
+  }
   const { known, config } = await resolvePreviewVoice(voice);
   if (!known) {
     return NextResponse.json(

@@ -26,6 +26,9 @@
 // doc-undoable), refreshes its audio pools, and the parent re-fetches the
 // row so the picker shows the new narrator.
 
+import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
+import { checkLegacyRowVoice,legacyVoiceStageBusy } from "@/lib/ibismuh/legacy-local-voice";
+import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -67,14 +70,22 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
   // Catalog truth: the same resolver every voice picker + the preview route
   // use. A hostile or foreign id dies here — before any artifact work.
-  const resolved = await resolvePreviewVoice(body.voice);
-  if (!resolved.known) {
+  const local=isLegacyDirectSelection(body.voice);
+  if(local){
+    try{
+      if(video.authoredSlideDeckJson!=null)throw new LocalNarrationError("Use the authored Slides narrator selection",400);
+      await checkLegacyRowVoice({...video,voice:body.voice});
+      if(await legacyVoiceStageBusy(id))throw new LocalNarrationError("Wait for the current voiceover or render job",409);
+    }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
+  }
+  const resolved = local?null:await resolvePreviewVoice(body.voice);
+  if (resolved && !resolved.known) {
     return NextResponse.json(
       { error: `Voice "${body.voice}" is not in your speakable catalog` },
       { status: 400 }
     );
   }
-  if (resolved.config.provider !== "zai" && !resolved.config.apiKey?.trim()) {
+  if (resolved && resolved.config.provider !== "zai" && !resolved.config.apiKey?.trim()) {
     return NextResponse.json(
       {
         error: `No API key set for the ${resolved.config.provider} voiceover provider (Settings → AI Providers)`,
@@ -95,11 +106,16 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const beforeDoc = parseTimeline(video.timeline);
   let result;
   try {
-    result = await performVoiceSwap(video, resolved.voice);
+    const beforePublish=local?async()=>{
+      if(req.signal.aborted)throw new LocalNarrationError("Local voice change cancelled",499);
+      const fresh=await db.video.findUnique({where:{id}});
+      if(!fresh||fresh.timeline!==video.timeline||fresh.scenes!==video.scenes||fresh.voice!==video.voice||fresh.ttsSpeed!==video.ttsSpeed||fresh.script!==video.script||fresh.lane!==video.lane||fresh.renderMode!==video.renderMode||fresh.characterId!==video.characterId||fresh.shotList!==video.shotList||fresh.directorState!==video.directorState||await legacyVoiceStageBusy(id))throw new LocalNarrationError("Video changed during local voice generation; review and retry",409);
+    }:undefined;
+    result = await performVoiceSwap(video, resolved?.voice??body.voice,{regenerateLocal:body.regenerateLocal,signal:req.signal,beforePublish});
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Voice swap failed" },
-      { status: 400 }
+      { status: err instanceof LocalNarrationError?err.status:400 }
     );
   }
 
@@ -114,6 +130,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     userId: auth.ctx.userId,
     rowUpdate: {
       voice: result.voice,
+      ...(local?{hasVideo:false,hasPreview:false,hasShort:false,shortDuration:null,shortScene:null,openingVoiceApprovedAt:null}:{}),
       ...(result.audioDuration !== null ? { audioDuration: result.audioDuration } : {}),
     },
     timeline: serializeTimeline(result.timeline),

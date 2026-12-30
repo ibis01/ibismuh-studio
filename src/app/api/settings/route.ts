@@ -10,6 +10,9 @@
 //          capability → that capability's provider config
 //   POST → test a capability end-to-end with optional unsaved overrides
 
+import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
+import { checkLegacyDirectReady } from "@/lib/ibismuh/legacy-local-voice";
+import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { NextRequest, NextResponse } from "next/server";
 import { resetZAIClient } from "@/lib/ibismuh/ai";
 import { invalidateZaiClients } from "@/lib/ibismuh/zai-client";
@@ -146,6 +149,11 @@ export async function PUT(req: NextRequest) {
         if (!allowList.has(key)) continue;
         const value =
           typeof raw === "boolean" ? String(raw) : String(raw ?? "").trim();
+        if(key==="defaultStoryVoice"&&value){
+          try{await checkLegacyDirectReady(value,1,"story");}
+          catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
+        }
+        if(key==="defaultVoice"&&isLegacyDirectSelection(value))return NextResponse.json({error:"Use the Story-only installed local narrator preference"},{status:400});
         if (!value) {
           // Blank (empty string / null / whitespace) → clear the stored row
           // so the merged default re-emerges instead of the stale old value.

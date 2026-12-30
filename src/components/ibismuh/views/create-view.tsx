@@ -1,5 +1,6 @@
 "use client";
 
+import { legacyDirectCompatible,isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
@@ -399,7 +400,6 @@ export function CreateView() {
   const [tone, setTone] = useState<string>("informative");
   const [length, setLength] = useState<string>("medium");
   const [voice, setVoice] = useState<string>("jam");
-  const { voices } = useVoices();
   const [speed, setSpeed] = useState(1.0);
   const [thumbStyle, setThumbStyle] = useState<string>("cinematic");
   const [music, setMusic] = useState<MusicPickerValue>({
@@ -492,6 +492,8 @@ export function CreateView() {
   const [justCopied, setJustCopied] = useState(false);
 
   const selectedLane = generationLane(pickedType, format, renderMode, characterId !== "none");
+  const localScope=selectedLane==="story"?"story":selectedLane==="classic"?"script":undefined;
+  const {voices}=useVoices(localScope);
   const studioPlan = requiresStudioPlan(selectedLane);
   const isStory = format === "story";
   // S135 — the engine lanes draw natively (whiteboard pen, graphics doc);
@@ -581,7 +583,8 @@ export function CreateView() {
         if (s.defaultNiche) setNiche(s.defaultNiche);
         if (s.defaultTone) setTone(s.defaultTone);
         if (s.defaultLength) setLength(s.defaultLength);
-        if (s.defaultVoice) setVoice(s.defaultVoice);
+        if (s.defaultStoryVoice&&legacyDirectCompatible(s.defaultStoryVoice,"story"))setVoice(s.defaultStoryVoice);
+        else if (s.defaultVoice) setVoice(s.defaultVoice);
         if (s.defaultSpeed) setSpeed(Number(s.defaultSpeed));
         if (s.defaultThumbStyle) setThumbStyle(s.defaultThumbStyle);
         setAutoVoice(s.autoVoiceover !== "false");
@@ -2068,7 +2071,7 @@ export function CreateView() {
               voices={voices}
               disabled={busy}
             />
-            {missingTtsKey ? (
+            {isLegacyDirectSelection(voice) ? (<p className="text-xs text-muted-foreground">{legacyDirectCompatible(voice,localScope)&&voices.some(v=>v.id===voice&&!v.disabled)&&speed===1?"Installed local narrator · native 1× pace":"Installed local voice is unavailable for this lane, runtime or pace. Select a supported voice explicitly."}</p>) : missingTtsKey ? (
               <Alert variant="destructive" className="py-2.5 px-3">
                 <AlertDescription className="text-xs leading-relaxed">
                   No API key set for the openai voiceover provider — add it in
