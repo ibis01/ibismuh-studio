@@ -1,6 +1,4 @@
-import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
-import { checkLegacyRowVoice,legacyVoiceStageBusy } from "@/lib/ibismuh/legacy-local-voice";
-import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { deleteAuthoredSlides,AuthoredSlidesError } from "@/lib/ibismuh/authored-slides";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
@@ -128,16 +126,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (!video)
     return NextResponse.json({ error: "Video not found" }, { status: 404 });
 
-  const nextVoice=typeof body.voice==="string"?body.voice:video.voice;
-  if((isLegacyDirectSelection(nextVoice)||isLegacyDirectSelection(video.voice))&&(body.voice!==undefined||body.ttsSpeed!==undefined||body.renderMode!==undefined||body.characterId!==undefined||body.lane!==undefined)){
-    try{
-      if(video.authoredSlideDeckJson!=null)throw new LocalNarrationError("Use the authored Slides narrator selection",400);
-      if(isLegacyDirectSelection(nextVoice))await checkLegacyRowVoice({...video,voice:nextVoice,ttsSpeed:typeof body.ttsSpeed==="number"?body.ttsSpeed:video.ttsSpeed,
-        renderMode:typeof body.renderMode==="string"?body.renderMode:video.renderMode,
-        lane:typeof body.lane==="string"?body.lane:video.lane,
-        characterId:typeof body.characterId==="string"?body.characterId:video.characterId});
-      if(await legacyVoiceStageBusy(id))throw new LocalNarrationError("Wait for the current voiceover or render job",409);
-    }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
+  if(typeof body.voice==="string"&&isLegacyDirectSelection(body.voice) || isLegacyDirectSelection(video.voice)&&(body.voice!==undefined||body.ttsSpeed!==undefined)){
+    return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
   }
   const data: Record<string, unknown> = {};
 
@@ -329,7 +319,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     (typeof body.voice === "string" && body.voice !== video.voice) ||
     (typeof body.ttsSpeed === "number" &&
       Math.min(Math.max(body.ttsSpeed, 0.5), 2.0) !== video.ttsSpeed);
-  if (voiceChanged && (video.hasVoiceover || isLegacyDirectSelection(video.voice)||isLegacyDirectSelection(nextVoice))) {
+  if (voiceChanged && video.hasVoiceover) {
     await invalidateVoiceArtifacts(id, data);
   }
   if (typeof body.channelId === "string" || body.channelId === null) {

@@ -1,8 +1,4 @@
-import { guardTimelineOverwrite,TIMELINE_OVERWRITE_ERROR } from "@/lib/ibismuh/timeline";
-import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
-import { checkLegacyRowVoice,legacyVoiceStageBusy } from "@/lib/ibismuh/legacy-local-voice";
-import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
-import { getApprovedAudioMap } from "@/lib/ibismuh/director-plan";
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -64,6 +60,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (!wfGuard.ok)
     return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
+  if(isLegacyDirectSelection(video.voice))return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
   // ----- Parse the request into a voiceover mode -----
   const contentType = req.headers.get("content-type") ?? "";
 
@@ -144,14 +141,6 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       { status: 400 }
     );
 
-  if(!custom&&isLegacyDirectSelection(video.voice)){
-    try{
-      await checkLegacyRowVoice(video);
-      if(guardTimelineOverwrite(video.timeline).blocked)throw new LocalNarrationError(TIMELINE_OVERWRITE_ERROR,409);
-      if((await getApprovedAudioMap(id)).pacing.size)throw new LocalNarrationError("Installed local narration requires native pace; remove approved non-native pacing first",400);
-      if(await legacyVoiceStageBusy(id))throw new LocalNarrationError("Wait for the current voiceover or render job",409);
-    }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
-  }
   // Stage interlock: rendering while the voiceover is being regenerated would
   // mix OLD scene WAVs (already re-spoken) with NEW ones mid-write — the
   // same class of bug as reading a stale hasVoiceover flag.

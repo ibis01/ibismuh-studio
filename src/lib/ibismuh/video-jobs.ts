@@ -1,6 +1,4 @@
-import { checkLegacyRowVoice } from "./legacy-local-voice";
-import { isLegacyDirectSelection } from "./legacy-voice-selection";
-import { applyRevoiceToDoc,sceneSegmentSec } from "./clip-ops";
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL } from "./legacy-voice-selection";
 import { runAuthoredSlidesJob } from "./authored-slides";
 // Video-stage background job bodies (Stage 3 close-out).
 //
@@ -89,7 +87,7 @@ import { log } from "./log";
 import { writeRenderFailureState } from "./render-failure-state";
 import { applyQcPolicy, qcEnforcementMode } from "./qc-policy";
 import { parsePlan, getApprovedAudioMap } from "./director-plan";
-import { parseTimeline, serializeTimeline, guardTimelineOverwrite, docSceneSettings, type DocSceneSettings } from "./timeline";
+import { parseTimeline, docSceneSettings, type DocSceneSettings } from "./timeline";
 import { compositionPlan, type CompositionPlan, type PlanVisualKind } from "./composition-plan";
 import type { ExportQuality, MusicPick, PosterPick, ShortPick } from "./studio-doc";
 import { docMusicPick, docPosterPick, docShortPick } from "./studio-doc";
@@ -191,24 +189,13 @@ export async function runVoiceoverJob(
   const ctx = assertCtx("runVoiceoverJob");
   const video = await db.video.findUnique({ where: { id: videoId } });
   if (!video) return; // deleted while queued — end quietly
+  if(isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if(video.authoredSlideDeckJson!=null)throw new Error("Legacy generation is unavailable for authored silent decks");
 
   const scenes = video.format === "story" ? parseScenes(video.scenes) : [];
   const source = opts.source ?? null;
-  const local=!source&&isLegacyDirectSelection(video.voice);
-  const abort=new AbortController();
-  const timer=local?setInterval(()=>{if(isJobCancelled(videoId,"voiceover"))abort.abort();},200):undefined;
-  const beforePublish=local?async()=>{
-    const lease=currentJobLease();
-    if(abort.signal.aborted||isJobCancelled(videoId,"voiceover"))throw new JobCancelledError();
-    if(!lease||!await renewLease(lease.jobId,lease.leaseToken))throw new LeaseLostError("Local narration lease lost");
-    const fresh=await db.video.findUnique({where:{id:videoId}});
-    if(!fresh||fresh.voice!==video.voice||fresh.ttsSpeed!==video.ttsSpeed||fresh.script!==video.script||fresh.scenes!==video.scenes||fresh.timeline!==video.timeline||fresh.lane!==video.lane||fresh.renderMode!==video.renderMode||fresh.characterId!==video.characterId||fresh.shotList!==video.shotList||fresh.directorState!==video.directorState)throw Error("Video changed during local narration");
-  }:undefined;
-  let localSceneDurations:number[]|undefined;
 
   try {
-    if(local){await checkLegacyRowVoice(video);if(guardTimelineOverwrite(video.timeline).blocked)throw Error("Cannot overwrite an unknown timeline version");}
     let durationSec: number;
     let voiceSource = "tts";
     let voiceLabel: string | null = null;
@@ -255,7 +242,7 @@ export async function runVoiceoverJob(
       // deterministic floor, LLM enrichment fail-open). A Director hiccup
       // can never fail the voiceover — absent directives ride the classic
       // path byte-for-byte.
-      const directing = local?new Map():await planVoiceDirecting(scenes, video.topic, video.niche, video.tone);
+      const directing = await planVoiceDirecting(scenes, video.topic, video.niche, video.tone);
       const directed = directing.size > 0;
       const result = await generateSceneVoiceovers({
         videoId,
@@ -264,9 +251,7 @@ export async function runVoiceoverJob(
         speed: video.ttsSpeed,
         pacing: planAudio.pacing,
         directing,
-        signal:local?abort.signal:undefined,beforePublish,
       });
-      if(local)localSceneDurations=result.sceneDurations;
       durationSec = result.durationSec;
       activityMsg = `Scene-by-scene voiceover rendered (${video.voice}, ${video.ttsSpeed}x${paced ? " · director pacing" : ""}${directed ? " · voice-directed" : ""}) — ${Math.round(durationSec)}s across ${scenes.length} scenes`;
     } else if (video.format === "story") {
@@ -278,13 +263,12 @@ export async function runVoiceoverJob(
         script: video.script,
         voice: video.voice,
         speed: video.ttsSpeed,
-        videoId,signal:local?abort.signal:undefined,beforePublish,
+        videoId,
       });
       durationSec = result.durationSec;
       activityMsg = `Voiceover rendered (${video.voice}, ${video.ttsSpeed}x) — ${Math.round(durationSec)}s of audio`;
     }
 
-    await beforePublish?.();
     if (video.format === "story") {
       // Old renders no longer match the new narration timing.
       // Stage 4a (T-4.0): driver-correct removal (s3-safe, quota-decrementing)
@@ -303,13 +287,6 @@ export async function runVoiceoverJob(
       }
     }
 
-    if(local&&localSceneDurations&&video.timeline){
-      const doc=parseTimeline(video.timeline);
-      if(!doc)throw Error("Cannot retime the existing timeline");
-      let next=doc;
-      for(const [i,s] of scenes.entries())next=applyRevoiceToDoc(next,s.index,s.narration,sceneSegmentSec(localSceneDurations[i]));
-      await commitSceneChanges({video,beforeScenes:scenes,beforeDoc:doc,afterScenes:scenes,afterDoc:next,kind:"structural",origin:"voice-swap",userId:ctx.userId,timeline:serializeTimeline(next),rowUpdate:{hasVideo:false,hasShort:false}});
-    }
     const fresh = await db.video.findUnique({ where: { id: videoId } });
     const nextStatus = deriveStatus(video, {
       hasVoiceover: true,
@@ -320,7 +297,6 @@ export async function runVoiceoverJob(
       where: { id: videoId },
       data: {
         hasVoiceover: true,
-        ...(local?{openingVoiceApprovedAt:null,hasPreview:false}:{}),
         audioDuration: Math.round(durationSec * 10) / 10,
         voiceSource,
         voiceLabel,
@@ -343,8 +319,6 @@ export async function runVoiceoverJob(
       },
     });
   } catch (err) {
-    if(local&&(abort.signal.aborted||isJobCancelled(videoId,"voiceover")))throw new JobCancelledError();
-    if(local&&(err instanceof LeaseLostError||err instanceof JobCancelledError))throw err;
     const message = errorText(err, "Voiceover failed");
     await db.video.update({
       where: { id: videoId },
@@ -361,7 +335,7 @@ export async function runVoiceoverJob(
       },
     });
     throw err;
-  }finally{if(timer)clearInterval(timer);}
+  }
 }
 
 // ---------------------------------------------------------------------------

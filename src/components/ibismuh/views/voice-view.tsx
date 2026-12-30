@@ -339,7 +339,7 @@ export function VoiceView() {
       if(isLegacyDirectSelection(voiceId))setDefaultStoryVoice(voiceId);else setDefaultVoice(voiceId);
       toast({
         title: `${label} is now the default narrator`,
-        description: isLegacyDirectSelection(voiceId)?"New compatible Story productions prefill this installed voice. Other lanes keep their existing defaults.":"New videos in Create start with this voice.",
+        description: isLegacyDirectSelection(voiceId)?"Saved as a Story preference for supported workflows; legacy Create and other defaults remain unchanged.":"New videos in Create start with this voice.",
       });
     } catch (e) {
       toast({
@@ -518,7 +518,7 @@ export function VoiceView() {
         <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-3 px-1">
           Narration voices
         </p>
-        {(provider === "kokoro" || provider === "piper") && <p className="text-xs text-muted-foreground mb-3 px-1">Installed voices use the local worker at native 1× pace. HTTP voices are separate; configure and test that server independently. Story defaults do not replace the global default.</p>}
+        {(provider === "kokoro" || provider === "piper") && <p className="text-xs text-muted-foreground mb-3 px-1">Installed voices can be auditioned with the local worker at native 1× pace. Legacy narration replacement is unavailable; use supported native Story or authored Slides. HTTP voices are separate. Story preferences do not replace the global default.</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {voices.map((v) => {
             const profile = byProviderVoiceId.get(v.id);
@@ -543,17 +543,17 @@ export function VoiceView() {
                         ? `Clone · ${profile.sourceLabel ?? "sample"}${
                             profile.durationSec ? ` · ${profile.durationSec.toFixed(0)}s` : ""
                           }`
-                        : v.local?"Installed local · Story narration":`Provider voice · ${PROVIDER_LABELS[provider] ?? provider}`}
+                        : v.local?"Installed local · audition here":`Provider voice · ${PROVIDER_LABELS[provider] ?? provider}`}
                     </p>
                   </div>
                   {isDefault && (
                     <Badge
                       variant="outline"
                       className="border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs shrink-0"
-                      title={v.local?"Prefills compatible Story only":"This voice pre-fills new videos in Create"}
+                      title={v.local?"Saved Story preference; legacy generation unchanged":"This voice pre-fills new videos in Create"}
                     >
                       <Star className="h-2.5 w-2.5 mr-1 fill-current" />
-                      {v.local?"Story default":"Default narrator"}
+                      {v.local?"Story preference":"Default narrator"}
                     </Badge>
                   )}
                 </div>
@@ -609,14 +609,14 @@ export function VoiceView() {
                       disabled={settingDefault === v.id||v.disabled}
                       onClick={() => makeDefault(v.id, displayName)}
                       className="border-white/15 bg-white/4"
-                      title={v.local?"Prefill compatible Story only":"Pre-fill this voice for new videos in Create"}
+                      title={v.local?"Save a Story preference; legacy generation unchanged":"Pre-fill this voice for new videos in Create"}
                     >
                       {settingDefault === v.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
                         <Star className="h-3.5 w-3.5" />
                       )}
-                      {v.local?"Set Story default":"Set default"}
+                      {v.local?"Save Story preference":"Set default"}
                     </Button>
                   )}
                 </div>

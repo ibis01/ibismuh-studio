@@ -11,6 +11,7 @@
 // Drives the ▶ buttons inside every voice picker — and, since S11, the
 // studio pacing control's audition.
 
+import { hitSharedBucket } from "@/lib/ibismuh/shared-rate-limit";
 import { auditionDirectVoice } from "@/lib/ibismuh/providers/direct-voice";
 import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
 import { isLegacyDirectSelection } from "@/lib/ibismuh/legacy-voice-selection";
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest) {
   }
 
   if(isLegacyDirectSelection(voice)){
+    const gate=await hitSharedBucket(`vl-audition:${auth.ctx.userId}`,20);
+    if(!gate.ok)return NextResponse.json({error:"Too many auditions in a row; try again later"},{status:429,headers:{"Retry-After":String(gate.retryAfterSec)}});
     try{
       const r=await auditionDirectVoice({provider:voice.split(":")[0],voiceId:voice,text,speed,signal:req.signal});
       return new NextResponse(new Uint8Array(r.part.wav),{headers:{"Content-Type":"audio/wav","Cache-Control":"no-store","X-Studio-Voice-Transport":"local-direct"}});

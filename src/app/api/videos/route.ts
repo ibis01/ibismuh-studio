@@ -1,6 +1,4 @@
-import { isLegacyDirectSelection,legacyDirectScope } from "@/lib/ibismuh/legacy-voice-selection";
-import { checkLegacyDirectReady } from "@/lib/ibismuh/legacy-local-voice";
-import { LocalNarrationError } from "@/lib/ibismuh/providers/story-local-tts";
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL,canMutateLegacyLocal } from "@/lib/ibismuh/legacy-voice-selection";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser } from "@/lib/ibismuh/tenant";
@@ -117,6 +115,7 @@ export async function POST(req: NextRequest) {
     const tone = String(body.tone ?? "informative");
     const length = String(body.length ?? "medium");
     const voice = String(body.voice ?? "jam");
+    if(isLegacyDirectSelection(voice))return NextResponse.json({error:canMutateLegacyLocal(auth.ctx.role)?LOCAL_REPLACEMENT_REFUSAL:"Editor permission required"},{status:canMutateLegacyLocal(auth.ctx.role)?409:403});
     const ttsSpeed = Math.min(Math.max(Number(body.ttsSpeed ?? 1.0), 0.5), 2.0);
     const thumbStyle = String(body.thumbStyle ?? "cinematic");
     const channelId = body.channelId ? String(body.channelId) : null;
@@ -175,10 +174,6 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       lane = laneInput;
-    }
-    if(isLegacyDirectSelection(voice)){
-      try{await checkLegacyDirectReady(voice,ttsSpeed,legacyDirectScope({format,lane,renderMode,characterId}));}
-      catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Local voice unavailable"},{status:e instanceof LocalNarrationError?e.status:400});}
     }
 
     // S49 — the content policy (Islamic visual protection). Snapped against

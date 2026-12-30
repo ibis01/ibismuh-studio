@@ -42,10 +42,7 @@
 // Pure pieces (narration split, doc surgery) are exported for unit tests;
 // the orchestrator is the only part that touches fs / TTS / storage.
 
-import { stageLegacyDirectReads,checkLegacyRowVoice } from "./legacy-local-voice";
-import { isLegacyDirectSelection } from "./legacy-voice-selection";
-import { publishLegacyDirectReads } from "./story";
-import { getApprovedAudioMap } from "./director-plan";
+import { isLegacyDirectSelection,LOCAL_REPLACEMENT_REFUSAL } from "./legacy-voice-selection";
 import fs from "fs";
 import path from "path";
 import type { Video } from "@prisma/client";
@@ -305,10 +302,9 @@ export interface ClipOpResult {
 }
 
 export async function performClipOp(video: Video, body: ClipOpBody): Promise<ClipOpResult> {
+  if(isLegacyDirectSelection(video.voice)&&(body.action==="split"||body.action==="revoice"))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if (video.format !== "story")
     throw new Error("Clip editing is for scene-format videos");
-  if(isLegacyDirectSelection(video.voice)&&(body.action==="split"||body.action==="revoice"))
-    throw Error("Installed local reads require whole-Story narration regeneration after editing; per-scene revoice is not yet supported");
   if (video.renderMode === "slides")
     throw new Error("Clip editing is not available for slideshow videos (the deck is designed from the script as a whole)");
   const doc = parseTimeline(video.timeline);
@@ -535,8 +531,7 @@ export interface VoiceSwapResult {
  * (aiCall-metered, 1 s pacing between scenes). */
 export async function performVoiceSwap(
   video: Video,
-  newVoice: string,
-  options?:{regenerateLocal?:boolean;signal?:AbortSignal;beforePublish?:()=>Promise<void>}
+  newVoice: string
 ): Promise<VoiceSwapResult> {
   if (video.format !== "story")
     throw new Error("The narrator is picked in the Timeline Studio — scene-format videos only");
@@ -544,7 +539,8 @@ export async function performVoiceSwap(
     throw new Error("Re-voicing reads with a studio voice — re-attach the per-scene voiceover first (this video uses custom audio)");
   if (!video.hasVoiceover)
     throw new Error("Generate the voiceover first — the studio re-voices existing reads");
-  if (newVoice === video.voice && !(isLegacyDirectSelection(newVoice)&&options?.regenerateLocal))
+  if(isLegacyDirectSelection(newVoice)||isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
+  if (newVoice === video.voice)
     throw new Error("That's the current narrator — pick a different voice");
   const doc = parseTimeline(video.timeline);
   if (!doc) throw new Error("Assemble the timeline first");
@@ -553,18 +549,6 @@ export async function performVoiceSwap(
 
   const dir = videoDir(video.id);
 
-  if(isLegacyDirectSelection(newVoice)){
-    await checkLegacyRowVoice({...video,voice:newVoice});
-    if((await getApprovedAudioMap(video.id)).pacing.size)throw Error("Installed local narration requires native pace; remove approved non-native pacing first");
-    const reads=await stageLegacyDirectReads(rowScenes.map(s=>s.narration),newVoice,options?.signal);
-    let nextDoc=doc;
-    for(const [i,scene] of rowScenes.entries())nextDoc=applyRevoiceToDoc(nextDoc,scene.index,scene.narration,sceneSegmentSec(reads[i].durationSec));
-    const published=await publishLegacyDirectReads(video.id,rowScenes,newVoice,reads,options?.beforePublish);
-    await options?.beforePublish?.();
-    const stale=(await storage.list(video.id)).filter(isVoiceSwapStale);
-    await Promise.all(stale.map(k=>storage.remove(k).catch(()=>{})));
-    return {rowScenes,timeline:nextDoc,sceneOrder:rowScenes.map(s=>s.index),audioDuration:published.durationSec,voice:newVoice,droppedArtifacts:stale.length,activity:`Installed narrator ${newVoice} — ${rowScenes.length} measured scene reads`};
-  }
   // 1. Drop the rendered artifacts keyed to the OLD reads (fail-soft: a
   //    missing prefix just means nothing to drop).
   let droppedArtifacts = 0;
@@ -658,9 +642,9 @@ export async function performPaceChange(
   video: Video,
   newSpeed: number
 ): Promise<PaceChangeResult> {
+  if(isLegacyDirectSelection(video.voice))throw Error(LOCAL_REPLACEMENT_REFUSAL);
   if (video.format !== "story")
     throw new Error("Pacing is picked in the Timeline Studio — scene-format videos only");
-  if(isLegacyDirectSelection(video.voice))throw Error("Installed local narration currently uses native 1× pace");
   if (video.voiceSource !== "tts")
     throw new Error("Re-pacing re-reads the studio narration — re-attach the per-scene voiceover first (this video uses custom audio)");
   if (!video.hasVoiceover)

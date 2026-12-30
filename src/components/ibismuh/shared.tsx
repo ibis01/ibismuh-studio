@@ -522,6 +522,7 @@ type PreviewState = {
 let previewState: PreviewState = { loading: null, playing: null, error: null };
 const previewSubs = new Set<() => void>();
 let previewAudio: HTMLAudioElement | null = null;
+let previewEpoch=0;
 const previewBlobUrls = new Map<string, string>();
 const previewInflight = new Map<string, Promise<Blob>>();
 
@@ -531,6 +532,7 @@ function setPreviewState(partial: Partial<PreviewState>) {
 }
 
 function stopPreviewAudio() {
+  ++previewEpoch;
   if (previewAudio) {
     previewAudio.pause();
     if(previewState.playing&&isLegacyDirectSelection(previewState.playing))URL.revokeObjectURL(previewAudio.src);
@@ -541,7 +543,8 @@ function stopPreviewAudio() {
 }
 
 async function fetchPreviewBlob(voiceId: string): Promise<Blob> {
-  const existing = previewInflight.get(voiceId);
+  const direct=isLegacyDirectSelection(voiceId);
+  const existing = direct?undefined:previewInflight.get(voiceId);
   if (existing) return existing;
   const promise = fetch("/api/settings/voices/preview", {
     method: "POST",
@@ -554,11 +557,11 @@ async function fetchPreviewBlob(voiceId: string): Promise<Blob> {
     }
     return r.blob();
   });
-  previewInflight.set(voiceId, promise);
+  if(!direct)previewInflight.set(voiceId, promise);
   try {
     return await promise;
   } finally {
-    previewInflight.delete(voiceId);
+    if(!direct)previewInflight.delete(voiceId);
   }
 }
 
@@ -571,6 +574,7 @@ function toggleVoicePreview(voiceId: string) {
   stopPreviewAudio();
   setPreviewState({ loading: voiceId, error: null });
 
+  const epoch=previewEpoch;
   const direct=isLegacyDirectSelection(voiceId);
   const cached = direct?undefined:previewBlobUrls.get(voiceId);
   const ready = cached ? Promise.resolve(cached) : fetchPreviewBlob(voiceId);
@@ -579,7 +583,7 @@ function toggleVoicePreview(voiceId: string) {
     .then((blobOrUrl) => {
       // User moved on to another voice while this one loaded — keep the
       // cached blob, but don't play it.
-      if (previewState.loading !== voiceId) return;
+      if (previewState.loading !== voiceId||epoch!==previewEpoch) return;
       const url = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
       if (typeof blobOrUrl !== "string"&&!direct) previewBlobUrls.set(voiceId, url);
       const audio = new Audio(url);
@@ -598,7 +602,7 @@ function toggleVoicePreview(voiceId: string) {
       return audio.play();
     })
     .catch((err: unknown) => {
-      if (previewState.loading === voiceId) {
+      if (previewState.loading === voiceId&&epoch===previewEpoch) {
         setPreviewState({
           loading: null,
           playing: null,

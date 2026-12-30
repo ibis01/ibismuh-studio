@@ -11,30 +11,27 @@ delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
 const {signToken}=await import("../src/lib/ibismuh/auth-token"),{withCtx}=await import("../src/lib/ibismuh/tenant");
 const {DIRECT_VOICES}=await import("../src/lib/ibismuh/providers/direct-voice-contract");
-const {legacyDirectChunks}=await import("../src/lib/ibismuh/legacy-local-voice");
 const {GET:catalog}=await import("../src/app/api/settings/voices/route");
 const {POST:preview}=await import("../src/app/api/settings/voices/preview/route");
 const {GET:settings,PUT:saveSettings}=await import("../src/app/api/settings/route");
 const {GET:getVideo,PATCH:patch}=await import("../src/app/api/videos/[id]/route");
 const {POST:generate}=await import("../src/app/api/videos/[id]/voiceover/route");
 const {POST:swap}=await import("../src/app/api/videos/[id]/studio/voice/route");
-const {setClaiming,tickQueue}=await import("../src/lib/ibismuh/queue");
-const {registerDefaultHandlers}=await import("../src/lib/ibismuh/queue-handlers");registerDefaultHandlers();
-const {assembleTimeline,serializeTimeline,parseTimeline}=await import("../src/lib/ibismuh/timeline");
+const {assembleTimeline,serializeTimeline}=await import("../src/lib/ibismuh/timeline");
 const {wavDurationSec}=await import("../src/lib/ibismuh/wav");
+const {POST:upperAudition}=await import("../src/app/api/voices/library/audition/route");
+const {POST:create}=await import("../src/app/api/videos/route");
 const storage=await import("../src/lib/ibismuh/storage");
 const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
 const {setUserSetting}=await import("../src/lib/ibismuh/settings");
-let orgId="",userId="",foreignId="",foreignOrg="",calls=0;
+let orgId="",userId="",foreignId="",foreignOrg="",viewerId="",calls=0;
 const oldFetch=globalThis.fetch,refuse=()=>{calls++;throw Error("Network forbidden in legacy voice fixture");};globalThis.fetch=async()=>refuse();__installTestTransport(refuse);
-const worker=path.join(root,"synthetic-voice-worker"),fail=path.join(root,"fail");
+const worker=path.join(root,"synthetic-voice-worker");
 try {
  await fs.writeFile(worker,`#!/usr/bin/python3
 import sys,json,wave,struct
 from pathlib import Path
 req=json.loads(Path(sys.argv[sys.argv.index('--request')+1]).read_text());out=Path(sys.argv[sys.argv.index('--out')+1])
-if Path(${JSON.stringify(fail)}).exists():
- (out/'error.json').write_text(json.dumps({'phase':'configuration'}));sys.exit(1)
 rate=24000 if req['voice'].startswith('kokoro:') else 22050
 frames=rate if req['voice'].startswith('kokoro:') else rate*2
 parts=[]
@@ -50,17 +47,18 @@ for i,text in enumerate(req['texts']):
  foreignOrg=(await db.organization.create({data:{name:mark+"foreign",slug:mark+"foreign"}})).id;
  foreignId=(await db.user.create({data:{email:mark+"foreign@fixture.test",name:"Foreign",passwordHash:"fixture"}})).id;
  await db.membership.create({data:{organizationId:foreignOrg,userId:foreignId,role:"owner"}});
+ viewerId=(await db.user.create({data:{email:mark+"viewer@fixture.test",name:"Viewer",passwordHash:"fixture"}})).id;
+ await db.membership.create({data:{organizationId:orgId,userId:viewerId,role:"viewer"}});
  async function token(uid:string,jti:string){await db.apiToken.create({data:{userId:uid,jti,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});return signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti,uid},secret);}
- const auth=await token(userId,mark),foreign=await token(foreignId,mark+"foreign");
+ const auth=await token(userId,mark),foreign=await token(foreignId,mark+"foreign"),viewer=await token(viewerId,mark+"viewer");
  const ctx={organizationId:orgId,userId,role:"owner"},scoped=<T>(f:()=>Promise<T>)=>withCtx(ctx,f);
  const req=(url:string,body?:unknown,method=body===undefined?"GET":"POST",bearer=auth)=>new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+bearer,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const heart="kokoro:af_heart",joe="piper:en_US-joe-medium";
- assert.deepEqual(legacyDirectChunks("A sentence.  Unpunctuated tail"),["A sentence.","Unpunctuated tail"]);
  assert.equal((await preview(req("/api/settings/voices/preview",{voice:heart}))).status,503);
  const scenes=[{index:1,title:"Bridge",narration:"A fictional bridge. Final phrase",visual:"Manual visual",camera:"pan",mood:"calm",caption:"Manual caption",captionUser:true,hostInScene:false,rehook:false,sfx:"none"},{index:2,title:"Inspection",narration:"Inspect carefully.",visual:"Manual second visual",camera:"still",mood:"calm",caption:"Second caption",hostInScene:false,rehook:false,sfx:"none"}];
  const video=await db.video.create({data:{organizationId:orgId,topic:"Fictional bridge",niche:"education",format:"story",renderMode:"kenburns",lane:"story",script:scenes.map(s=>s.narration).join(" "),scenes:JSON.stringify(scenes),voice:"af_heart",status:"scripted"}});
  const id=video.id,base="/api/videos/"+id,scope={params:Promise.resolve({id})};
- assert.equal((await patch(req(base,{voice:heart},"PATCH"),scope)).status,503);
+ assert.equal((await patch(req(base,{voice:heart},"PATCH"),scope)).status,409);
  assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,"af_heart");
  for(const v of DIRECT_VOICES)for(const file of v.files)await fs.writeFile(path.join(root,file),"synthetic fixture model presence");
  process.env.IBISMUH_LOCAL_TTS_PYTHON=worker;process.env.IBISMUH_LOCAL_TTS_MODEL_DIR=root;
@@ -76,32 +74,38 @@ for i,text in enumerate(req['texts']):
  const prefs=(await (await settings(req("/api/settings"))).json()).settings;assert.equal(prefs.defaultStoryVoice,heart);assert.equal(prefs.defaultVoice,"jam");
  assert.equal((await saveSettings(req("/api/settings",{defaultVoice:heart},"PUT"))).status,400);
  assert.equal((await patch(req(base,{voice:heart},"PATCH",foreign),scope)).status,404);
- const saved=await patch(req(base,{voice:heart},"PATCH"),scope);assert.equal(saved.status,200,await saved.clone().text());
- const queued=await generate(req(base+"/voiceover",{mode:"tts"}),scope);assert.equal(queued.status,202,await queued.clone().text());
- const j=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover",status:"pending"}});
- setClaiming(true);await tickQueue();
- let terminal=await db.job.findUniqueOrThrow({where:{id:j.id}});
- for(let i=0;i<100&&!["done","failed"].includes(terminal.status);i++){
-  await new Promise(r=>setTimeout(r,100));terminal=await db.job.findUniqueOrThrow({where:{id:j.id}});
- }
- setClaiming(false);
- assert.equal(terminal.status,"done",terminal.error??"");
- const done=await db.video.findUniqueOrThrow({where:{id}});assert.equal(done.hasVoiceover,true);assert.equal(done.audioDuration,3);
+ assert.equal((await patch(req(base,{voice:heart},"PATCH",viewer),scope)).status,403);
+ assert.equal((await saveSettings(req("/api/settings",{defaultStoryVoice:joe},"PUT",viewer))).status,403);
+ assert.equal((await swap(req(base+"/studio/voice",{voice:heart},"POST",viewer),scope)).status,403);
+ assert.equal((await create(req("/api/videos",{topic:"Fictional local legacy video",voice:heart,format:"story",renderMode:"kenburns"}))).status,409);
+ const old=Buffer.from(await (await preview(req("/api/settings/voices/preview",{voice:joe}))).arrayBuffer());
  const doc=assembleTimeline(scenes,{renderMode:"kenburns",wavDurations:{1:2,2:1}}),serialized=serializeTimeline(doc);
- await db.video.update({where:{id},data:{timeline:serialized,hasVideo:true,openingVoiceApprovedAt:new Date()}});
- const old=await scoped(()=>storage.get(id+"/voiceover.wav"));assert.equal(wavDurationSec(old),3);
+ await db.video.update({where:{id},data:{timeline:serialized,hasVoiceover:true,audioDuration:2,hasVideo:true,hasShort:true,openingVoiceApprovedAt:new Date()}});
+ await scoped(()=>storage.put(id+"/voiceover.wav",old));
+ await scoped(()=>storage.put(id+"/scene-01.wav",old));
  await scoped(()=>storage.put(id+"/final.mp4",Buffer.from("fictional-old-render")));
- await fs.writeFile(fail,"1");
- const refused=await swap(req(base+"/studio/voice",{voice:joe}),scope);assert.ok(refused.status>=400);
+ const before=await db.video.findUniqueOrThrow({where:{id}});
+ assert.equal((await swap(req(base+"/studio/voice",{voice:joe}),scope)).status,409);
+ assert.equal((await patch(req(base,{voice:joe},"PATCH"),scope)).status,409);
  assert.deepEqual(await scoped(()=>storage.get(id+"/voiceover.wav")),old);
- assert.equal((await db.video.findUniqueOrThrow({where:{id}})).timeline,serialized);
+ assert.deepEqual(await scoped(()=>storage.get(id+"/scene-01.wav")),old);
  assert.equal((await scoped(()=>storage.get(id+"/final.mp4"))).toString(),"fictional-old-render");
- await fs.rm(fail);
- const changed=await swap(req(base+"/studio/voice",{voice:joe}),scope);assert.equal(changed.status,200,await changed.clone().text());
- const updated=await db.video.findUniqueOrThrow({where:{id}});assert.equal(updated.voice,joe);assert.equal(updated.audioDuration,6);assert.equal(updated.openingVoiceApprovedAt,null);
- assert.equal(parseTimeline(updated.timeline)?.scenes[0].caption?.text,doc.scenes[0].caption?.text);
- assert.equal(JSON.parse(updated.scenes!)[0].visual,"Manual visual");
- assert.equal(wavDurationSec(await scoped(()=>storage.get(id+"/voiceover.wav"))),6);
+ assert.deepEqual(await db.video.findUniqueOrThrow({where:{id}}),before);
+ // A historical row already carrying an explicit installed namespace must
+ // also refuse regeneration before clearing flags or creating a job.
+ await db.video.update({where:{id},data:{voice:heart}});
+ const preGeneration=await db.video.findUniqueOrThrow({where:{id}});
+ assert.equal((await generate(req(base+"/voiceover",{mode:"tts"}),scope)).status,409);
+ assert.equal((await generate(req(base+"/voiceover",{mode:"tts"},"POST",viewer),scope)).status,403);
+ assert.deepEqual(await db.video.findUniqueOrThrow({where:{id}}),preGeneration);
+ assert.equal(await db.job.count({where:{entityId:id}}),0);
+ await db.video.update({where:{id},data:{voice:"af_heart"}});
+ // Viewer may audition, never alter selection/default. The legacy and upper
+ // library audition surfaces share the same durable per-user allowance.
+ const viewerPreview=await preview(req("/api/settings/voices/preview",{voice:heart},"POST",viewer));assert.equal(viewerPreview.status,200);
+ for(let i=0;i<19;i++)assert.equal((await preview(req("/api/settings/voices/preview",{voice:"kokoro:unknown"},"POST",viewer))).status,400);
+ assert.equal((await upperAudition(req("/api/voices/library/audition",{provider:"kokoro",voiceId:heart,transport:"local-direct"},"POST",viewer))).status,429);
+ assert.equal((await preview(req("/api/settings/voices/preview",{voice:heart},"POST",viewer))).status,429);
  assert.equal(await db.usageRecord.count({where:{organizationId:orgId}}),0);
  assert.equal(await db.spendReservation.count({where:{organizationId:orgId}}),0);assert.equal(calls,0);
  if(process.argv.includes("browser")){
@@ -142,22 +146,20 @@ for i,text in enumerate(req['texts']):
      await card.waitFor();
      const audition=page.waitForResponse(r=>r.url().endsWith("/api/settings/voices/preview")&&r.request().method()==="POST");
      await card.getByRole("button",{name:"Audition",exact:true}).click();const audio=await audition;assert.equal(audio.status(),200);assert.equal(audio.headers()["x-studio-voice-transport"],"local-direct");
-     await card.getByRole("button",{name:"Set Story default"}).click();
-     await card.getByText("Story default",{exact:true}).waitFor();
-     await page.reload({timeout:120000});await card.getByText("Story default",{exact:true}).waitFor({timeout:30000});
+     await card.getByRole("button",{name:"Save Story preference"}).click();
+     await card.getByText("Story preference",{exact:true}).waitFor();
+     await page.reload({timeout:120000});await card.getByText("Story preference",{exact:true}).waitFor({timeout:30000});
      await page.goto(base+"/#/inspector/"+id,{timeout:120000});
      await page.getByRole("button",{name:/Change the voice/}).click();
      const panel=page.locator("div").filter({has:page.getByRole("button",{name:"Regenerate with this voice"})}).last();
-     await page.getByRole("combobox").filter({hasText:/Joe — local Piper/}).click();
-     await page.getByRole("option",{name:/Heart — local Kokoro/}).click();
-     const requested=page.waitForResponse(r=>r.url().endsWith("/studio/voice")&&r.request().method()==="POST");
-     await panel.getByRole("button",{name:"Regenerate with this voice"}).click();
-     assert.equal((await requested).status(),200);
-     await page.getByRole("button",{name:/Change the voice/}).waitFor();
-     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,heart);
-     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).audioDuration,3);
-     console.log(JSON.stringify({nativeBrowser:true,lowerVoiceStudio:true,storyDefaultReload:true,inspectorRevoice:true,syntheticPCM:true}));
+     await page.getByRole("combobox").filter({hasText:/Heart/}).click();
+     await page.getByRole("option",{name:/Joe — local Piper/}).click();
+     assert.equal(await panel.getByRole("button",{name:"Regenerate with this voice"}).isDisabled(),true);
+     await page.getByText(/legacy narration\/voice replacement workflow is not yet supported/).waitFor();
+     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,"af_heart");
+     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).audioDuration,2);
+     console.log(JSON.stringify({nativeBrowser:true,lowerVoiceStudio:true,storyPreferenceReload:true,inspectorReplacementRefused:true,syntheticPCM:true}));
    }finally{await browser?.close();server.kill("SIGTERM");}
  }
- console.log(JSON.stringify({ok:true,initialSeconds:3,revoiceSeconds:6,failedSwapPreserved:true,networkAttempts:calls,usage:0,spend:0}));
-}finally{__installTestTransport(null);globalThis.fetch=oldFetch;for(const organizationId of [orgId,foreignOrg])if(organizationId)await db.organization.deleteMany({where:{id:organizationId}});for(const id of [userId,foreignId])if(id)await db.user.deleteMany({where:{id}});await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}
+ console.log(JSON.stringify({ok:true,installedPreview:true,legacyGenerationRefused:true,existingAudioPreserved:true,viewerMutationRefused:true,sharedAuditionLimit:20,networkAttempts:calls,usage:0,spend:0}));
+}finally{__installTestTransport(null);globalThis.fetch=oldFetch;for(const organizationId of [orgId,foreignOrg])if(organizationId)await db.organization.deleteMany({where:{id:organizationId}});for(const id of [userId,foreignId,viewerId])if(id)await db.user.deleteMany({where:{id}});await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

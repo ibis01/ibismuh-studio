@@ -1,6 +1,6 @@
 "use client";
 
-import { isLegacyDirectSelection,legacyDirectScope,legacyDirectCompatible } from "@/lib/ibismuh/legacy-voice-selection";
+import { isLegacyDirectSelection,legacyDirectScope,LOCAL_REPLACEMENT_REFUSAL } from "@/lib/ibismuh/legacy-voice-selection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generationFlows, generationLane } from "@/lib/ibismuh/generation-flow";
 import { LANE_UI_META } from "@/lib/ibismuh/video-lanes";
@@ -374,7 +374,7 @@ export function ProductionWorkspace({
   const [pickedVoice, setPickedVoice] = useState<string>(video?.voice ?? "jam");
   const directScope=video?legacyDirectScope(video):undefined;
   const { voices, cloneStatus, cloneHint } = useVoices(directScope);
-  const invalidLocal=isLegacyDirectSelection(pickedVoice)&&(!legacyDirectCompatible(pickedVoice,directScope)||video?.ttsSpeed!==1||!voices.some(v=>v.id===pickedVoice&&!v.disabled));
+  const directUnavailable=isLegacyDirectSelection(pickedVoice)||isLegacyDirectSelection(video?.voice??"");
 
   // Voice cloning (Zhipu GLM-TTS-Clone) — clone a voice from a short sample,
   // then narrate with it like any studio voice.
@@ -401,7 +401,7 @@ export function ProductionWorkspace({
   // re-seed that lands an off-catalog voice wins, as before).
   const [seedVoiceVideoId, setSeedVoiceVideoId] = useState<string | null>(video?.id ?? null);
   const [seedVoice, setSeedVoice] = useState<string | null>(video?.voice ?? null);
-  if (!directScope && !isLegacyDirectSelection(pickedVoice)&&voices.length && !voices.some((v) => v.id === pickedVoice)) {
+  if (!directScope&&!isLegacyDirectSelection(pickedVoice)&&voices.length && !voices.some((v) => v.id === pickedVoice)) {
     setPickedVoice(voices[0].id);
   }
   if (video && (seedVoiceVideoId !== video.id || seedVoice !== video.voice)) {
@@ -1466,18 +1466,7 @@ export function ProductionWorkspace({
     setBusy("voice");
     try {
       if (voiceMode === "tts") {
-        if(invalidLocal)throw Error("Installed local voice is unavailable for this lane or pace");
-        if(isLegacyDirectSelection(pickedVoice)&&video.format==="story"&&video.hasVoiceover&&video.timeline&&video.voiceSource==="tts"){
-          const response=await fetch(`/api/videos/${video.id}/studio/voice`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:pickedVoice,regenerateLocal:true})});
-          const result=await response.json();
-          if(!response.ok)throw Error(result.error??"Local voice change failed");
-          const fresh=await fetch(`/api/videos/${video.id}`,{cache:"no-store"});
-          if(!fresh.ok)throw Error("Voice changed; refresh the project to see the updated timeline");
-          const row=await fresh.json();
-          onChanged(row.video??row);
-          setVoicePanelOpen(false);bumpRefresh();
-          return;
-        }
+        if(directUnavailable)throw Error(LOCAL_REPLACEMENT_REFUSAL);
         // Persist the voice choice first, then re-run the TTS stage.
         if (pickedVoice !== video.voice) {
           const patch = await fetch(`/api/videos/${video.id}`, {
@@ -1485,7 +1474,7 @@ export function ProductionWorkspace({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ voice: pickedVoice }),
           });
-          if (!patch.ok) throw new Error((await patch.json().catch(()=>({}))).error??"Could not save the voice choice");
+          if (!patch.ok) throw new Error("Could not save the voice choice");
         }
         const res = await fetch(`/api/videos/${video.id}/voiceover`, {
           method: "POST",
@@ -3402,12 +3391,13 @@ export function ProductionWorkspace({
                   />
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Tap the <span className="text-primary">▶</span> next to a voice to hear how it
-                    sounds before committing. {isLegacyDirectSelection(pickedVoice)?"Installed local voice uses native 1× pace; unsupported or missing runtime refuses without cloud fallback.":""}
+                    sounds before committing.
                   </p>
+                  {directUnavailable&&<p role="status" className="text-xs text-muted-foreground">{LOCAL_REPLACEMENT_REFUSAL}</p>}
                   <Button
                     size="sm"
                     className="w-full bg-brand-gradient hover:opacity-90 font-medium"
-                    disabled={busy === "voice" || !video.script||invalidLocal||!!voices.find(v=>v.id===pickedVoice)?.disabled}
+                    disabled={busy === "voice" || !video.script || directUnavailable || !!voices.find(v=>v.id===pickedVoice)?.disabled}
                     onClick={applyVoice}
                     title={!video.script ? "Write the script first — TTS reads the narration" : "Regenerate the voiceover with this voice"}
                   >
