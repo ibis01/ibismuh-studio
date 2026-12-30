@@ -399,6 +399,9 @@ jobs:
       - name: Voice library catalog and status honesty
         run: npm run test:voice-library
 
+      - name: SND01 inactive Story ambience authority and safe Off (metadata only)
+        run: npm run test:snd01-sound-authority
+
       - name: LNT-A immutable legacy narration metadata (populated SQLite predecessor; no activation)
         run: npm run test:legacy-narration-take-a
 
