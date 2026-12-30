@@ -8,7 +8,7 @@ export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,a
  const {width,height}=authoredSlideGeometry(aspect),safeBottom=captions?storyCaptionLayout(width,height).boxY:height;
  assert.equal(spec.layout,"card");assert.ok(spec.cardLines.length>=3&&spec.cardLines.length<=4);
  if(load){await page.setViewportSize({width,height});await page.setContent(html);await page.evaluate(()=>document.fonts.ready);}
- const observed=await page.evaluate(({width,height,safeBottom})=>{
+ const observed=await page.evaluate(({width,safeBottom})=>{
   type Box={left:number;right:number;top:number;bottom:number};
   const box=(el:Element):Box=>el.getBoundingClientRect();
   const positive=(r:Box)=>r.right>r.left&&r.bottom>r.top;
@@ -67,7 +67,7 @@ export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,a
    glyphCount:glyphs.length,allTextHasGlyphs:glyphsByText.every(g=>g.length>0),readableText,glyphsInside:glyphs.every(g=>contains(safe,g.box)&&g.clipSafe&&g.withinComposition),
    overflow:[...texts,...rows,...(stage?[stage]:[]),...(card?[card]:[])].some(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1),
    visible:[...texts,...rows,...(card?[card]:[])].map(visible),rowOpacity:rows.map(r=>visible(r).opacity)};
- },{width,height,safeBottom});
+ },{width,safeBottom});
  assert.equal(observed.layout,"card");assert.equal(observed.contract,"v7");assert.equal(observed.aspect,aspect);assert.equal(observed.captionContract,captions?"v7":null);
  assert.deepEqual(observed.viewport,{width,height});assert.ok(observed.structure,"Expected real V7 card and kinetic row DOM, no fallback");
  assert.equal(observed.headline,spec.headline);assert.deepEqual(observed.lines,spec.cardLines.map(x=>x.big));assert.equal(observed.footer,spec.footer);

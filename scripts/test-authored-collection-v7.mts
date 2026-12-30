@@ -14,7 +14,8 @@ for(const aspect of ["9:16","16:9"] as const)for(const captions of [false,true])
  const parent=authorSlides({topic:"Fictional collection source",aspect,voice:"piper:en_US-joe-medium",captions,rows:rows(narration)}).deck;
  assert.equal(parent.version,captions?5:4);
  const rawParent=JSON.stringify(parent);assert.deepEqual(readAuthoredSlidesDeck(rawParent),parent);
- const advice=adviseCollection({...review,narration,sourceIndex:1,totalRows:8,actualLayout:"statement"})!;
+ const advice=adviseCollection({...review,narration,sourceIndex:1,totalRows:8,actualLayout:"statement"});
+ assert.ok(advice);
  const approval={selection:"reviewed-collection-card-v7" as const,expectedBaseFingerprint:parent.fingerprint,sceneRef:"s2",expectedAdviceFingerprint:adviceFingerprint(advice,narration),expectedReviewAuthorityFingerprint:review.reviewAuthorityFingerprint};
  const v7=authorReviewedCollectionV7(rawParent,approval,review),raw=serializeReviewedCollectionV7(rawParent,approval,review);
  assert.equal(v7.version,7);assert.equal(v7.sourceDeckFingerprint,parent.fingerprint);assert.notEqual(v7.fingerprint,parent.fingerprint);

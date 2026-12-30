@@ -31,9 +31,9 @@ try{
  for(const aspect of ["9:16","16:9"] as const)for(const captions of [false,true])for(const narration of source){
   const parent=authorSlides({topic:"Fictional card source",aspect,voice:"piper:en_US-joe-medium",captions,rows:Array.from({length:8},(_,i)=>({layout:"statement",headline:"Existing short headline",durationMs:8000,narration:i===1?narration:"Fictional unchanged scene."}))}).deck;
   const rawParent=JSON.stringify(parent);assert.deepEqual(readAuthoredSlidesDeck(rawParent),parent);
-  const advice=adviseCollection({...review,narration,sourceIndex:1,totalRows:8,actualLayout:"statement"})!;
+  const advice=adviseCollection({...review,narration,sourceIndex:1,totalRows:8,actualLayout:"statement"});
   assert.ok(advice);
-  if(narration===qualifierStress){assert.equal(advice.heading.text,maxHeading);assert.equal(advice.heading.end-advice.heading.start,80);assert.equal(advice.qualifier?.text,maxQualifier);assert.equal(advice.qualifier!.end-advice.qualifier!.start,48);}
+  if(narration===qualifierStress){assert.equal(advice.heading.text,maxHeading);assert.equal(advice.heading.end-advice.heading.start,80);assert.equal(advice.qualifier?.text,maxQualifier);assert.ok(advice.qualifier);assert.equal(advice.qualifier.end-advice.qualifier.start,48);}
   const approval={selection:"reviewed-collection-card-v7" as const,expectedBaseFingerprint:parent.fingerprint,sceneRef:"s2",expectedAdviceFingerprint:adviceFingerprint(advice,narration),expectedReviewAuthorityFingerprint:review.reviewAuthorityFingerprint};
   const raw=serializeReviewedCollectionV7(rawParent,approval,review);
   // Same exact serialized candidate reopened by two consumers; this proves
