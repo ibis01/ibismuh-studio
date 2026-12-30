@@ -18,7 +18,7 @@ import { canonicalStringify } from "@/lib/ibismuh/canonical-json";
 import { isNativeClassicLocal } from "@/lib/ibismuh/studio-catalogs";
 import type { LaneScene } from "@/lib/ibismuh/planner-types";
 import { drawFrame, type FrameRenderCtx } from "./lane-renderer";
-import { decideStoryAsset, getStoryAssetReviews, type StoryAssetReviewDTO } from "./api-client";
+import { decideStoryAsset, getStoryAssetReviews, getStoryVisualAdvice, type StoryVisualAdviceDTO, type StoryAssetReviewDTO } from "./api-client";
 import { useStudioTransport } from "./studio-store";
 import { StoryTransitionPanel } from "./story-transition-panel";
 import { StoryMotionPanel } from "./story-motion-panel";
@@ -256,7 +256,7 @@ function FocalRects({ scene, story = false }: { scene: LaneScene | null; story?:
 
 function useApprovedAssetReview(state: ProjectState, selectedRef: string | null, enabled: boolean) {
   const reviewKey = `${state.project.id}:${state.planRevision?.id ?? "none"}`;
-  const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[] } | null>(null);
+  const [snapshot, setSnapshot] = useState<{ key: string; scenes: StoryAssetReviewDTO[]; fingerprint:string|null } | null>(null);
   const reviews = snapshot?.key === reviewKey ? snapshot.scenes : [];
   const [assetError, setAssetError] = useState<string | null>(null);
   const [assetBusy, setAssetBusy] = useState(false);
@@ -265,7 +265,7 @@ function useApprovedAssetReview(state: ProjectState, selectedRef: string | null,
     if (!enabled) return;
     let alive = true;
     getStoryAssetReviews(state.project.id)
-      .then((r) => { if (alive) setSnapshot({ key: reviewKey, scenes: r.scenes }); })
+      .then((r) => { if (alive) setSnapshot({ key: reviewKey, scenes: r.scenes, fingerprint:r.reviewFingerprint??null }); })
       .catch((e) => { if (alive) setAssetError(e instanceof Error ? e.message : "asset review unavailable"); });
     return () => { alive = false; };
   }, [state.project.id, reviewKey, enabled]);
@@ -279,11 +279,61 @@ function useApprovedAssetReview(state: ProjectState, selectedRef: string | null,
     try {
       await decideStoryAsset(state.project.id,{sceneId:review.sceneId,assetId:assetId??null,action});
       const fresh=await getStoryAssetReviews(state.project.id);
-      setSnapshot({key:reviewKey,scenes:fresh.scenes});
+      setSnapshot({key:reviewKey,scenes:fresh.scenes,fingerprint:fresh.reviewFingerprint??null});
     } catch(e) { setAssetError(e instanceof Error?e.message:"asset decision rejected"); }
     finally { assetBusyRef.current=false;setAssetBusy(false); }
   };
-  return { reviews,review,assetError,assetBusy,decide };
+  const refreshReview=async()=>{
+    if(assetBusyRef.current)return;
+    setSnapshot(null);setAssetError(null);
+    try{const fresh=await getStoryAssetReviews(state.project.id);setSnapshot({key:reviewKey,scenes:fresh.scenes,fingerprint:fresh.reviewFingerprint??null});}
+    catch(e){setAssetError(e instanceof Error?e.message:"Asset review unavailable");}
+  };
+  return { reviews,review,assetError,assetBusy,decide,refreshReview,reviewFingerprint:snapshot?.key===reviewKey?snapshot.fingerprint:null };
+}
+
+function StoryVisualAdvicePanel({state,review,reviewFingerprint,blocked,refreshReview}:{
+  state:ProjectState;review:StoryAssetReviewDTO|null;reviewFingerprint:string|null;blocked:boolean;refreshReview:()=>Promise<void>;
+}){
+  const [result,setResult]=useState<StoryVisualAdviceDTO|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const revision=state.planRevision;
+  useEffect(()=>{
+    if(!result)return;
+    const timer=setTimeout(()=>setResult(null),Math.min(60000,result.validForMs));
+    return()=>clearTimeout(timer);
+  },[result]);
+  const inspect=async()=>{
+    if(!revision||!review||!reviewFingerprint||blocked||busy)return;
+    setBusy(true);setError(null);setResult(null);
+    try{
+      const got=await getStoryVisualAdvice(state.project.id,review.sceneId,revision.id,revision.fingerprint,reviewFingerprint);
+      if(got.sceneRef!==review.sceneId||got.planRevisionId!==revision.id||got.planFingerprint!==revision.fingerprint||got.reviewFingerprint!==reviewFingerprint)throw Error("Review changed; refresh library review");
+      setResult(got);
+    }catch(e){setError(e instanceof Error?e.message:"Visual advice unavailable");}
+    finally{setBusy(false);}
+  };
+  return <Card className="studio-panel border-border">
+    <CardHeader className="pb-2"><CardTitle className="text-sm text-zinc-200">Scene visual direction</CardTitle></CardHeader>
+    <CardContent className="grid gap-2 text-xs">
+      <p className="text-zinc-400">Review optional still or stock footage choices against the scene’s narration and measured clock. Literal catalog metadata only; not verification of media content, rights, or actual motion. Your selection and timing stay unchanged.</p>
+      <div className="flex flex-wrap gap-2">
+        <button className="rounded border border-primary/60 px-2 py-1 text-primary disabled:opacity-50" disabled={blocked||busy||!review||!reviewFingerprint} onClick={inspect}>{busy?"Checking…":"Review visual evidence"}</button>
+        <button className="rounded border border-input px-2 py-1 text-zinc-300 disabled:opacity-50" disabled={blocked||busy} onClick={()=>{setResult(null);setError(null);void refreshReview();}}>Refresh library review</button>
+      </div>
+      {blocked&&<p className="text-zinc-400">Save and compile draft edits or finish the active decision before reviewing.</p>}
+      {error&&<p role="alert" className="text-red-300 break-words">{error}</p>}
+      {!blocked&&result&&(result.advice.status==="observed"?<div className="grid gap-2" role="status">
+        {result.advice.candidates.map(c=><div key={c.assetId} className="rounded border border-border p-2 break-words">
+          <p className="text-zinc-200">{c.evidence==="stock-motion-observation"?"Optional stock motion review":c.evidence==="still-source-observation"?"Optional still review":"Manual review only"} · {c.assetId}</p>
+          <p className="text-zinc-400">Subject: {c.subjectPhrases.join(", ")||"no literal match"} · Action: {c.actionPhrases.join(", ")||"no literal match"}</p>
+          {c.requiredDurationMs!==null&&<p className="text-zinc-400">Required source: {(c.requiredDurationMs/1000).toFixed(2)}s{c.kind==="stock-motion"&&` · Catalog duration: ${((review?.match.candidates.find(a=>a.asset.id===c.assetId)?.asset.durationMs??0)/1000).toFixed(2)}s`}</p>}
+          <p className="text-zinc-500">{c.reasons.map(r=>r.replace(/-/g," ")).join(" · ")}</p>
+        </div>)}
+      </div>:<p role="status" className="text-zinc-300">{result.advice.status==="preserve-choice"?"Existing creator choice or render lock preserved.":result.advice.status==="no-match"?"No existing catalog match. Choose a visual manually.":"Manual review only; current evidence is insufficient."} ({result.advice.reason.replace(/-/g," ")})</p>)}
+    </CardContent>
+  </Card>;
 }
 
 function ApprovedAssetReviewCard({ title, review, assetBusy, assetError, decide, showSelection=false }: ReturnType<typeof useApprovedAssetReview> & {title:string;showSelection?:boolean}) {
@@ -424,6 +474,9 @@ export function StoryWorkspace({ state, rc, selectedRef, windows, drafts, onRepa
         </CardContent>
       </Card>
       <div className="grid content-start gap-3">
+        <StoryVisualAdvicePanel key={`${state.project.id}:${state.planRevision?.id}:${selectedRef}:${assets.reviewFingerprint}:${assets.assetBusy}:${scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))}:${state.job?.state}`}
+          state={state} review={assets.review} reviewFingerprint={assets.reviewFingerprint} refreshReview={assets.refreshReview}
+          blocked={assets.assetBusy||scenes.some(s=>drafts.dirty(s.id,"narration")||drafts.dirty(s.id,"visualIntent")||drafts.dirty(s.id,"caption"))} />
         <ApprovedAssetReviewCard title="Reusable image & motion library" {...assets} />
         <Card className="studio-panel border-border">
           <CardHeader className="pb-2">

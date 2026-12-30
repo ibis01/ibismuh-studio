@@ -204,7 +204,15 @@ export function assetUrl(assetId: string): string {
 
 export interface StoryAssetCandidateDTO { asset: { id: string; kind?: "image" | "video"; durationMs?: number; checksum?: string }; score: number; reasons: string[]; previewUrl?: string }
 export interface StoryAssetReviewDTO { sceneId: string; narration: string; match: { status: "matched" | "no-match"; reason: string; candidates: StoryAssetCandidateDTO[] }; selection: { assetId: string | null; status: string; reason: string } }
-export async function getStoryAssetReviews(id: string): Promise<{ scenes: StoryAssetReviewDTO[]; contentPolicy: string }> { return request(`/api/projects/${id}/story-assets`); }
+export async function getStoryAssetReviews(id: string): Promise<{ scenes: StoryAssetReviewDTO[]; contentPolicy: string; reviewFingerprint?: string | null }> { return request(`/api/projects/${id}/story-assets`); }
+export interface StoryVisualAdviceDTO {
+  advice: import("@/lib/ibismuh/kb-source-grounded-advice").SourceGroundedAdvice;
+  sceneRef:string; planRevisionId:string; planFingerprint:string; reviewFingerprint:string; validForMs:number;
+}
+export function getStoryVisualAdvice(id:string,sceneRef:string,revisionId:string,planFingerprint:string,reviewFingerprint:string):Promise<StoryVisualAdviceDTO> {
+  const q=new URLSearchParams({advice:"1",sceneRef,expectedPlanRevisionId:revisionId,expectedPlanFingerprint:planFingerprint,expectedReviewFingerprint:reviewFingerprint});
+  return request(`/api/projects/${id}/story-assets?${q}`);
+}
 export async function decideStoryAsset(id: string, body: { sceneId: string; assetId?: string | null; action: "select" | "replace" | "approve" | "decline"; reason?: string }): Promise<unknown> { return request(`/api/projects/${id}/story-assets`, jsonBody(body)); }
 
 // ---------- genuine saved Story boundary preview ----------

@@ -1,3 +1,5 @@
+import { adviceDigest, measuredAdviceClock, readOnlyStoryReviewState } from "@/lib/ibismuh/kb-native-visual-advice";
+import { inspectSourceGroundedVisuals } from "@/lib/ibismuh/kb-source-grounded-advice";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
 import { requireUser, orgId } from "@/lib/ibismuh/tenant";
@@ -26,8 +28,8 @@ function asAsset(row: Parameters<typeof verifiedStoryVideo>[0] & { id: string; c
   return { id: row.id, ...(row.kind === "video" ? { kind: "video" as const, durationMs: row.durationMs ?? undefined, mutedVideoVerified: true } : { kind: "image" as const }), checksum: row.contentHash, sourceUrl: row.sourcePageUrl ?? "", license: { spdx: row.licenseLabel, sourceUrl: row.licenseUrl ?? row.sourcePageUrl ?? undefined, approved: true }, width: row.width, height: row.height, aspectRatio: Number((row.width / row.height).toFixed(6)), subject: list("subject"), action: list("action"), location: typeof meta.location === "string" ? meta.location : undefined, era: typeof meta.era === "string" ? meta.era : undefined, style: typeof meta.style === "string" ? meta.style : undefined, palette: list("palette"), focalRegion: typeof meta.focalRegion === "string" ? meta.focalRegion as StoryAssetRecord["focalRegion"] : undefined, safetyFlags: list("safetyFlags"), previewKey: typeof meta.thumbnailKey === "string" ? meta.thumbnailKey : row.storageKey, storageKey: row.storageKey, provenance: row.sourceKind === "stock" ? "stock" : row.sourceKind === "uploaded" ? "upload" : "generated", rightsStatus: row.rightsStatus as StoryAssetRecord["rightsStatus"], faceStatus: meta.faceStatus === "none" || meta.faceStatus === "non-prominent" || meta.faceStatus === "prominent" ? meta.faceStatus : "unknown" };
 }
 
-async function load(id: string) {
-  const state = await getProjectState(id);
+async function load(id: string, readOnlyAdvice=false) {
+  const state = readOnlyAdvice ? await readOnlyStoryReviewState(id) : await getProjectState(id);
   const project = await db.studioProject.findFirst({ where: { id, organizationId: orgId() } });
   if (!project) throw new Error("project not found");
   const classic=isLocalClassicVisualProject(project);
@@ -72,12 +74,52 @@ async function load(id: string) {
     if (saved) review.selection = { sceneId: review.sceneId, narration: review.narration, assetId: saved.assetId, status: saved.status as AssetSelection["status"], reason: saved.reason ?? "restored from project decision" };
     review.match.candidates = review.match.candidates.map((candidate) => ({ ...candidate, previewUrl: `/api/media-assets/${candidate.asset.id}${classic?"?classic=1":""}` }));
   }
-  return { state, project, projectPolicy, classic, briefs, assets, reviews, minimumDurationMs, decisions: [...latest.values()] };
+  return { state, project, projectPolicy, classic, briefs, assets, reviews, minimumDurationMs, decisions: [...latest.values()], rows };
+}
+async function bindReview(loaded:Awaited<ReturnType<typeof load>>) {
+  const {project,state,rows,reviews,decisions,classic}=loaded;
+  const rev=state.planRevision;
+  if(classic||!rev||rev.id!==project.currentPlanRevisionId||rev.fingerprint!==rev.plan.fingerprint||
+    adviceDigest(state.brief)!==rev.briefHash)return null;
+  const active=await db.renderJob.findFirst({where:{projectId:project.id,organizationId:orgId(),state:{in:ACTIVE_JOB_STATES}},select:{id:true,state:true}});
+  const fingerprint=adviceDigest({version:1,org:orgId(),project:project.id,updated:project.updatedAt.toISOString(),
+    brief:project.briefJson,voice:project.voice,revision:rev,assets:state.assets,audioReceipt:state.audioReceipt,
+    narrationAssetId:state.narrationAssetId,active,rows:rows.slice().sort((a,b)=>a.id.localeCompare(b.id)).map(r=>JSON.parse(JSON.stringify(r))),reviews,decisions});
+  return {fingerprint,active:!!active};
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {
   const auth = await requireUser(req); if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status }); auth.enter();
-  try { const { reviews, projectPolicy, classic } = await load((await ctx.params).id); return NextResponse.json({ scenes: reviews, contentPolicy: projectPolicy ?? "standard", workflow: classic?"studio-classic-editor":"studio-story-editor", sharedCatalog: true, preservesNarration: true }); } catch (e) { return errorResponse(e); }
+  try {
+    const id=(await ctx.params).id, q=req.nextUrl.searchParams;
+    if(q.has("advice")) {
+      if(!["owner","admin","editor"].includes(auth.ctx.role))throw new HttpError(403,"Editor permission required");
+      const keys=["advice","sceneRef","expectedPlanRevisionId","expectedPlanFingerprint","expectedReviewFingerprint"];
+      if([...q.keys()].length!==keys.length||keys.some(k=>q.getAll(k).length!==1||!q.get(k)||(q.get(k)?.length??0)>256)||
+        q.get("advice")!=="1")throw new HttpError(400,"Invalid visual advice request");
+      const loaded=await load(id,true), binding=await bindReview(loaded), rev=loaded.state.planRevision;
+      if(!binding||!rev||rev.id!==q.get("expectedPlanRevisionId")||rev.fingerprint!==q.get("expectedPlanFingerprint")||
+        binding.fingerprint!==q.get("expectedReviewFingerprint"))throw new HttpError(409,"Visual review changed; refresh the library review");
+      const scene=rev.laneScenes.find(s=>s.id===q.get("sceneRef")), shot=loaded.briefs.shots.find(s=>s.sceneId===scene?.id),
+        review=loaded.reviews.find(r=>r.sceneId===scene?.id);
+      if(!scene||!shot||!review)throw new HttpError(404,"Unknown scene");
+      const peers=new Set(loaded.state.assets.filter(a=>a.kind==="video"&&a.sceneRef).flatMap(a=>a.sceneRef?[a.sceneRef]:[]));
+      for(const r of loaded.reviews)if(["selected","approved"].includes(r.selection.status)&&loaded.assets.some(a=>a.id===r.selection.assetId&&a.kind==="video"))peers.add(r.sceneId);
+      const clock=measuredAdviceClock(loaded.state,scene.id,peers);
+      let advice=inspectSourceGroundedVisuals(scene,shot,review,{renderingActive:binding.active,
+        choiceLocked:loaded.state.assets.some(a=>a.sceneRef===scene.id&&(a.kind==="image"||a.kind==="video")),creatorMotion:!!scene.storyMotion},clock);
+      if(advice.status==="observed"&&review.match.candidates.some(c=>{
+        const row=loaded.rows.find(r=>r.id===c.asset.id);
+        if(!row||row.verificationStatus!=="pass"||!row.contentHash||!(/^[0-9a-f]{64}$/).test(row.contentHash))return true;
+        try {const m=JSON.parse(row.requestJson??"{}");return ["subject","action"].some(k=>!Array.isArray(m[k])||m[k].some((v:unknown)=>typeof v!=="string"));}catch{return true;}
+      }))advice={version:1,status:"review-only",reason:"candidate-catalog-evidence-unverified",candidates:[]};
+      const fresh=await bindReview(await load(id,true));
+      if(fresh?.fingerprint!==binding.fingerprint)throw new HttpError(409,"Visual review changed; refresh the library review");
+      return NextResponse.json({advice,sceneRef:scene.id,planRevisionId:rev.id,planFingerprint:rev.fingerprint,reviewFingerprint:binding.fingerprint,validForMs:60000},{headers:{"Cache-Control":"private, no-store"}});
+    }
+    const loaded=await load(id), {reviews,projectPolicy,classic}=loaded, binding=await bindReview(loaded);
+    return NextResponse.json({scenes:reviews,contentPolicy:projectPolicy??"standard",workflow:classic?"studio-classic-editor":"studio-story-editor",sharedCatalog:true,preservesNarration:true,reviewFingerprint:binding?.fingerprint??null},{headers:{"Cache-Control":"private, no-store"}});
+  }catch(e){return errorResponse(e);}
 }
 
 export async function POST(req: NextRequest, ctx: Ctx) {
