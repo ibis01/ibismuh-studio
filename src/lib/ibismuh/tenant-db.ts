@@ -49,6 +49,7 @@ export const ORG_SCOPED_MODELS = new Set(
     "location", // Stage 5 module C — World library (set continuity)
     "prop",
     "legacynarrationtake", // LNT-A: immutable video/tenant-bound narration metadata
+    "legacynarrationadmission", // LNT-B3a: private inactive durable hold metadata
     "sceneRevision", // S112 — scene revision history (scene-level editing)
     "sceneArtifact", // S113 — per-scene artifact provenance
     "sceneRepair", // S115 — the durable repair records
@@ -149,13 +150,13 @@ function tenantMismatch(model: string, operation: string): Error {
 // Only traverse plain Prisma input records/arrays, not Date, Buffer, Decimal,
 // or other scalar values. A field explicitly assigned null (or a field
 // operation object) is still a write; omitted fields remain historical.
-function hasLegacyTakeWrite(value:unknown,seen=new WeakSet<object>()):boolean{
+function hasLegacyTakeWrite(value:unknown,seen=new WeakSet<object>(),keys:readonly string[]=["legacyNarrationTakes","currentLegacyNarrationTake","currentLegacyNarrationTakeId"]):boolean{
   if(!value||typeof value!=="object"||seen.has(value))return false;
   const proto=Object.getPrototypeOf(value);
   if(!Array.isArray(value)&&proto!==Object.prototype&&proto!==null)return false;
   seen.add(value);
-  if(["legacyNarrationTakes","currentLegacyNarrationTake","currentLegacyNarrationTakeId"].some(key=>Object.prototype.hasOwnProperty.call(value,key)))return true;
-  return Object.values(value).some(child=>hasLegacyTakeWrite(child,seen));
+  if(keys.some(key=>Object.prototype.hasOwnProperty.call(value,key)))return true;
+  return Object.values(value).some(child=>hasLegacyTakeWrite(child,seen,keys));
 }
 
 export const db = rawDb.$extends({
@@ -170,6 +171,10 @@ export const db = rawDb.$extends({
         // deliberately has no org identifier and must never be reachable
         // through the normal request-scoped client, even without a context.
         if(modelKey==="providerspendretention"||modelKey==="groqdirectorgrant")throw new Error("Provider spend retention is operator-only");
+        // This stage adds metadata only. Generic clients cannot directly access
+        // the operation record or traverse its backrelation, even by nested
+        // include/select/filter/count under another model.
+        if(modelKey==="legacynarrationadmission"||hasLegacyTakeWrite(args,new WeakSet<object>(),["legacyNarrationAdmissions"]))throw new Error("Legacy narration admission ledger is not active");
         if(modelKey==="legacynarrationtake"&&!ctx)throw new Error("Tenant context required for legacy narration take");
         if(modelKey==="legacynarrationtake"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert","delete","deleteMany"].includes(operation))throw new Error("Legacy narration takes are append-only; Stage A authorizes no runtime writers");
         if(["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert"].includes(operation)){

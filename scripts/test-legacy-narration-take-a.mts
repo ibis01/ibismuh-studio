@@ -96,6 +96,42 @@ try{
  // Existing row lifetime: clear active pointer before cascading owning video.
  await raw.video.update({where:{id:v},data:{currentLegacyNarrationTakeId:null}});
  await raw.video.delete({where:{id:v}});assert.equal(await raw.legacyNarrationTake.count({where:{videoId:v}}),0);
+ // B3a is schema-only: seed a fictional pending record through the test's
+ // explicit raw client. This is not a production admission or valid B2 record.
+ assert.equal(await raw.legacyNarrationAdmission.count(),0);
+ const claimVideo=await raw.video.create({data:{organizationId:orgA,topic:"Fictional claim",niche:"education"}});
+ const claim={admissionId:"fixture-admission",namespaceId:"fixture-namespace",namespaceClaimId:"fixture-namespace-claim",holdId:"fixture-hold",jobId:"fixture-job",organizationId:orgA,videoId:claimVideo.id,takeId:"fictional-take",actorId:actor.id,manifestSha256:sha256Hex("fixture manifest"),admissionBinding:sha256Hex("fixture binding"),recordJson:"{}",recordFingerprint:sha256Hex("{}"),reservedBytes:240n};
+ await raw.legacyNarrationAdmission.create({data:claim});
+ const other={...claim,admissionId:"other-admission",namespaceId:"other-namespace",namespaceClaimId:"other-namespace-claim",holdId:"other-hold",jobId:"other-job",takeId:"other-take"};
+ // Distinct anchors are independently unique (including the compound scope).
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,namespaceId:claim.namespaceId}}));
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,namespaceClaimId:claim.namespaceClaimId}}));
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,holdId:claim.holdId}}));
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,jobId:claim.jobId}}));
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,takeId:claim.takeId}}));
+ await assert.rejects(raw.legacyNarrationAdmission.create({data:{...other,organizationId:orgB}}));
+ await assert.rejects(async()=>await db.legacyNarrationAdmission.count(),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationAdmission.findMany()),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxB,async()=>await db.legacyNarrationAdmission.findMany()),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationAdmission.create({data:other})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationAdmission.update({where:{admissionId:claim.admissionId},data:{reservedBytes:1n}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.legacyNarrationAdmission.delete({where:{admissionId:claim.admissionId}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.findUnique({where:{id:claimVideo.id},include:{legacyNarrationAdmissions:true}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.findMany({where:{legacyNarrationAdmissions:{some:{admissionId:claim.admissionId}}}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.findUnique({where:{id:claimVideo.id},select:{_count:{select:{legacyNarrationAdmissions:true}}}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.organization.findUnique({where:{id:orgA},include:{videos:{include:{legacyNarrationAdmissions:true}}}})),/admission ledger is not active/);
+ await assert.rejects(withCtx(ctxA,async()=>await db.video.update({where:{id:claimVideo.id},data:{legacyNarrationAdmissions:{delete:{admissionId:claim.admissionId}}}})),/admission ledger is not active/);
+ // The DB, not a caller's deletion order, preserves this fictional hold.
+ await assert.rejects(raw.video.delete({where:{id:claimVideo.id}}));
+ assert.equal((await raw.legacyNarrationAdmission.findUniqueOrThrow({where:{admissionId:claim.admissionId}})).reservedBytes,240n);
+ assert.equal(await raw.legacyNarrationAdmission.count(),1);
+ assert.equal((await raw.video.findUniqueOrThrow({where:{id:claimVideo.id}})).currentLegacyNarrationTakeId,null);
+ const b3Table=(name:string)=>table(name)||name==="PersonalCreationDraft"||name==="LegacyNarrationAdmission";
+ const b3Column=(name:string,col:string)=>column(name,col)||name==="LegacyNarrationAdmission"&&col==="reservedBytes";
+ const b3Index=(name:string,ix:string)=>index(name,ix)||name==="LegacyNarrationAdmission"&&ix==="LegacyNarrationAdmission_scope_key";
+ assert.equal(decideBaselinePrefix(BASELINE_SENTINELS,b3Table,b3Column,b3Index).at(-1),"20261230120000_legacy_narration_admission_b3a");
+ assert.equal(decideBaselinePrefix(BASELINE_SENTINELS,b3Table,b3Column,index).at(-1),"20261230110000_personal_creation_drafts");
+ assert.equal(decideBaselinePrefix(BASELINE_SENTINELS,b3Table,column,b3Index).at(-1),"20261230110000_personal_creation_drafts");
  assert.equal(calls,0);
- console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,explicitPointerClearRefused:true,nestedPointerWriteRefused:true,manifestRefusals:true,staleNoFallback:true,activation:false,networkAttempts:0}));
+ console.log(JSON.stringify({ok:true,driver:pg?"postgres":"sqlite",predecessorPreserved:true,tenantAndVideoFK:true,appendOnlyGuard:true,explicitPointerClearRefused:true,nestedPointerWriteRefused:true,manifestRefusals:true,staleNoFallback:true,b3aSchemaOnly:true,b3aUniqueAnchors:true,b3aScopedGenericDenial:true,b3aDeleteRetained:true,b3aSentinel:true,activation:false,networkAttempts:0}));
 }finally{globalThis.fetch=origFetch;await raw.$disconnect();}
