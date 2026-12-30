@@ -48,8 +48,9 @@ export function safeCropBounds(sourceWidth: number, sourceHeight: number, output
 
 function briefHas(brief: string, pattern: RegExp): boolean { return pattern.test(brief.toLowerCase()); }
 
-/** Choose one restrained camera action from the Director brief. The end
- * frame is always focal-safe and no move exceeds an 18% normalized shift. */
+/** Choose one restrained camera action from the Director brief. Resolved
+ * source geometry constrains focal-safe movement; unresolved planner poses
+ * retain their established legacy behavior. */
 export function purposefulCameraPose(input: { shotBrief: string; focalRegion?: FocalRegion | string | null; sourceWidth?: number; sourceHeight?: number; outputAspect?: number; index?: number }): PurposefulCameraPose {
   const brief = input.shotBrief ?? "";
   const region = input.focalRegion ?? "center";
@@ -64,7 +65,25 @@ export function purposefulCameraPose(input: { shotBrief: string; focalRegion?: F
   if (briefHas(brief, /\b(pan|travel|cross|pour\w*|flow|move\w*|follow|action)\b/)) {
     const shift = 0.12;
     const end = safeCropBounds(input.sourceWidth ?? 1920, input.sourceHeight ?? 1080, aspect, region, 1.05);
-    end.x = clamp(end.x + (directional === "pan-right" ? shift : -shift), 0, 1 - end.w);
+    const targetX = end.x + (directional === "pan-right" ? shift : -shift);
+    // Pre-source planner poses are shared by Classic/Character and carry no
+    // verified image geometry. Keep their established behavior byte-stable.
+    // Only the resolved Story source may promise focal-safe framing.
+    const resolvedSource = typeof input.sourceWidth === "number" && Number.isFinite(input.sourceWidth) && input.sourceWidth > 0 &&
+      typeof input.sourceHeight === "number" && Number.isFinite(input.sourceHeight) && input.sourceHeight > 0;
+    if (resolvedSource) {
+      // Constrain the requested pan by both source bounds and the actual
+      // narrow crop's retention interval. A modest 8% inside-crop margin
+      // keeps the declared focal point away from the moving crop edge.
+      // Both endpoint crops include the focal point, so interpolation
+      // (including the shared smooth easing) does too. This does not infer
+      // a semantic subject/face extent from a metadata point.
+      const minX = Math.max(0, focal.x - end.w * 0.92);
+      const maxX = Math.min(1 - end.w, focal.x - end.w * 0.08);
+      end.x = clamp(targetX, minX, maxX);
+    } else {
+      end.x = clamp(targetX, 0, 1 - end.w);
+    }
     return { move: directional, start: base, end, easing: "smooth" };
   }
   return { move: "push-in", start: base, end: tight, easing: "smooth" };
@@ -81,9 +100,15 @@ export function cameraForResolvedStoryAsset(input: {
   sourceHeight: number;
   outputAspect: number;
 }): { start: CameraRect; end: CameraRect; easing: "smooth" } | { start: CameraRect; end: CameraRect; easing: "linear" } | null {
-  const defaultStart = input.sceneIndex % 2 === 0 ? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } : { x: 0, y: 0, w: 1, h: 1 };
+  const tight = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+  const wide = { x: 0, y: 0, w: 1, h: 1 };
+  const defaultStart = input.sceneIndex % 2 === 0 ? tight : wide;
+  const defaultEnd = input.sceneIndex % 2 === 0 ? wide : tight;
   const current = input.existingCamera ?? null;
-  const isPlannerDefault = !current || (current.start.x === defaultStart.x && current.start.y === defaultStart.y && current.start.w === defaultStart.w && current.start.h === defaultStart.h);
+  const same = (a: CameraRect, b: CameraRect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  // Match the complete canonical two-key default, not merely its start.
+  // Any different end or easing is an authored choice and stays unchanged.
+  const isPlannerDefault = !current || (same(current.start, defaultStart) && same(current.end, defaultEnd) && current.easing === "smooth");
   if (!isPlannerDefault || !input.focalRegion) return current;
   const pose = purposefulCameraPose({ shotBrief: input.shotBrief, focalRegion: input.focalRegion, sourceWidth: input.sourceWidth, sourceHeight: input.sourceHeight, outputAspect: input.outputAspect, index: input.sceneIndex });
   return { start: pose.start, end: pose.end, easing: pose.easing };

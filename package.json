@@ -188,7 +188,7 @@
     "test:story-duration": "node --import tsx scripts/test-story-duration-planner.mts",
     "test:kb02-visual-director": "node --import tsx scripts/test-kb02-visual-director.mts",
     "test:kb02-asset-library": "node --import tsx scripts/test-kb02-asset-library.mts",
-    "test:kb03-kenburns-quality": "node --import tsx scripts/test-kb03-kenburns-quality.mts && node --import tsx scripts/test-kb04-stock-video.mts",
+    "test:kb03-kenburns-quality": "node --import tsx scripts/test-kb03-kenburns-quality.mts && node --import tsx scripts/test-kb04-stock-video.mts && node --import tsx scripts/test-kb-dir03-safe-camera.mts",
     "test:kb03-caption-integrity": "node --import tsx scripts/test-kb03-caption-integrity.mts",
     "test:tr01-story-transitions": "node --import tsx scripts/test-tr01-story-transitions.mts && node --import tsx scripts/test-tr01-boundary-repair.mts",
     "test:tr02-transition-preview": "node --import tsx scripts/test-tr02-black-qc.mts && node --import tsx scripts/test-tr02-transition-preview.mts",
