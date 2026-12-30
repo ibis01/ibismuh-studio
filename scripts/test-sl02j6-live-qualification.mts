@@ -9,7 +9,7 @@ import type {GroqOperatorReview} from "../src/lib/ibismuh/providers/groq-directo
 const mode=process.argv[2]??"success";assert.ok(["success","rotate","revoked","other-active","429","cancel-running","source","old-grant","browser","lost-consume-proof","inflight-rotate"].includes(mode));
 Object.assign(process.env,{NODE_ENV:"test",IBISMUH_STUDIO_AUTH_SECRET:randomBytes(32).toString("hex"),IBISMUH_STUDIO_ENCRYPTION_KEY:randomBytes(32).toString("hex"),IBISMUH_STUDIO_ENQUEUE_ONLY:"1",IBISMUH_STUDIO_LEASE_TTL_MS:"15000"});
 const {nativeGroqFixtureDatasourceAllowed}=await import("../src/lib/ibismuh/authored-slide-groq-native-fixture");assert.ok(nativeGroqFixtureDatasourceAllowed());
-const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma(),{withCtx}=await import("../src/lib/ibismuh/tenant"),{upsertProviderCredential}=await import("../src/lib/ibismuh/settings");
+const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma(),{withCtx,createSessionRecord,createSessionToken}=await import("../src/lib/ibismuh/tenant"),{upsertProviderCredential}=await import("../src/lib/ibismuh/settings");
 const {createGroqDirectorOperatorAuthority,LIVE_GROQ_CONFIRMATION}=await import("../src/lib/ibismuh/providers/groq-director-operator-authority");
 const {configuredGroqLiveRuntime,__installGroqLiveContractFixture}=await import("../src/lib/ibismuh/providers/groq-director-live-runtime");
 const {buildGroqOfflineFixture,GROQ_OFFLINE_POLICY:p}=await import("../src/lib/ibismuh/authored-slide-groq-offline"),{__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
@@ -33,8 +33,13 @@ const owner=await actor("owner",org.id,"owner"),editor=await actor("editor",org.
 const scope=<T,>(f:()=>Promise<T>)=>withCtx({organizationId:org.id,userId:owner.user.id,role:"owner"},f);
 await upsertProviderCredential(owner.user.id,"chat","groq",{apiKey:"fictional-groq-sdk-fixture",baseUrl:"https://api.groq.com/openai/v1"});
 const path="/api/videos/authored-slides/direction/model",reviewPath="/api/videos/authored-slides/direction/groq-qualification";
-let ui: {base:string;chrome:string;stop:()=>void}|undefined;
+let ui: {base:string;chrome:string;sessionToken:string;stop:()=>void}|undefined;
 if(mode==="browser"){
+ // The browser uses the real revocable session for this exact fixture actor.
+ // API/worker qualification calls retain their separate synthetic Bearer token.
+ const session=await createSessionRecord({userId:owner.user.id,organizationId:org.id,userAgent:"Fictional native qualification browser"});
+ const sessionToken=await createSessionToken(owner.user.id,session.id);assert.ok(sessionToken);
+ const {SESSION_COOKIE}=await import("../src/lib/ibismuh/auth-token");
  const {spawn}=await import("node:child_process"),{createServer}=await import("node:net"),{request}=await import("node:http"),{chromium}=await import("playwright");
  const chrome=process.env.SL02J5_CHROMIUM??chromium.executablePath();assert.ok(chrome);
  const port=await new Promise<number>(resolve=>{const s=createServer();s.listen(0,"127.0.0.1",()=>{const a=s.address();assert.ok(typeof a==="object"&&a);s.close(()=>resolve(a.port));});});
@@ -50,10 +55,10 @@ if(mode==="browser"){
   for(const target of ["/","/api/auth/status"]){
    let ready=false;while(Date.now()<until&&!ready){
     if(server.exitCode!==null)throw Error("Isolated UI server exited; see fixture log");
-    ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{authorization:"Bearer "+owner.token}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
+    ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{cookie:SESSION_COOKIE+"="+sessionToken}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
     if(!ready)await new Promise(r=>setTimeout(r,500));
    }assert.ok(ready,"Isolated UI server did not become ready: "+target+"; fixture log /tmp/sl02j6-ui-"+port+".log");
-  }ui={base,chrome,stop};
+  }ui={base,chrome,sessionToken,stop};
  }catch(e){stop();throw e;}
 }
 
@@ -83,7 +88,7 @@ try{
   assert.ok(ui);registerDefaultHandlers();initQueue("worker");setClaiming(true);const timer=setInterval(kickQueue,250);
   try{
    const {runJ6NativeBrowser}=await import("./sl02j6-native-browser-qualification.mts");
-   const jobId=await runJ6NativeBrowser({base:ui.base,chrome:ui.chrome,token:owner.token,request:wire.request,signedReview:signed,handle:async(url,method,body)=>{
+   const jobId=await runJ6NativeBrowser({base:ui.base,chrome:ui.chrome,sessionToken:ui.sessionToken,request:wire.request,signedReview:signed,handle:async(url,method,body)=>{
     const r=new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+owner.token,"content-type":"application/json"},...(body===null?{}:{body})});
     if(url.startsWith(reviewPath))return method==="GET"?reviewGet(r):reviewPost(r);
     if(url.startsWith(path))return method==="GET"?get(r):post(r);
