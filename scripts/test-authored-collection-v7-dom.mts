@@ -4,32 +4,40 @@ import assert from "node:assert/strict";
 import type {Page} from "playwright";
 import {authoredSlideGeometry,slideHtml,type AuthoredSlideAspect,type SlideSpec} from "../src/lib/ibismuh/slides";
 import {storyCaptionLayout} from "../src/lib/ibismuh/story-caption-style";
+// This fixture deliberately passes a self-contained JavaScript expression to
+// Chromium. tsx/esbuild's keepNames can introduce a Node-only __name helper
+// into serialized callbacks. No host-dependent helpers may enter page.evaluate.
+type CollectionDomObservation={
+ layout:string|undefined;contract:string|undefined;aspect:string|undefined;captionContract:string|null;
+ viewport:{width:number;height:number};headline:string|null;lines:(string|null)[];footer:string|null;
+ structure:boolean;footprint:boolean;nonOverlap:boolean;glyphCount:number;allTextHasGlyphs:boolean;
+ readableText:boolean;glyphsInside:boolean;overflow:boolean;visible:{opacity:number;displayed:boolean}[];rowOpacity:number[];
+};
 export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,aspect:AuthoredSlideAspect,captions:boolean,load=true,final=true){
  const {width,height}=authoredSlideGeometry(aspect),safeBottom=captions?storyCaptionLayout(width,height).boxY:height;
  assert.equal(spec.layout,"card");assert.ok(spec.cardLines.length>=3&&spec.cardLines.length<=4);
  if(load){await page.setViewportSize({width,height});await page.setContent(html);await page.evaluate(()=>document.fonts.ready);}
- const observed=await page.evaluate(({width,safeBottom})=>{
-  type Box={left:number;right:number;top:number;bottom:number};
-  const box=(el:Element):Box=>el.getBoundingClientRect();
-  const positive=(r:Box)=>r.right>r.left&&r.bottom>r.top;
-  const contains=(outer:Box,inner:Box)=>inner.left>=outer.left&&inner.right<=outer.right&&inner.top>=outer.top&&inner.bottom<=outer.bottom;
-  const overlaps=(a:Box,b:Box)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>0.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0.5;
+ const observed=await page.evaluate<CollectionDomObservation>(String.raw`(({width,safeBottom})=>{
+  const box=(el)=>el.getBoundingClientRect();
+  const positive=(r)=>r.right>r.left&&r.bottom>r.top;
+  const contains=(outer,inner)=>inner.left>=outer.left&&inner.right<=outer.right&&inner.top>=outer.top&&inner.bottom<=outer.bottom;
+  const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>0.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0.5;
   const safe={left:0,top:0,right:width,bottom:safeBottom};
-  const stage=document.querySelector<HTMLElement>(".stage"),card=document.querySelector<HTMLElement>(".spec-card"),headline=document.querySelector<HTMLElement>(".headline"),footer=document.querySelector<HTMLElement>(".footer");
-  const rows=[...document.querySelectorAll<HTMLElement>(".spec-card .spec-line")];
-  const texts=[...document.querySelectorAll<HTMLElement>(".headline,.spec-card .spec-line .big,.footer")];
-  const visible=(e:Element)=>{
+  const stage=document.querySelector(".stage"),card=document.querySelector(".spec-card"),headline=document.querySelector(".headline"),footer=document.querySelector(".footer");
+  const rows=[...document.querySelectorAll(".spec-card .spec-line")];
+  const texts=[...document.querySelectorAll(".headline,.spec-card .spec-line .big,.footer")];
+  const visible=(e)=>{
    let opacity=1,displayed=true;
-   for(let n:Element|null=e;n;n=n.parentElement){
+   for(let n=e;n;n=n.parentElement){
     const s=getComputedStyle(n);opacity*=Number(s.opacity);
     displayed&&=s.display!=="none"&&s.visibility!=="hidden"&&s.visibility!=="collapse"&&s.contentVisibility!=="hidden"&&s.clipPath==="none"&&s.maskImage==="none"&&s.filter==="none";
    }
    return {opacity,displayed};
   };
-  const clipMode=(v:string)=>["hidden","clip","auto","scroll"].includes(v);
+  const clipMode=(v)=>["hidden","clip","auto","scroll"].includes(v);
   // Range glyph bounds, plus clipping ancestors. For clipping scroll boxes
   // the client box excludes borders/scrollbars; translations preserve size.
-  function ancestorClipSafe(node:Node,r:Box){
+  function ancestorClipSafe(node,r){
    for(let el=node.parentElement;el;el=el.parentElement){
     const s=getComputedStyle(el),b=el.getBoundingClientRect(),clipX=clipMode(s.overflowX),clipY=clipMode(s.overflowY);
     const xScale=el.offsetWidth?b.width/el.offsetWidth:1,yScale=el.offsetHeight?b.height/el.offsetHeight:1;
@@ -39,7 +47,7 @@ export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,a
    return true;
   }
   const glyphsByText=texts.map(e=>{
-   const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),out:{box:Box;clipSafe:boolean;withinComposition:boolean}[]=[];let n:Node|null;
+   const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),out=[];let n;
    while((n=walker.nextNode())){
     const range=document.createRange();range.selectNodeContents(n);
     for(const r of range.getClientRects()){
@@ -51,15 +59,15 @@ export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,a
   });
   const glyphs=glyphsByText.flat();
   const readableText=texts.every(e=>{const style=getComputedStyle(e);return Number.parseFloat(style.fontSize)>0&&style.color!=="transparent"&&!/rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(style.color);});
-  const mainBoxes=[headline,card,footer].filter((x):x is HTMLElement=>!!x).map(box);
+  const mainBoxes=[headline,card,footer].filter((x)=>!!x).map(box);
   const rowBoxes=rows.map(box);
-  const tidy=(s:string|null|undefined)=>s?.replace(/\s+/g," ").trim()??null;
+  const tidy=(s)=>s?.replace(/\s+/g," ").trim()??null;
   const structure=!!stage&&!!card&&!!headline&&stage.contains(card)&&stage.contains(headline)&&(!footer||stage.contains(footer))&&
    document.querySelectorAll(".stage").length===1&&document.querySelectorAll(".spec-card").length===1&&document.querySelectorAll(".headline").length===1&&document.querySelectorAll(".footer").length<2&&
    rows.length===card.querySelectorAll('[data-k="row"]').length&&rows.every(r=>r.querySelectorAll(".big").length===1);
   const footprint=!!stage&&!!card&&positive(box(stage))&&positive(box(card))&&contains(safe,box(stage))&&contains(box(stage),box(card))&&
    mainBoxes.every(r=>positive(r)&&contains(box(stage),r))&&rowBoxes.every(r=>positive(r)&&contains(box(card),r));
-  const disjoint=(boxes:Box[])=>boxes.every((r,i)=>boxes.slice(i+1).every(next=>!overlaps(r,next)));
+  const disjoint=(boxes)=>boxes.every((r,i)=>boxes.slice(i+1).every(next=>!overlaps(r,next)));
   return {layout:document.body.dataset.layout,contract:document.body.dataset.authoredCollection,aspect:document.body.dataset.aspect,captionContract:document.body.dataset.authoredCaptions??null,
    viewport:{width:document.documentElement.clientWidth,height:document.documentElement.clientHeight},
    headline:tidy(headline?.textContent),lines:rows.map(e=>tidy(e.querySelector(".big")?.textContent)),footer:tidy(footer?.textContent),
@@ -67,7 +75,7 @@ export async function assertCollectionDom(page:Page,html:string,spec:SlideSpec,a
    glyphCount:glyphs.length,allTextHasGlyphs:glyphsByText.every(g=>g.length>0),readableText,glyphsInside:glyphs.every(g=>contains(safe,g.box)&&g.clipSafe&&g.withinComposition),
    overflow:[...texts,...rows,...(stage?[stage]:[]),...(card?[card]:[])].some(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1),
    visible:[...texts,...rows,...(card?[card]:[])].map(visible),rowOpacity:rows.map(r=>visible(r).opacity)};
- },{width,safeBottom});
+ })(${JSON.stringify({width,safeBottom})})`);
  assert.equal(observed.layout,"card");assert.equal(observed.contract,"v7");assert.equal(observed.aspect,aspect);assert.equal(observed.captionContract,captions?"v7":null);
  assert.deepEqual(observed.viewport,{width,height});assert.ok(observed.structure,"Expected real V7 card and kinetic row DOM, no fallback");
  assert.equal(observed.headline,spec.headline);assert.deepEqual(observed.lines,spec.cardLines.map(x=>x.big));assert.equal(observed.footer,spec.footer);
