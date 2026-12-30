@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reviewDraftSlides } from "../src/lib/ibismuh/authored-slide-draft-review";
+import { reviewDraftSlides, reviewDraftEdits } from "../src/lib/ibismuh/authored-slide-draft-review";
 import { duplicateSequenceRow, type AuthoredSequenceRow } from "../src/lib/ibismuh/authored-slide-sequence";
 
 const asset = {assetId:"fixture",contentHash:"a".repeat(64),width:160,height:100,bytes:128,licenseLabel:"Creator owned",licenseUrl:null,sourcePageUrl:null,attributionText:"Fixture",previewUrl:"/api/media-assets/fixture?authored=1"};
@@ -53,4 +53,50 @@ test("copy, reorder, correction and removal recompute by current stable key rath
  assert.deepEqual(reviewDraftSlides("Topic",moved,false).rows.map(r=>[r.key,r.blockers.length]),[[1,0],[7,1],[2,0],[3,0]]);
  assert.equal(reviewDraftSlides("Topic",moved.filter(r=>r.key!==7),false).blocked,false);
  assert.equal(reviewDraftSlides("Topic",original,false).blocked,false);
+});
+
+const narratedRows = () => Array.from({length:8},(_,i)=>row(i+1,{durationMs:8000,narration:`Source sentence ${i+1}.`}));
+test("post-edit critique preserves objective blockers, treats exact repeat as optional style, and never mutates",()=>{
+ const base=narratedRows(), changed=base.map((r,i)=>i===1?{...r,headline:base[0].headline}:i===3?{...r,durationMs:5000}:r);
+ const before=JSON.stringify({base,changed});
+ const report=reviewDraftEdits("Topic",changed,true,"draft-2",{revision:"draft-1",rows:base});
+ assert.equal(report.blocked,true);
+ assert.ok(report.findings.some(f=>f.sceneKey===4&&f.field==="duration"&&f.severity==="BLOCK"));
+ assert.ok(report.findings.some(f=>f.sceneKey===2&&f.evidence==="exact-repeat"&&f.severity==="STYLE"));
+ assert.equal(report.findings.some(f=>f.severity==="WARNING"),false);
+ assert.equal(JSON.stringify({base,changed}),before);
+ assert.equal(report.revision,"draft-2");assert.equal(report.baselineRevision,"draft-1");
+ assert.equal(report.measuredNarrationFit,"unverified");assert.equal(report.assetRights,"unverified");assert.equal(report.semanticAccuracy,"unverified");
+});
+test("post-edit critique identifies literal source changes without calling them factual errors or blocking deliberate edits",()=>{
+ const base=narratedRows(), changed=base.map((r,i)=>i===2?{...r,narration:"Source sentence 3, corrected."}:r);
+ const report=reviewDraftEdits("Topic",changed,true,"new",{revision:"old",rows:base});
+ assert.equal(report.blocked,false);
+ const warnings=report.findings.filter(f=>f.severity==="WARNING");
+ assert.equal(warnings.length,1);assert.equal(warnings[0].sceneKey,3);
+ assert.deepEqual(warnings[0].comparison,{before:base[2].narration,after:changed[2].narration});
+ assert.equal(reviewDraftEdits("Topic",base,true,"newer",{revision:"old",rows:base}).findings.length,0);
+});
+test("post-edit critique recomputes order, removed content, and stable row keys without warning on exact redistribution",()=>{
+ const base=narratedRows(), snapshot={revision:"old",rows:base};
+ const reordered=[base[1],base[0],...base.slice(2)];
+ const order=reviewDraftEdits("Topic",reordered,true,"moved",snapshot);
+ assert.equal(order.blocked,false);assert.ok(order.findings.some(f=>f.code==="source-order-changed"&&f.severity==="WARNING"));
+ const removed=reviewDraftEdits("Topic",base.slice(1),true,"removed",snapshot);
+ assert.ok(removed.findings.some(f=>f.code==="source-slide-removed"&&f.sceneKey===null));
+ const redistributed=[{...base[0],narration:"Source sentence"},{...base[1],narration:"1. "+base[1].narration},...base.slice(2)];
+ assert.equal(reviewDraftEdits("Topic",redistributed,true,"redistributed",snapshot).findings.some(f=>f.severity==="WARNING"),false);
+ assert.equal(reviewDraftEdits("Topic",[...base.slice(0,3),{...base[3],narration:"  Source  sentence 4. "},...base.slice(4)],true,"whitespace",snapshot).findings.some(f=>f.severity==="WARNING"),false);
+});
+test("post-edit critique does not infer rights, narration measurements, or source from silent/absent/ambiguous snapshots",()=>{
+ const base=narratedRows();
+ for(const snapshot of [undefined,{revision:"old",rows:[base[0],base[0]]},{revision:"",rows:base}]){
+   const report=reviewDraftEdits("Topic",base,true,"current",snapshot);
+   assert.equal(report.sourceCompared,false);assert.equal(report.baselineRevision,null);
+   assert.equal(report.blocked,false);assert.equal(report.findings.length,0);
+ }
+ const silent=reviewDraftEdits("Topic",[row(1),row(2),row(3)],false,"silent",{revision:"old",rows:base});
+ assert.equal(silent.sourceCompared,false);assert.equal(silent.blocked,false);
+ assert.throws(()=>reviewDraftEdits("Topic",base,true,""));
+ assert.throws(()=>reviewDraftEdits("Topic",[base[0],base[0]],true,"ambiguous"));
 });

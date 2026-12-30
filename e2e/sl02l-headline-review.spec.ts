@@ -83,11 +83,27 @@ test("Source headline review is opt-in, atomically confirmed, and cannot overwri
   const accepted=confirm();await page.getByLabel("Apply director storyboard").click();expect((await accepted).ok()).toBe(true);
   await expect(page.getByLabel("Slide 1 headline")).toHaveValue(chosen1);await expect(page.getByLabel("Slide 2 headline")).toHaveValue(chosen2);
   for(let i=0;i<base.rows.length;i++){await expect(page.getByLabel("Slide "+(i+1)+" narration")).toHaveValue(base.rows[i].narration);await expect(page.getByLabel("Slide "+(i+1)+" duration seconds")).toHaveValue(String(base.rows[i].durationMs/1000));if(i>1)await expect(page.getByLabel("Slide "+(i+1)+" headline")).toHaveValue(base.rows[i].headline);}
+  const critique=page.getByLabel("Director post-edit critique");
+  const checks=page.getByLabel("Slide 1 draft checks");
+  await expect(critique).toContainText("Warnings: 0");
+  const editedNarration=base.rows[0].narration+" A correction.";
+  await page.getByLabel("Slide 1 narration").fill(editedNarration);
+  await expect(critique).toContainText("Warnings: 1");
+  await expect(checks).toContainText("Spoken text differs");
+  await checks.getByText("Compare wording",{exact:true}).click();
+  await expect(checks).toContainText(editedNarration);
+  await checks.getByRole("button",{name:"Review narration"}).click();
+  await expect(page.getByLabel("Slide 1 narration")).toBeFocused();
+  await expect(page.getByLabel("Slide 2 narration")).toHaveValue(base.rows[1].narration);
+  await expect(page.getByLabel("Slide 1 headline")).toHaveValue(chosen1);
+  await page.getByLabel("Slide 1 narration").fill(base.rows[0].narration);
+  await expect(critique).toContainText("Warnings: 0");
   await expect(page.getByLabel("Private authored creation draft")).toContainText("Saved to your account");
   await page.getByRole("navigation",{name:"Main navigation"}).getByText("Settings",{exact:true}).click();
   await page.getByRole("navigation",{name:"Main navigation"}).getByText("New Project",{exact:true}).click();
   const resume=page.getByRole("button",{name:"Resume authored Slides draft"}),title=page.getByLabel("Authored deck title");await expect(resume.or(title).first()).toBeVisible({timeout:60000});if(await resume.isVisible())await resume.click();
   await expect(page.getByLabel("Slide 1 headline")).toHaveValue(chosen1);await expect(page.getByLabel("Slide 2 headline")).toHaveValue(chosen2);
+  await expect(page.getByLabel("Director post-edit critique")).toContainText("No narration reference for this session");
   expect(forbidden).toBe(0);expect(projects).toBe(0);
   // Explicit creator save only. This is a fictional isolated draft record,
   // no generated narration/render or published media. Verify revision editing
@@ -96,6 +112,7 @@ test("Source headline review is opt-in, atomically confirmed, and cannot overwri
   await page.getByLabel("Create authored narrated deck").click();const created=await creating;expect(created.ok()).toBe(true);
   const createdBody=await created.json(),videoId=createdBody.video?.id??createdBody.id;expect(typeof videoId).toBe("string");
   await page.getByLabel("Edit current deck").click();
+  await expect(page.getByLabel("Director post-edit critique")).toContainText("Comparing current narration");
   if(!await page.getByLabel("Director audience").isVisible())await page.getByLabel("Direct my video",{exact:true}).click();
   await page.getByLabel("Director audience").fill("Students");
   const redraft=page.waitForResponse(r=>r.url().endsWith(direction)&&r.request().method()==="POST");
@@ -137,6 +154,8 @@ test("Deferred valid headline confirmation cannot cross a real private account s
   await expect(status.or(keynote).first()).toBeVisible({timeout:60000});if(!await status.isVisible())await keynote.click();
   await expect(status).toContainText("Ready",{timeout:60000});
   await expect(page.getByLabel("Open Creative Director")).toBeVisible();
+  // New actor has no applied reference or previous source comparison.
+  await expect(page.getByLabel("Director post-edit critique")).toHaveCount(0);
   held.release.release();await held.completed.promise;
   // Check beyond the existing 400ms autosave debounce: no old callback
   // may write B's authored draft. Selecting B's lane above is an explicit
