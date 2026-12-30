@@ -84,6 +84,25 @@ const personalDraftChanges:readonly Change[]=[
     "reviewed": "\n// Private draft inputs, scoped to the acting membership. A null payload is an\n// explicit discard tombstone; a fresh revision prevents stale recreation.\nmodel PersonalCreationDraft {\n  organizationId String\n  userId          String\n  kind            String\n  revision        String\n  payloadJson     String?\n  createdAt       DateTime @default(now())\n  updatedAt       DateTime @updatedAt\n  membership      Membership @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade)\n\n  @@id([organizationId, userId, kind])\n  @@index([userId])\n}\n\n"
   }
 ];
+// Reconstruct the *exact* schema at the LNT-A milestone for its populated
+// predecessor harness. The private-draft migration is newer than that
+// milestone: remove only its reviewed additions before reversing LNT-A.
+// Both historical and current hashes are explicit; future schema changes
+// must be reviewed rather than silently stripped.
+export function restoreLntASchema(current:string,pg:boolean):string{
+ const eraSha=pg?"dd97e66205798b03e5f78f28c28ad41c83b012fdc27a8aa8ac723e72a3f3772c":"295483f2d3d6f2228b3fed47a7859b3722be05e1215ec19b6688525292300d3d";
+ const eraBlob=pg?"8a7ba7d09bc2d6207d632a192c8963bb8148e872":"bab6326966f0cd9ad7202c926e0fd5d4eab94ab1";
+ const draftSha=pg?"64ddd022d640455fa207119e389f938ea8bb4fc3685ecef7fca57fd2f2eea67b":"e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35";
+ const draftBlob=pg?"4694a63e999d05268b1572e342b4656c718ad309":"a463918024af8497230cad6971abe07ebcd2e123";
+ const currentSha=sha(current);
+ if(currentSha===eraSha){assert.equal(blob(current),eraBlob,"Reviewed LNT-A era blob changed");return current;}
+ assert.equal(currentSha,draftSha,"Unreviewed schema after LNT-A");
+ assert.equal(blob(current),draftBlob,"Reviewed private draft schema blob changed");
+ const era=reverseExact(current,personalDraftChanges);
+ assert.equal(sha(era),eraSha,"Private draft schema must reverse exactly to LNT-A");
+ assert.equal(blob(era),eraBlob,"Restored LNT-A era blob changed");
+ return era;
+}
 export function verifySL02JSchemaLineage(current:string,expected:string){
  const originalSha256="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb",originalGitBlob="c62d5f57ecaf9ca36f5e5aeca8883d07b9b24007",currentSha256=sha(current),currentGitBlob=blob(current);
  assert.equal(expected,originalSha256,"Unexpected frozen schema lineage");
