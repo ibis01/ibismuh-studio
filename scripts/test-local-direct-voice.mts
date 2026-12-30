@@ -1,15 +1,15 @@
 // Hermetic subprocess contract proof. Fixture PCM is artificial, not a real
 // model synthesis, and never presented as a voice-quality benchmark.
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile, chmod } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdtemp, rm, writeFile, chmod, mkdir } from "node:fs/promises";
+import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { access } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { auditionDirectVoice, directVoiceAvailability } from "../src/lib/ibismuh/providers/direct-voice";
-import { DIRECT_VOICES } from "../src/lib/ibismuh/providers/direct-voice-contract";
+import { DIRECT_VOICES, extraPiperVoice } from "../src/lib/ibismuh/providers/direct-voice-contract";
 import { synthesizeLocalNarrationParts, localNarrationIdentity, LocalNarrationError } from "../src/lib/ibismuh/providers/story-local-tts";
 import { isLocalNarrationVoiceId } from "../src/lib/ibismuh/studio-catalogs";
 import { KOKORO_VOICES } from "../src/lib/ibismuh/providers/tts";
@@ -17,12 +17,22 @@ import { providerTestSchema } from "../src/lib/ibismuh/api-schemas";
 
 const dir = await mkdtemp(join(tmpdir(), "studio-direct-voice-fixture-"));
 const second = await mkdtemp(join(tmpdir(), "studio-direct-voice-other-"));
-const envKeys = ["IBISMUH_LOCAL_TTS_PYTHON", "IBISMUH_LOCAL_TTS_MODEL_DIR"] as const;
+const extraRoot=join(dir,"extra-piper-root");
+const envKeys = ["IBISMUH_LOCAL_TTS_PYTHON", "IBISMUH_LOCAL_TTS_MODEL_DIR", "IBISMUH_PIPER_EXTRA_MODEL_DIR"] as const;
 const prior = envKeys.map(k => process.env[k]);
 const voice = DIRECT_VOICES[0];
 const newVoices = DIRECT_VOICES.filter(v => !v.classicNarration);
 const kokoro = DIRECT_VOICES.filter(v => v.provider === "kokoro");
-assert.equal(newVoices.length, 12);
+const extraVoices=DIRECT_VOICES.filter(v=>extraPiperVoice(v.voiceId)!==null);
+const legacyVoices=DIRECT_VOICES.filter(v=>extraPiperVoice(v.voiceId)===null);
+assert.equal(newVoices.length,18);
+assert.equal(extraVoices.length,6);
+assert.equal(kokoro.length,13);
+assert.equal(DIRECT_VOICES.length,20);
+const proofs=Object.fromEntries(extraVoices.map(v=>{
+  const p=extraPiperVoice(v.voiceId);assert.ok(p);return [v.voiceId,{model:p.model,revision:p.revision,sha256:p.sha256}];
+}));
+execFileSync("/usr/bin/python3",["-B","scripts/test-piper-extra-worker.py"],{stdio:"inherit"});
 assert.deepEqual(kokoro.map(v=>v.voiceId).sort(), KOKORO_VOICES.map(v=>`kokoro:${v.id}`).sort());
 assert.equal(DIRECT_VOICES[0].model,"Kokoro-82M-v1.0/am_michael");
 assert.equal(DIRECT_VOICES[1].model,"Piper/en_US-joe-medium@6992629");
@@ -75,12 +85,13 @@ assert.equal(Object.keys(selections).length, kokoro.length);
 try {
   delete process.env.IBISMUH_LOCAL_TTS_PYTHON;
   delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+  delete process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR;
   assert.equal(await directVoiceAvailability(voice.provider, voice.voiceId), "local-unavailable");
   await assert.rejects(auditionDirectVoice(voice), /not configured/);
   await assert.rejects(auditionDirectVoice({ ...voice, voiceId: "af_heart" }), /exact supported/);
   await assert.rejects(auditionDirectVoice({ ...voice, voiceId: "kokoro:af_unknown" }), /exact supported/);
   for (const v of newVoices) {
-    assert.deepEqual(localNarrationIdentity(v.voiceId),{provider:"kokoro-local",model:v.model,sampleRate:24000});
+    assert.deepEqual(localNarrationIdentity(v.voiceId),{provider:`${v.provider}-local`,model:v.model,sampleRate:v.sampleRate});
     assert.equal(isLocalNarrationVoiceId(v.voiceId), true);
     await assert.rejects(auditionDirectVoice(v), (error) => error instanceof LocalNarrationError && error.status === 503 && /not configured/.test(error.message));
     await assert.rejects(synthesizeLocalNarrationParts(["explicit project voice"], v.voiceId), (error)=>error instanceof LocalNarrationError&&error.status===503);
@@ -105,19 +116,30 @@ if req["texts"][0]=="hold":
 if req["texts"][0]=="bad":
     (out/"error.json").write_text(json.dumps({"phase":"configuration"}))
     sys.exit(1)
+proofs=json.loads(${JSON.stringify(JSON.stringify(proofs))})
+proof=proofs.get(req["voice"])
+if proof and req["texts"][0]=="wrong-card": proof["sha256"]["card"]="0"*64
+if proof and req["texts"][0]=="wrong-model": proof["model"]="wrong"
+if req["texts"][0]=="missing-proof": proof=None
 rate=24000 if req["voice"].startswith("kokoro:") else 22050
 frames=rate//10
 with wave.open(str(out/"000.wav"),"wb") as f:
     f.setparams((1,2,rate,0,"NONE","not compressed"))
     f.writeframes(struct.pack("<h",1000)*frames)
 reported=frames+1 if req["texts"][0]=="mismatch" else frames
-(out/"receipt.json").write_text(json.dumps({"voice":("wrong" if req["texts"][0]=="wrong-voice" else req["voice"]),"purpose":("wrong" if req["texts"][0]=="wrong-purpose" else req.get("purpose")),"parts":[{"frames":reported,"sampleRate":rate,"wallMs":1}],"modelLoadMs":1,"maxRssKiB":1}))
+(out/"receipt.json").write_text(json.dumps({"voice":("wrong" if req["texts"][0]=="wrong-voice" else req["voice"]),"purpose":("wrong" if req["texts"][0]=="wrong-purpose" else req.get("purpose")),"parts":[{"frames":reported,"sampleRate":rate,"wallMs":1}],"modelLoadMs":1,"maxRssKiB":1,**({"extraModel":proof} if proof is not None else {})}))
 `);
   await chmod(fixture, 0o700);
   process.env.IBISMUH_LOCAL_TTS_PYTHON = fixture;
   process.env.IBISMUH_LOCAL_TTS_MODEL_DIR = dir;
   assert.equal(await directVoiceAvailability(voice.provider, voice.voiceId), "local-unavailable");
-  for (const v of DIRECT_VOICES) for (const file of v.files) await writeFile(join(dir, file), "synthetic presence fixture");
+  for (const v of legacyVoices) for (const file of v.files) await writeFile(join(dir, file), "synthetic presence fixture");
+  process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR=extraRoot;
+  const firstExtra=extraVoices[0];
+  for(const file of firstExtra.files){await mkdir(dirname(join(extraRoot,file)),{recursive:true});await writeFile(join(extraRoot,file),"synthetic presence fixture");}
+  assert.equal(await directVoiceAvailability(firstExtra.provider,firstExtra.voiceId),"local-configured");
+  for(const v of extraVoices.slice(1))assert.equal(await directVoiceAvailability(v.provider,v.voiceId),"local-unavailable");
+  for(const v of extraVoices.slice(1))for(const file of v.files){await mkdir(dirname(join(extraRoot,file)),{recursive:true});await writeFile(join(extraRoot,file),"synthetic presence fixture");}
   // A different operator model directory is equally eligible. The directory
   // is server-owned, never derived from user input or a personal home path.
   process.env.IBISMUH_LOCAL_TTS_MODEL_DIR = second;
@@ -135,6 +157,7 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
   process.env.IBISMUH_LOCAL_TTS_PYTHON = "/usr/bin/python3";
   process.env.IBISMUH_LOCAL_TTS_MODEL_DIR = second;
   await assert.rejects(auditionDirectVoice(voice), /failed model or runtime verification/);
+  await assert.rejects(auditionDirectVoice(firstExtra), /failed model or runtime verification/);
   process.env.IBISMUH_LOCAL_TTS_PYTHON = fixture;
   process.env.IBISMUH_LOCAL_TTS_MODEL_DIR = dir;
   for (const v of DIRECT_VOICES) {
@@ -146,6 +169,12 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
     assert.equal(r.part.durationMs, 100);
     assert.equal(r.part.wav.byteLength, 44 + r.part.sampleRate / 5);
   }
+  for(const failure of ["wrong-card","wrong-model","missing-proof"])await assert.rejects(auditionDirectVoice({...firstExtra,text:failure}),/invalid pinned model evidence/);
+  const savedExtraRoot=process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR;
+  process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR="relative-extra-root";
+  assert.equal(await directVoiceAvailability(firstExtra.provider,firstExtra.voiceId),"local-unavailable");
+  await assert.rejects(auditionDirectVoice(firstExtra),/not configured/);
+  process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR=savedExtraRoot;
   await assert.rejects(auditionDirectVoice({ ...voice, text: "bad" }), /failed model or runtime verification/);
   await assert.rejects(auditionDirectVoice({ ...voice, text: "mismatch" }), /did not match decoded PCM/);
   await assert.rejects(auditionDirectVoice({ ...newVoices[0], text: "wrong-voice" }), /invalid measurement/);
@@ -189,6 +218,14 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
     assert.equal(output.status,200);assert.equal(output.headers.get("X-Studio-Voice-Transport"),"local-direct");
     assert.equal(output.headers.get("Cache-Control"),"no-store");
     const bytes=Buffer.from(await output.arrayBuffer());assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.readUInt32LE(24),24000);assert.equal(bytes.length,44+4800);
+    const extraSelected={provider:"piper",voiceId:firstExtra.voiceId,transport:"local-direct"};
+    const extraOutput=await call(extraSelected);assert.equal(extraOutput.status,200);assert.equal(extraOutput.headers.get("X-Studio-Voice-Transport"),"local-direct");
+    assert.equal(Buffer.from(await extraOutput.arrayBuffer()).readUInt32LE(24),22050);
+    for(const voiceId of [" "+firstExtra.voiceId,firstExtra.voiceId.toUpperCase()]){
+      assert.equal((await call({...extraSelected,voiceId})).status,400);
+      assert.equal((await call({...extraSelected,voiceId,transport:undefined})).status,400);
+    }
+    assert.equal((await call({...extraSelected,transport:undefined})).status,400);
     assert.equal(await db.usageRecord.count({where:{organizationId:orgId}}),0);assert.equal(outbound,0);
     console.log("PASS authenticated synthetic direct audition API: explicit 503, mismatch/HTTP refusal, selected British stock PCM and zero provider usage");
   } finally {
@@ -199,7 +236,7 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
     await db.$disconnect();
     if(oldSecret===undefined)delete process.env.IBISMUH_STUDIO_AUTH_SECRET;else process.env.IBISMUH_STUDIO_AUTH_SECRET=oldSecret;
   }
-  console.log("PASS direct voice: 13 Kokoro plus Joe identities, exact project stock identities, Classic unchanged, unconfigured and presence-only status, verified synthetic WAV, malformed receipt, no fallback, shared lock and cancellation; no real speech or provider calls.");
+  console.log("PASS direct voice: 13 Kokoro plus 7 Piper identities, exact project stock identities, Classic unchanged, unconfigured and presence-only status, verified synthetic WAV, malformed receipt, no fallback, shared lock and cancellation; no real speech or provider calls.");
 } finally {
   for (let i=0; i<envKeys.length; i++) {
     if (prior[i] === undefined) delete process.env[envKeys[i]];

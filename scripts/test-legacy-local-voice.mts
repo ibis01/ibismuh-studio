@@ -7,10 +7,12 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 const mark="legacyvoice"+randomBytes(4).toString("hex"),secret=randomBytes(32).toString("hex"),root=await fs.mkdtemp(path.join(os.tmpdir(),"legacy-voice-fixture-"));
 process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=root;process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
-delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
+delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;delete process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR;
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
-const {signToken}=await import("../src/lib/ibismuh/auth-token"),{withCtx}=await import("../src/lib/ibismuh/tenant");
-const {DIRECT_VOICES}=await import("../src/lib/ibismuh/providers/direct-voice-contract");
+const {signToken,SESSION_COOKIE}=await import("../src/lib/ibismuh/auth-token"),{withCtx,createSessionRecord,createSessionToken}=await import("../src/lib/ibismuh/tenant");
+const {DIRECT_VOICES,extraPiperVoice}=await import("../src/lib/ibismuh/providers/direct-voice-contract");
+const extraRoot=path.join(root,"extra-piper-root"),extras=DIRECT_VOICES.filter(v=>extraPiperVoice(v.voiceId)!==null);
+const proofs=Object.fromEntries(extras.map(v=>{const p=extraPiperVoice(v.voiceId);assert.ok(p);return [v.voiceId,{model:p.model,revision:p.revision,sha256:p.sha256}];}));
 const {GET:catalog}=await import("../src/app/api/settings/voices/route");
 const {POST:preview}=await import("../src/app/api/settings/voices/preview/route");
 const {GET:settings,PUT:saveSettings}=await import("../src/app/api/settings/route");
@@ -33,6 +35,7 @@ try {
 import sys,json,wave,struct
 from pathlib import Path
 req=json.loads(Path(sys.argv[sys.argv.index('--request')+1]).read_text());out=Path(sys.argv[sys.argv.index('--out')+1])
+proof=json.loads(${JSON.stringify(JSON.stringify(proofs))}).get(req['voice'])
 rate=24000 if req['voice'].startswith('kokoro:') else 22050
 frames=rate if req['voice'].startswith('kokoro:') else rate*2
 parts=[]
@@ -40,7 +43,7 @@ for i,text in enumerate(req['texts']):
  with wave.open(str(out/f'{i:03d}.wav'),'wb') as f:
   f.setparams((1,2,rate,0,'NONE','not compressed'));f.writeframes(struct.pack('<h',700)*frames)
  parts.append({'frames':frames,'sampleRate':rate,'wallMs':1})
-(out/'receipt.json').write_text(json.dumps({'voice':req['voice'],'purpose':req.get('purpose'),'parts':parts,'modelLoadMs':1,'maxRssKiB':1}))
+(out/'receipt.json').write_text(json.dumps({'voice':req['voice'],'purpose':req.get('purpose'),'parts':parts,'modelLoadMs':1,'maxRssKiB':1,**({'extraModel':proof} if proof else {})}))
 `,{mode:0o700});
  orgId=(await db.organization.create({data:{name:mark,slug:mark}})).id;
  userId=(await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional",passwordHash:"fixture"}})).id;
@@ -61,12 +64,22 @@ for i,text in enumerate(req['texts']):
  const id=video.id,base="/api/videos/"+id,scope={params:Promise.resolve({id})};
  assert.equal((await patch(req(base,{voice:heart},"PATCH"),scope)).status,409);
  assert.equal((await db.video.findUniqueOrThrow({where:{id}})).voice,"af_heart");
- for(const v of DIRECT_VOICES)for(const file of v.files)await fs.writeFile(path.join(root,file),"synthetic fixture model presence");
+ const arabic=extras.find(v=>v.voiceId==="piper:ar_JO-clartts-medium");assert.ok(arabic);
+ for(const v of DIRECT_VOICES.filter(v=>!extraPiperVoice(v.voiceId)))for(const file of v.files)await fs.writeFile(path.join(root,file),"synthetic fixture model presence");
+ for(const file of arabic.files){const name=path.join(extraRoot,file);await fs.mkdir(path.dirname(name),{recursive:true});await fs.writeFile(name,"synthetic fixture model presence");}
+ process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR=extraRoot;
  process.env.IBISMUH_LOCAL_TTS_PYTHON=worker;process.env.IBISMUH_LOCAL_TTS_MODEL_DIR=root;
  // Scope the fake actor to a keyless HTTP Kokoro selection, not real provider configuration.
  await scoped(()=>setUserSetting("ai.tts",JSON.stringify({provider:"kokoro",model:"kokoro"})));
  const cat=await catalog(req("/api/settings/voices?local=story"));assert.equal(cat.status,200);
  const c=await cat.json();assert.equal(c.provider,"kokoro");assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="af_heart"&&v.disabled));assert.equal((await preview(req("/api/settings/voices/preview",{voice:"af_heart"}))).status,400);assert.equal(c.voices.filter((v:{local?:boolean})=>v.local).length,DIRECT_VOICES.length);
+ assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id===arabic.voiceId&&!v.disabled));
+ assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="piper:en_US-mike-medium"&&v.disabled));
+ const arabicAudition=await preview(req("/api/settings/voices/preview",{voice:arabic.voiceId}));assert.equal(arabicAudition.status,200);assert.equal(arabicAudition.headers.get("X-Studio-Voice-Transport"),"local-direct");
+ assert.equal(Buffer.from(await arabicAudition.arrayBuffer()).readUInt32LE(24),22050);
+ assert.equal((await saveSettings(req("/api/settings",{defaultStoryVoice:arabic.voiceId},"PUT"))).status,200);
+ assert.equal((await (await settings(req("/api/settings"))).json()).settings.defaultStoryVoice,arabic.voiceId);
+ assert.equal((await patch(req(base,{voice:arabic.voiceId},"PATCH"),scope)).status,409);
  const classic=await (await catalog(req("/api/settings/voices?local=script"))).json();assert.equal(classic.voices.filter((v:{local?:boolean})=>v.local).length,2);
  const aud=await preview(req("/api/settings/voices/preview",{voice:heart}));assert.equal(aud.status,200);assert.equal(aud.headers.get("X-Studio-Voice-Transport"),"local-direct");assert.equal(wavDurationSec(Buffer.from(await aud.arrayBuffer())),1);
  assert.equal((await preview(req("/api/settings/voices/preview",{voice:heart,speed:1.2}))).status,400);
@@ -118,6 +131,11 @@ for i,text in enumerate(req['texts']):
  assert.equal(await db.usageRecord.count({where:{organizationId:orgId}}),0);
  assert.equal(await db.spendReservation.count({where:{organizationId:orgId}}),0);assert.equal(calls,0);
  if(process.argv.includes("browser")){
+   // The private-draft provider mounts at the authenticated app shell. Use
+   // the real revocable fixture Session cookie for browser requests; retain
+   // the separate synthetic API bearer for direct intercepted handler tests.
+   const session=await createSessionRecord({userId,organizationId:orgId,userAgent:"Fictional legacy local voice browser"});
+   const sessionToken=await createSessionToken(userId,session.id);assert.ok(sessionToken);
    const {spawn}=await import("node:child_process"),{createServer}=await import("node:net"),{request}=await import("node:http"),{chromium}=await import("playwright"),{createWriteStream}=await import("node:fs");
    const port=await new Promise<number>(resolve=>{const s=createServer();s.listen(0,"127.0.0.1",()=>{const a=s.address();assert.ok(typeof a==="object"&&a);s.close(()=>resolve(a.port));});});
    const base="http://127.0.0.1:"+port,log=createWriteStream("/tmp/legacy-local-ui-"+port+".log",{flags:"wx",mode:0o600});
@@ -130,12 +148,18 @@ for i,text in enumerate(req['texts']):
        let ready=false;
        while(Date.now()<until&&!ready){
          if(server.exitCode!==null)throw Error("Isolated UI server exited");
-         ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{authorization:"Bearer "+auth}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
+         ready=await new Promise<boolean>(resolve=>{const r=request(base+target,{headers:{cookie:SESSION_COOKIE+"="+sessionToken}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode===200));});r.on("error",()=>resolve(false));r.setTimeout(120000,()=>r.destroy());r.end();});
          if(!ready)await new Promise(r=>setTimeout(r,500));
        }assert.ok(ready,"Isolated browser server not ready: "+target);
      }
      browser=await chromium.launch({executablePath:process.env.LEGACY_VOICE_CHROMIUM??chromium.executablePath(),headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
-     const page=await browser.newPage({viewport:{width:1440,height:920},extraHTTPHeaders:{authorization:"Bearer "+auth}});
+     const page=await browser.newPage({viewport:{width:1440,height:920}});
+     await page.context().addCookies([{name:SESSION_COOKIE,value:sessionToken,url:base,httpOnly:true,sameSite:"Lax"}]);
+     for(const endpoint of ["/api/videos/creation-draft","/api/videos/authored-slides/creation-draft"]){
+       const draftScope=await page.request.get(base+endpoint+"?scope=1");
+       assert.ok(draftScope.ok(),"Actual legacy browser session must hydrate private creation scope");
+       assert.match((await draftScope.json()).scopeToken,/^[a-f0-9]{64}$/);
+     }
      await page.route("**/*",async r=>{
        const u=new URL(r.request().url());if(u.origin!==new URL(base).origin)return r.abort();
        const method=r.request().method(),body=r.request().postData(),request=new NextRequest("http://localhost"+u.pathname+u.search,{method,headers:{authorization:"Bearer "+auth,"content-type":"application/json"},...(body===null?{}:{body})});

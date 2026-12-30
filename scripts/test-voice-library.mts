@@ -28,6 +28,10 @@ import {
 import { groupVoiceLibrary, chooseVoiceRoute, matchesVoiceGroup, voiceIdentity } from "../src/lib/ibismuh/voice-library-presentation";
 import { TTS_PROVIDERS, providerMeta } from "../src/lib/ibismuh/providers/registry";
 import { voiceCatalog } from "../src/lib/ibismuh/providers/tts";
+import { DIRECT_VOICES, extraPiperVoice } from "../src/lib/ibismuh/providers/direct-voice-contract";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
 
 let passed = 0;
 let failed = 0;
@@ -100,8 +104,7 @@ async function main() {
     ok(lib.version === 1, "the library carries its version");
     ok(lib.narrationStyles.length === 8, "the Director's 8 styles ride the response");
     const providers = new Set(lib.entries.map((e) => e.provider));
-    // piper contributes NO offline rows (its server owns the catalog) —
-    // every OTHER registry provider must contribute.
+    // Piper HTTP is not guessed; only seven exact direct stock identities contribute.
     ok(providers.size === TTS_PROVIDERS.length, `every provider contributes rows including explicit direct Piper (${providers.size}/${TTS_PROVIDERS.length})`);
     const edgeRows = lib.entries.filter((e) => e.provider === "edge");
     ok(edgeRows.length === voiceCatalog("edge").length, "edge's rows are its static catalog (no listing API exists)");
@@ -110,7 +113,22 @@ async function main() {
     ok(azureStatic.every((e) => e.availability === "needs-key"), "keyed lanes without credentials are NEEDS-KEY (no assumption)");
     ok(azureStatic.every((e) => e.emotionSupport === true), "azure rows carry the express-as emotion surface");
     const piper = lib.entries.filter((e) => e.provider === "piper");
-    ok(piper.length === 1 && piper[0].voiceId === "piper:en_US-joe-medium" && piper[0].transport === "local-direct", "Piper only exposes the implemented direct Joe; no invented HTTP catalog");
+    const piperIds=DIRECT_VOICES.filter(v=>v.provider==="piper").map(v=>v.voiceId).sort();
+    ok(piper.length===7&&piper.every(v=>v.transport==="local-direct")&&piper.map(v=>v.voiceId).sort().join("|")===piperIds.join("|"),"Seven exact Piper identities; no invented HTTP catalog");
+    ok(piper.some(v=>v.voiceId==="piper:ar_JO-clartts-medium"&&v.language==="ar"&&v.locale==="ar-JO"&&v.accent==="Classical Arabic"),"Arabic general-speech locale metadata stays Arabic");
+    ok(groupVoiceLibrary(piper).length===7,"No duplicate Piper route or identity");
+    const root=await mkdtemp(join(tmpdir(),"piper-presence-fixture-"));
+    const keys=["IBISMUH_LOCAL_TTS_PYTHON","IBISMUH_LOCAL_TTS_MODEL_DIR","IBISMUH_PIPER_EXTRA_MODEL_DIR"] as const;
+    const previous=keys.map(k=>process.env[k]);
+    try{
+      const extra=DIRECT_VOICES.find(v=>v.voiceId==="piper:en_US-mike-medium");ok(extra&&extraPiperVoice(extra.voiceId),"exact extra fixture voice");
+      const extraRoot=join(root,"extras"),legacyRoot=join(root,"legacy");
+      await mkdir(legacyRoot);
+      for(const file of extra.files){const target=join(extraRoot,file);await mkdir(dirname(target),{recursive:true});await writeFile(target,"synthetic presence only");}
+      process.env.IBISMUH_LOCAL_TTS_PYTHON="/usr/bin/python3";process.env.IBISMUH_LOCAL_TTS_MODEL_DIR=legacyRoot;process.env.IBISMUH_PIPER_EXTRA_MODEL_DIR=extraRoot;
+      const installed=(await unifiedVoiceLibrary()).entries.filter(e=>e.provider==="piper");
+      ok(installed.filter(e=>e.availability==="local-configured").length===1&&installed.find(e=>e.availability==="local-configured")?.voiceId===extra.voiceId,"One installed extra cannot mark other Piper files configured");
+    }finally{for(let i=0;i<keys.length;i++){if(previous[i]===undefined)delete process.env[keys[i]];else process.env[keys[i]]=previous[i];}await rm(root,{recursive:true,force:true});}
     const kokoro = lib.entries.filter(e => e.provider === "kokoro");
     ok(kokoro.filter(e => e.transport === "http").every(e => e.availability === "http-unverified"), "Kokoro HTTP catalog never claims readiness without a test");
     const directKokoro = kokoro.filter(e => e.transport === "local-direct");

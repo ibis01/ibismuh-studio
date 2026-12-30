@@ -8,7 +8,8 @@ import { sha256Hex } from "../canonical";
 import type { AudioReceipt } from "../audio-receipt";
 import { isLocalNarrationVoiceId, isClassicLocalNarrationVoice } from "../studio-catalogs";
 import type { TtsResult } from "./zai-tts";
-import { directAuditionIdentity } from "./direct-voice-contract";
+import { directAuditionIdentity, extraPiperVoice } from "./direct-voice-contract";
+import { localVoiceModelSelection } from "./local-voice-files";
 
 const exec = promisify(execFile);
 const MAX_PARTS = 180;
@@ -83,10 +84,12 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
   }
   const purpose = options?.audition === true ? "audition" : !isClassicLocalNarrationVoice(voice) ? "project" : undefined;
   const python = process.env.IBISMUH_LOCAL_TTS_PYTHON;
-  const modelDir = process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
-  if (!python || !isAbsolute(python) || !modelDir || !isAbsolute(modelDir)) {
-    throw new LocalNarrationError("local Story voice is not configured — set IBISMUH_LOCAL_TTS_PYTHON and IBISMUH_LOCAL_TTS_MODEL_DIR to operator-provisioned absolute paths", 503);
+  const selected=localVoiceModelSelection(voice);
+  const extra=extraPiperVoice(voice);
+  if (!python || !isAbsolute(python) || !selected) {
+    throw new LocalNarrationError(`local Story voice is not configured — set IBISMUH_LOCAL_TTS_PYTHON and ${extra?"IBISMUH_PIPER_EXTRA_MODEL_DIR":"IBISMUH_LOCAL_TTS_MODEL_DIR"} to operator-provisioned absolute paths`, 503);
   }
+  const modelDir=selected.directory;
   if (options?.signal?.aborted) throw new LocalNarrationError("local voice audition cancelled", 499);
   if (options?.audition && (texts.length !== 1 || texts[0].length > 300)) throw new LocalNarrationError("local audition is limited to 300 characters", 400);
   if (processLocalVoice.__ibismuhLocalVoiceRunning) throw new LocalNarrationError("local Story voice is busy — retry after the active narration finishes", 429);
@@ -120,6 +123,14 @@ export async function synthesizeLocalNarrationParts(texts: string[], voice: stri
     if (report.voice !== voice || (purpose !== undefined && report.purpose !== purpose) || !Array.isArray(report.parts) || report.parts.length !== texts.length ||
         !Number.isFinite(report.modelLoadMs) || report.modelLoadMs < 0 || !Number.isFinite(report.maxRssKiB) || report.maxRssKiB < 0) {
       throw new LocalNarrationError("local Story voice returned invalid measurement evidence");
+    }
+    if(extra){
+      const proof=report.extraModel;
+      if(!proof||Object.keys(proof).length!==3||proof.model!==extra.model||proof.revision!==extra.revision||
+        !proof.sha256||Object.keys(proof.sha256).length!==3||proof.sha256.model!==extra.sha256.model||
+        proof.sha256.config!==extra.sha256.config||proof.sha256.card!==extra.sha256.card){
+        throw new LocalNarrationError("local Piper voice returned invalid pinned model evidence");
+      }
     }
     const parts: TtsResult[] = [];
     let totalSamples = 0;
