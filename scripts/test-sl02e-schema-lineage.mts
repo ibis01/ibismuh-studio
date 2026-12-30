@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {verifySL02JSchemaLineage,verifySL02EProjectionLineage} from "./lib/sl02e-frozen-schema-lineage";
+const schema=readFileSync("prisma/schema.sqlite.prisma","utf8"),projection=readFileSync("scripts/sl02e-tuning-projection.mts","utf8");
+const original="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb";
+assert.equal(verifySL02JSchemaLineage(schema,original).originalSha256,original);
+assert.equal(verifySL02EProjectionLineage(projection).originalSha256,"e17c97f153fbf9d352a9d0d27cab685088b9feb09a17f34e0847a3c5d31cd692");
+assert.throws(()=>verifySL02JSchemaLineage(schema,"0".repeat(64)),/Unexpected frozen/);
+assert.throws(()=>verifySL02JSchemaLineage(schema+"\nmodel Unreviewed { id String @id }\n",original),/Unreviewed/);
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("tokenCeiling          Int","tokenCeiling          String"),original),/Unreviewed/);
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("groqDirectorGrant GroqDirectorGrant?","groqDirectorGrant GroqDirectorGrant"),original),/Unreviewed/);
+assert.throws(()=>verifySL02EProjectionLineage(projection+"\n// unreviewed change"),/beyond reviewed/);
+assert.throws(()=>verifySL02EProjectionLineage(projection.replace("assert.equal(parityRows,100)","assert.equal(parityRows,99)")),/beyond reviewed/);
+console.log("SL02E frozen lineage PASS: exact reversible schema/projection anchors; 6 tamper refusals");
