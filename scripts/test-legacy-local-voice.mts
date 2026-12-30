@@ -72,7 +72,12 @@ for i,text in enumerate(req['texts']):
  // Scope the fake actor to a keyless HTTP Kokoro selection, not real provider configuration.
  await scoped(()=>setUserSetting("ai.tts",JSON.stringify({provider:"kokoro",model:"kokoro"})));
  const cat=await catalog(req("/api/settings/voices?local=story"));assert.equal(cat.status,200);
- const c=await cat.json();assert.equal(c.provider,"kokoro");assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="af_heart"&&v.disabled));assert.equal((await preview(req("/api/settings/voices/preview",{voice:"af_heart"}))).status,400);assert.equal(c.voices.filter((v:{local?:boolean})=>v.local).length,DIRECT_VOICES.length);
+ const c=await cat.json();assert.equal(c.provider,"kokoro");assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="af_heart"&&v.disabled));
+ // V-HTTP1: an explicitly selected HTTP provider without a saved endpoint
+ // is a configuration refusal (409), not an unknown voice/request (400).
+ const missingHttp=await preview(req("/api/settings/voices/preview",{voice:"af_heart"}));
+ assert.equal(missingHttp.status,409);assert.match((await missingHttp.json()).error,/Select and save this exact voiceover provider, model and URL/);assert.equal(calls,0);
+ assert.equal(c.voices.filter((v:{local?:boolean})=>v.local).length,DIRECT_VOICES.length);
  assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id===arabic.voiceId&&!v.disabled));
  assert.ok(c.voices.some((v:{id:string;disabled?:boolean})=>v.id==="piper:en_US-mike-medium"&&v.disabled));
  const arabicAudition=await preview(req("/api/settings/voices/preview",{voice:arabic.voiceId}));assert.equal(arabicAudition.status,200);assert.equal(arabicAudition.headers.get("X-Studio-Voice-Transport"),"local-direct");
