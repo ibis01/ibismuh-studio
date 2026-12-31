@@ -56,7 +56,7 @@ for i,text in enumerate(req['texts']):
  orgId=(await db.organization.create({data:{name:mark,slug:mark}})).id;
  userId=(await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional",passwordHash:"fixture"}})).id;
  await db.membership.create({data:{organizationId:orgId,userId,role:"owner"}});
- const api=await db.apiToken.create({data:{userId,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}}),token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:userId},secret);
+ const api=await db.apiToken.create({data:{userId,organizationId:orgId,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}}),token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:userId},secret);
  const ctx={organizationId:orgId,userId,role:"owner"},scoped=<T>(f:()=>Promise<T>)=>withCtx(ctx,f);
  const req=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
  assert.equal(voicesForLane("story")[0].id,"tongtong");assert.equal(voicesForLane("classic").filter(v=>v.id.includes(":")).length,2);

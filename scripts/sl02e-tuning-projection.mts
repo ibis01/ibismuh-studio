@@ -9,7 +9,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {canonicalStringify,sha256Hex,sha256HexBytes} from "../src/lib/ibismuh/canonical";
 import {decideDirectionTreatment,directionMetadataTerms,type VisualMetadataEvidence,type VisualTreatmentDecision} from "./lib/sl02e-visual-treatment";
-import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage,verifySL02DAuthFixtureLineage} from "./lib/sl02e-frozen-schema-lineage";
 import type {EditorialReview} from "../src/lib/ibismuh/authored-slide-editorial-review";
 import type {AuthoredSlideDirectionInput} from "../src/lib/ibismuh/authored-slide-direction-contract";
 
@@ -42,6 +42,8 @@ const v8SourceLineage=[];
 for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path&&source.path!==expectedLock.path){
  if(source.path==="src/lib/ibismuh/authored-slides-source.ts"||source.path==="src/lib/ibismuh/authored-slide-assets.ts"){
   v8SourceLineage.push({path:source.path,...verifySL02DV8SourceLineage(source.path,readFileSync(join(root,source.path),"utf8"),source.sha256)});
+ }else if(source.path==="scripts/sl02d-tuning-baseline.mts"){
+  verifySL02DAuthFixtureLineage(readFileSync(join(root,source.path),"utf8"),source.sha256);
  }else assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"SL02D frozen source changed: "+source.path);
 }
 assert.equal(v8SourceLineage.length,2,"Both frozen V8 source paths must be checked");

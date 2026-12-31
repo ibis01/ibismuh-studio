@@ -187,11 +187,14 @@ export async function createSessionRecord(input: {
   organizationId: string;
   userAgent?: string | null;
 }): Promise<SessionRecord> {
+  const membership = await exactMembership(input.userId, input.organizationId);
+  if (!membership) throw new Error("No active membership for session");
   const expires = new Date(Date.now() + SESSION_MAX_AGE_SEC * 1000);
   const row = await rawDb.session.create({
     data: {
       userId: input.userId,
       organizationId: input.organizationId,
+      membershipId: membership.id,
       userAgent: input.userAgent?.slice(0, 300) ?? null,
       expiresAt: expires,
     },
@@ -211,20 +214,22 @@ export async function sweepExpiredSessions(): Promise<void> {
   await rawDb.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => {});
 }
 
-/** First membership = the user's primary organization (created at registration). */
-async function primaryMembership(userId: string) {
-  return rawDb.membership.findFirst({
-    where: { userId },
-    orderBy: { createdAt: "asc" },
-  });
+/** Only the credential's exact live membership grants privileges. Never
+ * substitute the primary workspace or carry a role from another tenant. */
+async function exactMembership(userId: string, organizationId: string) {
+  const row = await rawDb.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } } });
+  return row && ["owner", "admin", "editor", "viewer"].includes(row.role) ? row : null;
 }
 
 /** Resolve a session id into a live context (null when revoked/expired/gone). */
-async function resolveSessionCtx(sid: string): Promise<TenantCtx | null> {
+async function resolveSessionCtx(uid: string, sid: string): Promise<TenantCtx | null> {
   const session = await rawDb.session.findUnique({ where: { id: sid } });
-  if (!session || session.revokedAt || session.expiresAt.getTime() < Date.now()) return null;
-  const membership = await primaryMembership(session.userId);
-  if (!membership) return null;
+  if (!session || session.userId !== uid || session.revokedAt || session.expiresAt.getTime() <= Date.now()) return null;
+  const membership = await exactMembership(uid, session.organizationId);
+  // New sessions bind the row identity. Legacy rows without that proof may
+  // not predate their current exact membership.
+  if (!membership || membership.createdAt > session.createdAt ||
+      (session.membershipId !== null && session.membershipId !== membership.id)) return null;
   return {
     userId: session.userId,
     organizationId: session.organizationId,
@@ -240,19 +245,19 @@ async function resolveSessionCtx(sid: string): Promise<TenantCtx | null> {
  write. */
 async function resolveApiCtx(uid: string, jti: string): Promise<TenantCtx | null> {
   const row = await rawDb.apiToken.findUnique({ where: { jti } });
-  if (!row || row.userId !== uid || row.revokedAt || row.expiresAt.getTime() < Date.now())
+  if (!row || row.userId !== uid || !row.organizationId || row.revokedAt || row.expiresAt.getTime() <= Date.now())
     return null;
+  const membership = await exactMembership(uid, row.organizationId);
+  if (!membership) return null;
 
   // lastUsedAt throttle: one write per token per minute, never blocking auth.
   const stale = !row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000;
   if (stale)
     void rawDb.apiToken
-      .update({ where: { id: row.id }, data: { lastUsedAt: new Date() } })
+      .updateMany({ where: { id: row.id, userId: uid, organizationId: row.organizationId, revokedAt: null }, data: { lastUsedAt: new Date() } })
       .catch(() => {});
 
-  const membership = await primaryMembership(uid);
-  if (!membership) return null;
-  return { userId: uid, organizationId: membership.organizationId, role: membership.role };
+  return { userId: uid, organizationId: row.organizationId, role: membership.role };
 }
 
 /**
@@ -267,9 +272,8 @@ export async function resolveRequestUser(req: NextRequest): Promise<TenantCtx | 
     ? bearer.slice(7).trim()
     : pickSessionCookie((n) => req.cookies.get(n)?.value);
   const payload = await verifyToken(token, secret);
-  if (!payload || payload.s === "state") return null;
-  if (payload.s === "session") return resolveSessionCtx(payload.jti);
-  return payload.uid ? resolveApiCtx(payload.uid, payload.jti) : null;
+  if (!payload || payload.s === "state" || typeof payload.uid !== "string" || !payload.uid) return null;
+  return payload.s === "session" ? resolveSessionCtx(payload.uid, payload.jti) : resolveApiCtx(payload.uid, payload.jti);
 }
 
 /**
@@ -340,15 +344,12 @@ export async function requireUser(req: NextRequest): Promise<AuthResult> {
     : pickSessionCookie((n) => req.cookies.get(n)?.value);
 
   const payload = await verifyToken(token, secret);
-  if (!payload) return { ok: false, status: 401, error: AUTH_REQUIRED };
-  if (payload.s === "state") return { ok: false, status: 401, error: AUTH_REQUIRED }; // OAuth markers are not credentials
+  if (!payload || payload.s === "state" || typeof payload.uid !== "string" || !payload.uid)
+    return { ok: false, status: 401, error: AUTH_REQUIRED }; // OAuth markers are not credentials
 
-  const ctx =
-    payload.s === "session"
-      ? await resolveSessionCtx(payload.jti) // jti doubles as the Session row id
-      : payload.uid
-        ? await resolveApiCtx(payload.uid, payload.jti)
-        : null;
+  const ctx = payload.s === "session"
+    ? await resolveSessionCtx(payload.uid, payload.jti)
+    : await resolveApiCtx(payload.uid, payload.jti);
   if (!ctx) return { ok: false, status: 401, error: AUTH_REQUIRED };
 
   // S102 / P0.4 — the SHARED per-IP limiter: DB-backed, shared by every
@@ -429,16 +430,17 @@ export async function createSessionToken(uid: string, sid: string): Promise<stri
   });
 }
 
-export function createApiToken(uid: string, name?: string): Promise<string | null> {
+export function createApiToken(uid: string, organizationId: string, name?: string): Promise<string | null> {
   return withCtxNull(async () => {
     const secret = getAuthSecret();
-    if (!secret) return null;
+    if (!secret || !await exactMembership(uid, organizationId)) return null;
     // The jti is chosen here (not inside createSignedToken) so the registry
     // row can be keyed by it before the token ever leaves the building.
     const jti = randomToken();
     await rawDb.apiToken.create({
       data: {
         userId: uid,
+        organizationId,
         jti,
         name: name?.trim() || null,
         expiresAt: new Date(Date.now() + API_TOKEN_MAX_AGE_SEC * 1000),
@@ -448,14 +450,15 @@ export function createApiToken(uid: string, name?: string): Promise<string | nul
   });
 }
 
-/** The caller's token rows, newest first — metadata only, never the secret. */
-export async function listApiTokens(userId: string) {
+/** The caller's current workspace token rows and own unbound legacy metadata, newest first. Never return jti/secret. */
+export async function listApiTokens(userId: string, organizationId: string) {
   return withCtxNull(async () =>
     rawDb.apiToken.findMany({
-      where: { userId },
+      where: { userId, OR: [{ organizationId }, { organizationId: null }] },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
+        organizationId: true,
         name: true,
         createdAt: true,
         lastUsedAt: true,
@@ -467,14 +470,15 @@ export async function listApiTokens(userId: string) {
 }
 
 /** Revoke one of the caller's tokens (id-scoped to the owner — a foreign
- row simply matches nothing and reports not-found). Returns true when a
- live row was revoked. */
-export async function revokeApiToken(userId: string, id: string): Promise<boolean> {
+ row or another workspace simply matches nothing; own unbound legacy rows remain revocable). Returns true when a
+ live registry row was revoked. */
+export async function revokeApiToken(userId: string, organizationId: string, id: string): Promise<boolean> {
   return withCtxNull(async () => {
-    const row = await rawDb.apiToken.findFirst({ where: { id, userId } });
-    if (!row || row.revokedAt) return false;
-    await rawDb.apiToken.update({ where: { id: row.id }, data: { revokedAt: new Date() } });
-    return true;
+    const result = await rawDb.apiToken.updateMany({
+      where: { id, userId, OR: [{ organizationId }, { organizationId: null }], revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return result.count === 1;
   });
 }
 

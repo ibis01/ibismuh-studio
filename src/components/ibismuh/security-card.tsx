@@ -26,6 +26,7 @@ type Status = {
 // never stored server-side, so it can never appear here.
 type ApiTokenRow = {
   id: string;
+  organizationId: string | null;
   name: string | null;
   createdAt: string;
   lastUsedAt: string | null;
@@ -541,8 +542,8 @@ export function SecurityAccessCard() {
             <div className="flex-1">
               <p className="text-sm font-medium">API tokens (script access)</p>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-                90-day bearer keys for curl and scripts. Revoking one kills it on its next request — rotating the
-                studio secret is no longer the only way.
+                90-day bearer keys for curl and scripts in this workspace. Legacy keys without a verified workspace
+                no longer authenticate; mint a replacement here. Revoking a key kills it on its next request.
               </p>
             </div>
           </div>
@@ -606,7 +607,9 @@ export function SecurityAccessCard() {
                       {" · "}
                       {t.revokedAt
                         ? "revoked"
-                        : t.lastUsedAt
+                        : t.organizationId === null
+                          ? "reissue required"
+                          : t.lastUsedAt
                           ? `last used ${new Date(t.lastUsedAt).toLocaleDateString()}`
                           : "never used"}
                       {" · "}

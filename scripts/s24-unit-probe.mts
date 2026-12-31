@@ -107,7 +107,7 @@ delete process.env.IBISMUH_STUDIO_STRIPE_PRICE_STUDIO;
 // 2. the session law — bearers run the studio, never the wallet
 // =====================================================================
 {
-  const bearer = req("s24 keyring probe token", await createApiToken(user.id, "s24 keyring probe"));
+  const bearer = req("s24 keyring probe token", await createApiToken(user.id, org.id, "s24 keyring probe"));
   const bh = { authorization: `Bearer ${bearer}` };
 
   const p = await planGet(reqWith(PLAN, { headers: bh }));

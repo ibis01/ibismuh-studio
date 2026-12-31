@@ -16,10 +16,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backupExistingSqlite } from './lib/sqlite-local-update.mjs';
 import { ensureNextEnvDts } from './lib/ensure-next-env.mjs';
+import { ensureNextBodyReplayFix } from './lib/next-body-replay-fix.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envPath = join(root, '.env');
 const prismaBin = join(root, 'node_modules', '.bin', 'prisma');
+
+// Before database setup, verify and apply the exact framework listener repair.
+ensureNextBodyReplayFix();
 
 // 1. Resolve DATABASE_URL. Precedence: platform env var FIRST (Vercel/CI
 //    inject it there and ship no .env file — reading only .env made this

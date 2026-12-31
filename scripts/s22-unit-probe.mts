@@ -101,7 +101,7 @@ const reqWith = (url: string, opts: RequestInit) => new NextRequest(url, opts);
   check("1.3  an anonymous PATCH -> 401", anonPatch.status === 401, anonPatch.status);
   check("1.4  an anonymous DELETE -> 401", anonDelete.status === 401, anonDelete.status);
 
-  const bearer = req("s22 keyring probe token", await createApiToken(A.user.id, "s22 keyring probe"));
+  const bearer = req("s22 keyring probe token", await createApiToken(A.user.id, A.org.id, "s22 keyring probe"));
   const bearerGet = await locGet(reqWith(LOC, { headers: { authorization: `Bearer ${bearer}` } }));
   check("1.5  a bearer GET -> 200 (studio doors open to the keyring)", bearerGet.status === 200, bearerGet.status);
   const bearerPost = await locPost(

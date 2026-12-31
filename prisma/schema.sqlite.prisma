@@ -123,6 +123,7 @@ model Membership {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   personalCreationDrafts PersonalCreationDraft[]
+  apiTokens ApiToken[]
 
   @@unique([userId, organizationId])
   @@index([organizationId])
@@ -152,6 +153,7 @@ model Session {
   id             String    @id @default(cuid())
   userId         String
   organizationId String
+  membershipId   String? // new sessions bind the exact membership; legacy NULL uses the issuance timestamp
   userAgent      String?
   createdAt      DateTime  @default(now())
   expiresAt      DateTime
@@ -174,6 +176,7 @@ model Session {
 model ApiToken {
   id         String    @id @default(cuid())
   userId     String
+  organizationId String? // legacy NULL cannot prove its originating workspace; reissue required
   // The signed token's jti — resolveApiCtx looks the row up by it.
   jti        String    @unique
   // User-chosen label ("render farm script", "laptop CLI").
@@ -185,6 +188,9 @@ model ApiToken {
   revokedAt  DateTime?
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  membership Membership? @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, organizationId])
   @@index([userId])
   @@index([expiresAt])
 }

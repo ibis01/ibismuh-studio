@@ -94,10 +94,40 @@ const lntB3aChanges:readonly Change[]=[
     "reviewed": "\n// LNT-B3a: inactive durable namespace/gross-hold metadata foundation.\n// No runtime admission, storage writer, expiry sweeper or release exists yet.\nmodel LegacyNarrationAdmission {\n  admissionId       String @id\n  namespaceId       String @unique\n  namespaceClaimId  String @unique\n  holdId            String @unique\n  jobId             String @unique\n  organizationId    String\n  videoId           String\n  takeId            String\n  actorId           String\n  manifestSha256    String\n  admissionBinding  String\n  recordJson        String\n  recordFingerprint String\n  reservedBytes     BigInt\n  createdAt         DateTime @default(now())\n  video             Video @relation(\"LegacyNarrationAdmissionOwner\", fields: [videoId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: NoAction)\n\n  @@unique([organizationId, videoId, takeId], map: \"LegacyNarrationAdmission_scope_key\")\n  @@index([organizationId])\n}\n"
   }
 ];
+// Exact reviewed auth binding additions; frozen historical receipts unchanged.
+const authMembershipChanges:readonly Change[]=[
+  {
+    "original": "",
+    "reviewed": "  apiTokens ApiToken[]\n"
+  },
+  {
+    "original": "",
+    "reviewed": "  membershipId   String? // new sessions bind the exact membership; legacy NULL uses the issuance timestamp\n"
+  },
+  {
+    "original": "",
+    "reviewed": "  organizationId String? // legacy NULL cannot prove its originating workspace; reissue required\n"
+  },
+  {
+    "original": "",
+    "reviewed": "  membership Membership? @relation(fields: [userId, organizationId], references: [userId, organizationId], onDelete: Cascade, onUpdate: NoAction)\n\n  @@index([userId, organizationId])\n"
+  }
+];
+export function restoreAuthMembershipPredecessor(current:string,pg:boolean):string{
+ const reviewedSha=pg?"2decd6afd31387380b67e11c9bdc2f7a8626e6c1500378bfdfd986ac1c62b26a":"d7a2085b1d909a269f0b7b53d7a2d137e2df8f8e5e2d5527bf03d6b50e0f0b0a";
+ const reviewedBlob=pg?"dbc20528980878a5bff352a961afeece4eba9f9a":"7cc9a5e720f04d6bb3c81df40ec1f043fb9167db";
+ if(sha(current)!==reviewedSha)return current;
+ assert.equal(blob(current),reviewedBlob,"Reviewed auth membership schema blob changed");
+ const prior=reverseExact(current,authMembershipChanges);
+ assert.equal(sha(prior),pg?"cfe53c019c16caace6ab2b7d9850d3e8240e7401db9f77b131f34cdc7dc2303a":"7aadbcd8cd8fa2e3bf05c6248d752cfe0d5ce1b9f8ae735f975d7d8477ecbe8a","Auth binding must reverse exactly to LNT-B3a");
+ assert.equal(blob(prior),pg?"17e7a01b2425e7a7adf8a0a7ce4d5756a72f6046":"7a7c64896b4e9718bccb2d5676625ae6aabd8246");
+ return prior;
+}
 // B3a adds only an inactive admission table and its backrelation. Both exact
 // current hashes are pinned before reversing; older accepted schemas remain
 // valid and no other schema change may pass as this milestone.
 export function restoreLntB3aPredecessor(current:string,pg:boolean):string{
+ current=restoreAuthMembershipPredecessor(current,pg);
  const reviewedSha=pg?"cfe53c019c16caace6ab2b7d9850d3e8240e7401db9f77b131f34cdc7dc2303a":"7aadbcd8cd8fa2e3bf05c6248d752cfe0d5ce1b9f8ae735f975d7d8477ecbe8a";
  const reviewedBlob=pg?"17e7a01b2425e7a7adf8a0a7ce4d5756a72f6046":"7a7c64896b4e9718bccb2d5676625ae6aabd8246";
  const predecessorSha=pg?"64ddd022d640455fa207119e389f938ea8bb4fc3685ecef7fca57fd2f2eea67b":"e2a4fd41045c9a68b4cd08c158384e15551cf157b1582070f2dcee6333fb9e35";
@@ -166,7 +196,7 @@ export function verifySL02JSchemaLineage(current:string,expected:string){
  const original=reverseExact(sl02j,schemaChanges);
  assert.equal(sha(original),originalSha256,"Reverse additive schema does not reproduce frozen SHA");
  assert.equal(blob(original),originalGitBlob,"Reverse additive schema does not reproduce pinned Git blob");
- return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind,intermediateSha256:sl02jSha256,intermediateGitBlob:sl02jGitBlob};
+ return {originalSha256,originalGitBlob,currentSha256,currentGitBlob,kind:restoreAuthMembershipPredecessor(current,false)!==current?"AUTH-MEMBERSHIP-additive-only":kind,intermediateSha256:sl02jSha256,intermediateGitBlob:sl02jGitBlob};
 }
 // J5 adds only the exact official SDK lock entries; reversal must reproduce
 // both the frozen file SHA and Git object, not merely ignore dependencies.
@@ -221,11 +251,27 @@ const projectionV8Changes:readonly Change[]=[
     "reviewed": "schemaLineage,projectionLineage,lockLineage,v8SourceLineage,currentReceiptFingerprint:"
   }
 ];
+const projectionAuthChanges:readonly Change[]=[
+  {
+    "original": "verifySL02DV8SourceLineage}",
+    "reviewed": "verifySL02DV8SourceLineage,verifySL02DAuthFixtureLineage}"
+  },
+  {
+    "original": " }else assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,",
+    "reviewed": " }else if(source.path===\"scripts/sl02d-tuning-baseline.mts\"){\n  verifySL02DAuthFixtureLineage(readFileSync(join(root,source.path),\"utf8\"),source.sha256);\n }else assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,"
+  }
+];
 export function verifySL02EProjectionLineage(current:string){
  let reviewed=current;
- if(sha(current)==="da3cab343efe424c3d5e03378218338dbae0ed43d39d27e105d719bea2a2de6e"){
-  assert.equal(blob(current),"f07aca9394d9b7266cadf1d23675eff544368cf1","Reviewed V8 projection Git blob changed");
-  reviewed=reverseExact(current,projectionV8Changes);
+ if(sha(current)==="53cee84a0f855a7fc8248ce5edeb01d44f08e4b855af68a56fdc3908ca4f295d"){
+  assert.equal(blob(current),"385894deba6f8de6b5d85ff6993043a5c3bdd6f8","Reviewed auth fixture projection Git blob changed");
+  reviewed=reverseExact(current,projectionAuthChanges);
+  assert.equal(sha(reviewed),"da3cab343efe424c3d5e03378218338dbae0ed43d39d27e105d719bea2a2de6e","Auth fixture projection must reverse exactly to V8");
+  assert.equal(blob(reviewed),"f07aca9394d9b7266cadf1d23675eff544368cf1");
+ }
+ if(sha(reviewed)==="da3cab343efe424c3d5e03378218338dbae0ed43d39d27e105d719bea2a2de6e"){
+  assert.equal(blob(reviewed),"f07aca9394d9b7266cadf1d23675eff544368cf1","Reviewed V8 projection Git blob changed");
+  reviewed=reverseExact(reviewed,projectionV8Changes);
   assert.equal(sha(reviewed),"5770cf64ed7dc78e6c0d16af6991801aad2e79343756e09c3f6eb30dc5264f17","V8 projection must reverse exactly to J5");
   assert.equal(blob(reviewed),"ff75b7939b5165b8409c0b25d61d8b921500ca0a","V8 projection prior Git blob changed");
  }
@@ -320,4 +366,15 @@ export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,cur
  assert.equal(sha(original),pinned.originalSha256,"V8 source must reverse to frozen SHA");
  assert.equal(blob(original),pinned.originalGitBlob,"V8 source must reverse to frozen Git blob");
  return {kind:"V8-diagram-focus-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+}
+
+// Exact one-line fixture scope addition; no frozen direction data changed.
+export function verifySL02DAuthFixtureLineage(current:string,expected:string){
+ assert.equal(expected,"30fcad1d969826394ed78922bbbed77ff961b6d09dedd02f3e2b20e8f4feab93","Unexpected frozen SL02D auth fixture");
+ assert.equal(sha(current),"11618424a88836f631a17902a86f9a0c1fe2d230e7f5d8cf45f3aca30cf59571","Unreviewed SL02D auth fixture");
+ assert.equal(blob(current),"454a1976fdc0d6f963bcde68b236c5ad112dd9be");
+ const prior=reverseExact(current,[{original:"const tokenRow=await db.apiToken.create({data:{userId:user.id,jti:",reviewed:"const tokenRow=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:"}]);
+ assert.equal(sha(prior),expected);
+ assert.equal(blob(prior),"05bcd52f145fb9e01f28199fda42d306b64ca67b");
+ return {originalSha256:expected,currentSha256:sha(current),currentGitBlob:blob(current)};
 }

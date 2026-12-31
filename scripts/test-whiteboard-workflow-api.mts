@@ -37,8 +37,8 @@ if (!process.env.IBISMUH_STUDIO_AUTH_SECRET) {
 const rawDb = createPrisma();
 
 /** Battery guard: mint the API bearer token or fail honestly. */
-async function mustToken(userId: string): Promise<string> {
-  const t = await createApiToken(userId);
+async function mustToken(userId: string, organizationId: string): Promise<string> {
+  const t = await createApiToken(userId, organizationId);
   if (!t) throw new Error("battery: the API token could not be minted (is IBISMUH_STUDIO_AUTH_SECRET set?)");
   return t;
 }
@@ -103,8 +103,8 @@ const userB = await rawDb.user.create({ data: { email: `wfapi-b-${stamp}@ibismuh
 await rawDb.membership.create({ data: { organizationId: orgA.id, userId: userA.id, role: "owner" } });
 await rawDb.membership.create({ data: { organizationId: orgB.id, userId: userB.id, role: "owner" } });
 // API bearer tokens (createApiToken mints the row + the signed token)
-const tokenA = await mustToken(userA.id);
-const tokenB = await mustToken(userB.id);
+const tokenA = await mustToken(userA.id, orgA.id);
+const tokenB = await mustToken(userB.id, orgB.id);
 
 const videoA = await rawDb.video.create({
   data: { organizationId: orgA.id, topic: "API battery: why bridges carry load", niche: "engineering", format: "story", renderMode: "whiteboard", title: "wfapi-a" },

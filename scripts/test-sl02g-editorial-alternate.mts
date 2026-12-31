@@ -15,7 +15,7 @@ async function actor(role:string,suffix:string,orgId?:string){
   const org=orgId?{id:orgId}:await db.organization.create({data:{name:mark+suffix,slug:mark+suffix}});if(!orgId)orgs.push(org.id);
   const user=await db.user.create({data:{name:"Fictional",email:mark+suffix+"@fixture.test",passwordHash:"fixture"}});users.push(user.id);
   await db.membership.create({data:{userId:user.id,organizationId:org.id,role}});
-  const key=await db.apiToken.create({data:{userId:user.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+  const key=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
   const claims={s:"api" as const,jti:key.jti,uid:user.id};
   return {org:org.id,token:await signToken({...claims,exp:Math.floor(Date.now()/1000)+3600},secret),expired:await signToken({...claims,exp:Math.floor(Date.now()/1000)-60},secret)};
 }

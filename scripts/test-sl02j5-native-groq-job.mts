@@ -31,7 +31,7 @@ const org=await db.organization.create({data:{name:"Fictional",slug:"sl02j5-nati
 await db.membership.create({data:{organizationId:org.id,userId:user.id,role:"owner"}});
 const actor={organizationId:org.id,userId:user.id,role:"owner"},scope=<T,>(f:()=>Promise<T>)=>withCtx(actor,f);
 await upsertProviderCredential(user.id,"chat","groq",{apiKey:"fictional-groq-sdk-fixture",baseUrl:"https://api.groq.com/openai/v1"});
-const tokenRow=await db.apiToken.create({data:{userId:user.id,jti:"native-fixture",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:tokenRow.jti,uid:user.id},secret);
+const tokenRow=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:"native-fixture",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:tokenRow.jti,uid:user.id},secret);
 const req=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
 const path="/api/videos/authored-slides/direction/model";
 let ui: {base:string;chrome:string;sessionToken:string;stop:()=>void}|undefined;
@@ -99,7 +99,7 @@ try{
  const outsiderOrg=await db.organization.create({data:{name:"Fictional outsider",slug:"sl02j5-outsider"}});
  const outsider=await db.user.create({data:{name:"Fictional outsider",email:"outsider@sl02j5.fixture.test",passwordHash:"fixture"}});
  await db.membership.create({data:{organizationId:outsiderOrg.id,userId:outsider.id,role:"owner"}});
- const outTokenRow=await db.apiToken.create({data:{userId:outsider.id,jti:"native-outsider",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
+ const outTokenRow=await db.apiToken.create({data:{userId:outsider.id,organizationId:outsiderOrg.id,jti:"native-outsider",name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
  const outToken=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:outTokenRow.jti,uid:outsider.id},secret);
  const outReq=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+outToken,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
  assert.equal((await(await get(outReq(path))).json()).groq.nativeQualification,undefined);assert.equal((await(await get(outReq(path+"?qualification=1"))).json()).groq.nativeQualification,undefined);assert.equal((await post(outReq(path,plan))).status,409);

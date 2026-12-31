@@ -30,7 +30,7 @@ try{
   const user=await db.user.create({data:{name:"Fictional",email:id+"@fixture.test",passwordHash:"fixture-only",emailVerifiedAt:new Date()}});
   await db.membership.create({data:{organizationId:org.id,userId:user.id,role:"owner"}});
   await db.userSetting.createMany({data:[{userId:user.id,key:"ai.tts",value:JSON.stringify(initial)},{userId:user.id,key:"aiTtsPerMin",value:"600"}]});
-  const key=await db.apiToken.create({data:{userId:user.id,jti:id,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+  const key=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:id,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
   return {id:user.id,org:org.id,token:await signToken({s:"api",uid:user.id,jti:key.jti,exp:Math.floor(Date.now()/1000)+3600},secret)};
  }
  const a=await actor(),b=await actor(),c=await actor();

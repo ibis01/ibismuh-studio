@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {restoreAuthMembershipPredecessor,verifySL02DAuthFixtureLineage,restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
 import {reverseReviewedDependency206Lock,PRE_DEP206_J5_SHA256,SL02_DEP206_SHA256} from "./lib/sl02e-dependency-lineage-206";
 const schema=readFileSync("prisma/schema.sqlite.prisma","utf8"),projection=readFileSync("scripts/sl02e-tuning-projection.mts","utf8");
 const original="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb";
@@ -13,7 +13,8 @@ assert.throws(()=>verifySL02JSchemaLineage(schema.replace("groqDirectorGrant Gro
 assert.throws(()=>verifySL02EProjectionLineage(projection+"\n// unreviewed change"),/beyond reviewed/);
 assert.throws(()=>verifySL02EProjectionLineage(projection.replace("assert.equal(parityRows,100)","assert.equal(parityRows,99)")),/beyond reviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("currentLegacyNarrationTakeId String?","currentLegacyNarrationTakeId String"),original),/Unreviewed/);
-assert.equal(verifySL02JSchemaLineage(schema,original).kind,"LNT-B3A-additive-only");
+assert.equal(verifySL02JSchemaLineage(schema,original).kind,"AUTH-MEMBERSHIP-additive-only");
+assert.equal(verifySL02JSchemaLineage(restoreAuthMembershipPredecessor(schema,false),original).kind,"LNT-B3A-additive-only");
 const draftSchema=restoreLntB3aPredecessor(schema,false);
 assert.equal(verifySL02JSchemaLineage(draftSchema,original).kind,"PERSONAL-DRAFT-additive-only");
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("reservedBytes     BigInt","reservedBytes     Int"),original),/Unreviewed/);
@@ -50,3 +51,8 @@ for(const pinned of [{"path":"src/lib/ibismuh/authored-slides-source.ts","sha256
 }
 assert.throws(()=>verifySL02DV8SourceLineage("src/lib/ibismuh/authored-slide-direction.ts" as never,"","0".repeat(64)),/Unknown V8 source lineage path/);
 console.log("SL02E V8 lineage PASS: both exact source reversals; unrelated source and tampering refused");
+
+const baselineFixture=readFileSync("scripts/sl02d-tuning-baseline.mts","utf8"),baselineFixtureSha="30fcad1d969826394ed78922bbbed77ff961b6d09dedd02f3e2b20e8f4feab93";
+assert.equal(verifySL02DAuthFixtureLineage(baselineFixture,baselineFixtureSha).originalSha256,baselineFixtureSha);
+assert.throws(()=>verifySL02DAuthFixtureLineage(baselineFixture.replace("organizationId:org.id,jti:","jti:"),baselineFixtureSha),/Unreviewed/);
+assert.throws(()=>verifySL02JSchemaLineage(schema.replace("membershipId   String?","membershipId   String"),original),/Unreviewed/);

@@ -275,6 +275,7 @@ export const BASELINE_SENTINELS = [
   { migration: "20261230100000_legacy_narration_take_a", table: "LegacyNarrationTake", column: ["Video", "currentLegacyNarrationTakeId"], index: ["Video", "Video_current_legacy_take_key"] },
   { migration: "20261230110000_personal_creation_drafts", table: "PersonalCreationDraft" },
   { migration: "20261230120000_legacy_narration_admission_b3a", table: "LegacyNarrationAdmission", column: ["LegacyNarrationAdmission", "reservedBytes"], index: ["LegacyNarrationAdmission", "LegacyNarrationAdmission_scope_key"] },
+  { migration: "20261231164000_auth_membership_binding", table: "ApiToken", column: ["ApiToken", "organizationId"], additionalColumn: ["Session", "membershipId"], index: ["ApiToken", "ApiToken_userId_organizationId_idx"], foreignKey: ["ApiToken", "ApiToken_userId_organizationId_fkey"] },
 ];
 
 /** Pure decision: given the schema fingerprint, which migration prefix must
@@ -288,13 +289,16 @@ export function decideBaselinePrefix(
   sentinels,
   hasTable,
   hasColumn,
-  hasIndex = () => false
+  hasIndex = () => false,
+  hasForeignKey = () => false
 ) {
   for (let i = sentinels.length - 1; i >= 0; i--) {
     const s = sentinels[i];
     const present = s.table
       ? hasTable(s.table) &&
         (!s.column || hasColumn(s.column[0],s.column[1])) &&
+        (!s.additionalColumn || hasColumn(s.additionalColumn[0],s.additionalColumn[1])) &&
+        (!s.foreignKey || hasForeignKey(s.foreignKey[0],s.foreignKey[1])) &&
         (!s.index || hasIndex(s.index[0],s.index[1])) &&
         !(s.unlessColumn && hasColumn(s.unlessColumn[0], s.unlessColumn[1]))
       : s.column
@@ -315,8 +319,7 @@ async function pgFingerprint(prisma) {
   );
   const tableSet = new Set(tables.map((t) => t.name));
   const wantedTables = new Set(
-    BASELINE_SENTINELS.filter((s) => s.column || s.unlessColumn)
-      .map((s) => (s.column ?? s.unlessColumn)[0])
+    BASELINE_SENTINELS.flatMap((s) => [s.column, s.unlessColumn, s.additionalColumn].filter(Boolean).map(c => c[0]))
       .filter((t) => tableSet.has(t))
   );
   const columns = new Set();
@@ -343,7 +346,27 @@ async function pgFingerprint(prisma) {
     );
     for (const i of idx) indexes.add(`${table}.${i.name}`);
   }
+  // Verify the auth-binding FK, not only the index and two nullable columns.
+  const authBinding = await prisma.$queryRawUnsafe(
+    `SELECT c.conname AS name FROM pg_constraint c
+      JOIN pg_class t ON t.oid = c.conrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+      JOIN pg_class r ON r.oid = c.confrelid
+      JOIN pg_namespace rn ON rn.oid = r.relnamespace
+      WHERE n.nspname = 'public' AND rn.nspname = 'public'
+        AND t.relname = 'ApiToken' AND r.relname = 'Membership'
+        AND c.contype = 'f' AND c.convalidated
+        AND c.conname = 'ApiToken_userId_organizationId_fkey'
+        AND c.confdeltype = 'c' AND c.confupdtype = 'a'
+        AND (SELECT array_agg(a.attname::text ORDER BY k.ord)
+          FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum) = ARRAY['userId','organizationId']
+        AND (SELECT array_agg(a.attname::text ORDER BY k.ord)
+          FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = r.oid AND a.attnum = k.attnum) = ARRAY['userId','organizationId']`
+  );
   return {
+    hasForeignKey: (t, k) => t === "ApiToken" && authBinding.some((row) => row.name === k),
     hasTable: (t) => tableSet.has(t),
     hasColumn: (t, c) => columns.has(`${t}.${c}`),
     hasIndex: (t, i) => indexes.has(`${t}.${i}`),
@@ -436,7 +459,7 @@ async function postgresMigrate(prisma) {
 
   if (!managed) {
     const fp = await pgFingerprint(prisma);
-    const prefix = decideBaselinePrefix(BASELINE_SENTINELS, fp.hasTable, fp.hasColumn, fp.hasIndex);
+    const prefix = decideBaselinePrefix(BASELINE_SENTINELS, fp.hasTable, fp.hasColumn, fp.hasIndex, fp.hasForeignKey);
     if (prefix.length > 0) {
       log(
         `unmanaged schema detected (newest sentinel: ${prefix[prefix.length - 1]}) — ` +

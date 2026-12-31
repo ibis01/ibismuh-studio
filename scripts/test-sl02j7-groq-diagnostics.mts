@@ -25,7 +25,7 @@ process.env.NODE_ENV="production";try{assert.equal(configuredGroqLiveRuntime(),n
 const org=await db.organization.create({data:{name:"Fictional",slug:"sl02j7-diagnostics"}});
 async function actor(name:string,organizationId:string,role:string){
  const user=await db.user.create({data:{name:"Fictional",email:name+"@sl02j5.fixture.test",passwordHash:"fixture"}});await db.membership.create({data:{organizationId,userId:user.id,role}});
- const row=await db.apiToken.create({data:{userId:user.id,jti:"fixture-"+name,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),secret=process.env.IBISMUH_STUDIO_AUTH_SECRET;assert.ok(secret);const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:row.jti,uid:user.id},secret);
+ const row=await db.apiToken.create({data:{userId:user.id,organizationId,jti:"fixture-"+name,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}}),secret=process.env.IBISMUH_STUDIO_AUTH_SECRET;assert.ok(secret);const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:row.jti,uid:user.id},secret);
  return {user,token,req:(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})})};
 }
 const owner=await actor("owner",org.id,"owner"),editor=await actor("editor",org.id,"editor"),foreignOrg=await db.organization.create({data:{name:"Fictional other",slug:"sl02j7-other"}}),foreign=await actor("foreign",foreignOrg.id,"owner");

@@ -104,7 +104,7 @@ await prisma.usageRecord.create({ data: { userId: stranger.id, organizationId: s
 // 2. the bearer law — telemetry open, privacy + destruction closed
 // =====================================================================
 {
-  const bearer = req("s23 keyring probe token", await createApiToken(user.id, "s23 keyring probe"));
+  const bearer = req("s23 keyring probe token", await createApiToken(user.id, org.id, "s23 keyring probe"));
   const bh = { authorization: `Bearer ${bearer}` };
 
   const u = await usageGet(reqWith(USAGE, { headers: bh }));

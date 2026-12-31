@@ -34,7 +34,7 @@ async function actor(role:string,organizationId?:string){
  const org=organizationId?{id:organizationId}:await db.organization.create({data:{name:"AU03 fictional",slug:"au03-"+randomUUID()}});if(!organizationId)organizations.push(org.id);
  const id=randomUUID(),user=await db.user.create({data:{name:"Fictional fixture",email:id+"@au03.test",passwordHash:randomUUID(),emailVerifiedAt:new Date()}});users.push(user.id);
  await db.membership.create({data:{userId:user.id,organizationId:org.id,role}});
- const key=await db.apiToken.create({data:{userId:user.id,jti:id,name:"fictional fixture",expiresAt:new Date(Date.now()+3600000)}});
+ const key=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:id,name:"fictional fixture",expiresAt:new Date(Date.now()+3600000)}});
  const token=await signToken({s:"api",jti:key.jti,uid:user.id,exp:Math.floor(Date.now()/1000)+3600},secret);
  return {org:org.id,user:user.id,token,scoped:<T>(f:()=>Promise<T>)=>withCtx({organizationId:org.id,userId:user.id,role},f)};
 }

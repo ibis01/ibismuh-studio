@@ -74,7 +74,7 @@ try{
      const org=await db.organization.create({data:{id:"sl02d-"+b.id,name:"Fictional "+b.id,slug:"sl02d-"+b.id}});
      const user=await db.user.create({data:{id:"sl02d-user-"+b.id,name:"Fictional fixture",email:"sl02d-"+b.id+"@fixture.test",passwordHash:"fixture-only"}});
      await db.membership.create({data:{organizationId:org.id,userId:user.id,role:"owner"}});
-     const tokenRow=await db.apiToken.create({data:{userId:user.id,jti:"sl02d-"+b.id,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
+     const tokenRow=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:"sl02d-"+b.id,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
      const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:tokenRow.jti,uid:user.id},overrides.IBISMUH_STUDIO_AUTH_SECRET);
      for(const c of b.candidateFixtures){
        // Synthetic metadata shape matches the existing SL02A regression. No
