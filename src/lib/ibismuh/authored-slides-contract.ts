@@ -12,7 +12,7 @@ export interface AuthoredSlideInput {
 }
 export type AuthoredSlideAspect="9:16"|"16:9";
 export type AuthoredPhotoEditorialRole="portrait-detail-v1"|"landscape-detail-v1";
-export type AuthoredSlidePresentation="diagram-focus-v1"|AuthoredPhotoEditorialRole;
+export type AuthoredSlidePresentation="diagram-focus-v1"|"guided-flow-v1"|AuthoredPhotoEditorialRole;
 export function isAuthoredPhotoEditorialRole(v:unknown):v is AuthoredPhotoEditorialRole{return v==="portrait-detail-v1"||v==="landscape-detail-v1";}
 export function photoEditorialEligible(role:AuthoredPhotoEditorialRole,input:{aspect:AuthoredSlideAspect;narrated:boolean;captions:boolean;music:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
  const ratio=input.image?input.image.width/input.image.height:0;
@@ -69,13 +69,16 @@ export interface AuthoredSlideMusicControls {trackId:string;gain:number;fadeInSe
 export interface AuthoredSlideMusicTrackBinding {trackId:string;trackHash:string;rightsFingerprint:string;name:string;licenseType:string;licenseUrl:string|null;attributionText:string|null;sourceSamples:number;}
 export interface AuthoredSlideMusicBinding extends AuthoredSlideMusicControls {serverBoundTrack:AuthoredSlideMusicTrackBinding;}
 export interface AuthoredSlidesDeckV6 extends Omit<AuthoredSlidesDeckV4,"version"> {version:6;captionMode:"clean"|"burned";music:AuthoredSlideMusicBinding;}
-export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{captionMode:"burned"})|AuthoredCaptionedDeckV9;
-export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6|AuthoredCaptionedDeckV9;
+export type AuthoredGuidedRow=Omit<AuthoredSlideEditorialRow,"presentation">&{presentation?:"guided-flow-v1"|AuthoredPhotoEditorialRole;narration:string};
+/** Explicit guided process recipe with preserved captioned editorial photo support. */
+export interface AuthoredCaptionedDeckV10 {version:10;audioMode:"narrated-captioned";aspect:"16:9";voice:AuthoredSlideVoice;captionMode:"burned";captionProfile?:AuthoredCaptionProfile;fingerprint:string;rows:AuthoredGuidedRow[];}
+export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{captionMode:"burned"})|AuthoredCaptionedDeckV9|AuthoredCaptionedDeckV10;
+export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6|AuthoredCaptionedDeckV9|AuthoredCaptionedDeckV10;
 export interface AuthoredSlideMusicTrackDTO {id:string;name:string;durationSec:number;licenseType:string;attributionText:string|null;previewUrl:string;}
 export interface AuthoredSlideMusicState {mix:{fingerprint:string;approved:boolean;audioUrl:string;trackName:string;qc:{integratedLUFS:number;truePeakDBTP:number;sourceSamples:number;audioSamples:number;decodedSamples:number;primingSamples:number;paddingSamples:number;sourceSha256:string}}|null;job:{status:string;error:string|null;progress:number|null;label:string|null}|null;}
 export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck|AuthoredSlidesDeckV8|AuthoredSilentDeckV9;
-export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6||deck.version===9&&deck.audioMode==="narrated-captioned";}
-export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned"||deck.version===9&&deck.audioMode==="narrated-captioned";}
+export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6||(deck.version===9||deck.version===10)&&deck.audioMode==="narrated-captioned";}
+export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned"||(deck.version===9||deck.version===10)&&deck.audioMode==="narrated-captioned";}
 export interface AuthoredSlideCaptionCue {sceneRef:string;text:string;startMs:number;endMs:number;contract:"authored-slide-captions-v5";timingSource:"sentence-timestamps/proportional-words";}
 export interface AuthoredSlideCaptionDTO {fingerprint:string;timingSource:"sentence-timestamps/proportional-words";cues:AuthoredSlideCaptionCue[];srtUrl:string;}
 export interface AuthoredNarrationRow {sceneRef:string;startSample:number;speechSamples:number;paddedSamples:number;endSample:number;sentenceSamples:{sourceSamples:number;sampleCount:number}[];}

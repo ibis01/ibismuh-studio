@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { sanitizeSlideSpec } from "./slides";
+import { inspectGuidedFlowSource } from "./authored-guided-flow-plan";
+import { classicLocalSentences } from "./native-classic-contract";
 import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
 import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck } from "./authored-slides-contract";
@@ -72,7 +74,7 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
  const topic=txt(input.topic,180,"Topic"),data=input.rows;
  if(!Array.isArray(data)||data.length<(narrated?8:3)||data.length>(narrated?10:7))return refuse(narrated?"Author 8–10 narrated slides":"Author 3–7 slides");
  let total=0,images=0;
- const focusScenes=new Set<string>();
+ const focusScenes=new Set<string>(),guidedScenes=new Set<string>();
  const editorialScenes=new Map<string,AuthoredPhotoEditorialRole>();
  const rows:(AuthoredSlideImageRow&{narration?:string})[]=data.map((entry,i)=>{
    const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source","image","presentation",...(narrated?["narration"]:[])]);
@@ -97,6 +99,9 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
      if(r.presentation==="diagram-focus-v1"){
        if(!image||!diagramFocusEligible({aspect:input.aspect==="16:9"?"16:9":"9:16",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse("Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format");
        focusScenes.add(sceneRef);
+     }else if(r.presentation==="guided-flow-v1"){
+       if(!narrated||input.captions!==true||input.aspect!=="16:9"||controls||layout!=="steps"||image||headline.length>44)return refuse("Guided process requires a captioned landscape, no music or slide image, and a concise steps title");
+       guidedScenes.add(sceneRef);
      }else{
        if(!isAuthoredPhotoEditorialRole(r.presentation)||!image||!photoEditorialEligible(r.presentation,{aspect:input.aspect==="16:9"?"16:9":"9:16",narrated,captions:input.captions===true,music:!!controls,layout:String(layout),headline,fit:image.fit,image}))return refuse("Photo editorial presentation requires an eligible contained photo, concise title, landscape output, and silent or captioned local narration without music");
        editorialScenes.set(sceneRef,r.presentation);
@@ -116,11 +121,23 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
      specRaw.number=String(max);specRaw.subLabel="Maximum entered value";specRaw.bars=bars.map(b=>({label:b.label,valueText:String(b.value),weight:b.value/max,highlight:false}));
      specRaw.source=r.source===undefined?"Creator-entered values (not independently verified)":txt(r.source,80,"Source");
    }else if(r.steps!==undefined||r.bars!==undefined||r.source!==undefined)return refuse("Unexpected statement fields");
-   return {sceneRef,durationMs,spec:sanitizeSlideSpec(specRaw),...(image?{image}:{}),...(narrated?{narration:txt(r.narration,250,"Narration")}:{})};
+   const spec=sanitizeSlideSpec(specRaw),narration=narrated?txt(r.narration,250,"Narration"):undefined;
+   if(guidedScenes.has(sceneRef)){
+     if(narration===undefined)return refuse("Guided narration required");
+     const guided=inspectGuidedFlowSource({labels:spec.steps.map(s=>s.label),narration,sentences:classicLocalSentences(narration),durationMs});
+     if(!guided.ok)return refuse(sceneRef+": "+guided.reason);
+   }
+   return {sceneRef,durationMs,spec,...(image?{image}:{}),...(narration!==undefined?{narration}:{})};
  });
  if(narrated?(total<60_000||total>90_000):total>30_000)return refuse(narrated?"Narrated deck duration must be 60–90 seconds":"Deck duration exceeds 30 seconds");
  if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
- if(captionProfile&&(!editorialScenes.size||!narrated||input.captions!==true||input.aspect!=="16:9"||controls))return refuse("Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format");
+ if(captionProfile&&(!(editorialScenes.size||guidedScenes.size)||!narrated||input.captions!==true||input.aspect!=="16:9"||controls))return refuse("Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format");
+ if(guidedScenes.size){
+   if(!narrated||focusScenes.size||controls||input.captions!==true||input.aspect!=="16:9")return refuse("Guided process requires captioned landscape narration and cannot share silent focus or soundtrack recipes");
+   const guidedRows=rows.map(r=>({...r,narration:r.narration??refuse("Narration required"),...(guidedScenes.has(r.sceneRef)?{presentation:"guided-flow-v1" as const}:editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));
+   const body={version:10 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),rows:guidedRows};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
  if(editorialScenes.size){
    if(focusScenes.size)return refuse("Diagram focus and editorial photo roles cannot share a deck; explicitly reset one recipe");
    const editorialRows=rows.map(r=>({...r,...(editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));
@@ -164,20 +181,21 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)||(deck.version===2||deck.version===8||deck.version===9)&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9&&deck.version!==10)||(deck.version===2||deck.version===8||deck.version===9||deck.version===10)&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
  // Exact version shape: version 1 must never acquire a canvas key.
+ if(deck.version===10&&deck.audioMode!=="narrated-captioned")return refuse("Invalid guided audio mode",409);
  if(deck.version===9&&deck.audioMode!=="silent"&&deck.audioMode!=="narrated-captioned")return refuse("Invalid editorial audio mode",409);
- if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode==="silent"?["version","audioMode","aspect","rows","fingerprint"]:["version","audioMode","aspect","voice","captionMode","captionProfile","rows","fingerprint"]):deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10)?(deck.audioMode==="silent"?["version","audioMode","aspect","rows","fingerprint"]:["version","audioMode","aspect","voice","captionMode","captionProfile","rows","fingerprint"]):deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
    if(!s||!["statement","steps","bars","photo"].includes(s.layout))return refuse("Invalid deck layout",409);
    if(r.image!==undefined){
-     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return refuse("Legacy deck cannot carry an image",409);
+     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9&&deck.version!==10)return refuse("Legacy deck cannot carry an image",409);
      bindings.set(r.sceneRef,validateAuthoredImageBinding(r.image));
    }
-   if(r.presentation!==undefined&&(deck.version===8?r.presentation!=="diagram-focus-v1":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse("Historical or mismatched deck cannot carry a photo presentation",409);
+   if(r.presentation!==undefined&&(deck.version===8?r.presentation!=="diagram-focus-v1":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):deck.version===10?r.presentation!=="guided-flow-v1"&&!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse("Historical or mismatched deck cannot carry a photo presentation",409);
    return {durationMs:r.durationMs,layout:s.layout as AuthoredSlideInput["layout"],headline:s.headline,
     ...(r.presentation!==undefined?{presentation:r.presentation}:{}),
     ...(r.image?{image:{assetId:r.image.assetId,fit:r.image.fit}}:{}),
@@ -185,7 +203,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===9&&deck.audioMode==="narrated-captioned"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10)&&deck.audioMode==="narrated-captioned"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }
