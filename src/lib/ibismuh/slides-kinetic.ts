@@ -51,9 +51,10 @@ import path from "node:path";
 
 import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
+import {guidedFlowFrameAt,planGuidedFlow,type GuidedFlowPlan,type GuidedFlowFrame} from "./authored-guided-flow-plan";
 import { storyCaptionLayout } from "./story-caption-style";
 import { frameCountOf } from "./anim/clock";
-import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, assertDiagramFocusProof, assertPhotoEditorialProof, type PhotoEditorialProof, type DiagramFocusProof, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, assertDiagramFocusProof, assertPhotoEditorialProof, assertGuidedFlowProof, type PhotoEditorialProof, type DiagramFocusProof, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -219,6 +220,7 @@ export interface SlideFrameState {
   rowStates: SlideRowFrame[];
   footerOpacity: number;
   sourceOpacity: number;
+  guidedFlow?:GuidedFlowFrame;
 }
 
 /** The ONE frame rule: (spec, tMs, scene duration, camera) → frame state.
@@ -456,6 +458,11 @@ function __slideApply(payload) {
     el.style.opacity = String(r.opacity);
     el.style.transform = r.dy ? 'translateY(' + r.dy + 'px)' : '';
   }
+  if(payload.guidedFlow){
+    const nodes=Array.from(document.querySelectorAll('[data-flow-node]'));
+    if(nodes.length!==payload.guidedFlow.states.length)throw Error('Guided flow node count differs');
+    nodes.forEach((node,i)=>{const state=payload.guidedFlow.states[i];node.dataset.state=state;const status=node.querySelector('.guided-flow-status');status.textContent=state==='active'?'Now':state==='complete'?'Done':'Next';});
+  }
   if (n.footer) n.footer.style.opacity = String(payload.footerOpacity);
   if (n.source) n.source.style.opacity = String(payload.sourceOpacity);
   return true;
@@ -519,6 +526,8 @@ export interface KineticClipItem {
   /** Internal proof only; no persisted authoring caller. */
   diagramFocus?:DiagramFocusProof;
   photoEditorial?:PhotoEditorialProof;
+  /** Isolated renderer proof. Production callers must derive this from approved samples. */
+  guidedFlow?:GuidedFlowPlan;
 }
 
 /** Internal diagnostics only, not an editor or API setting. Raw hashes are
@@ -602,6 +611,13 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
     if(item.diagramFocus!==undefined||!opts.strictAuthored||opts.fps!==30||kineticCameraKind(item.scene,opts.motion)!=="hold"||kineticCameraAmp(opts.motion)!==0||!item.imageUrl||!Number.isInteger(item.durationMs)||item.durationMs%1000!==0||item.durationMs<(opts.authoredCaptions?6000:2000)||item.durationMs>(opts.authoredCaptions?12000:8000))throw Error("Invalid private editorial photo clip");
     assertPhotoEditorialProof(item.photoEditorial,item.spec,opts.aspect??"9:16",item.authoredImage,!!opts.authoredCaptions,opts.brand);
   }
+  if(item.guidedFlow){
+    const plan=item.guidedFlow;
+    if(!opts.strictAuthored||opts.fps!==30||opts.motion||item.authoredImage||item.imageUrl||item.photoEditorial||item.diagramFocus||plan.durationMs!==item.durationMs)throw Error("Invalid internal guided-flow clip");
+    assertGuidedFlowProof(item.spec,opts.aspect??"9:16",!!opts.authoredCaptions,opts.brand);
+    const checked=planGuidedFlow({labels:item.spec.steps.map(s=>s.label),narration:plan.beats.map(b=>b.sentence).join(" "),sentences:plan.beats.map(b=>b.sentence),spans:plan.beats.map(b=>({startMs:b.startMs,endMs:b.endMs})),durationMs:item.durationMs});
+    if(!checked.ok||JSON.stringify(checked.plan)!==JSON.stringify(plan))throw Error("Invalid source-bound guided-flow plan");
+  }
   const camera = {
     kind: kineticCameraKind(item.scene, opts.motion),
     amp: kineticCameraAmp(opts.motion),
@@ -622,6 +638,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         ...(item.authoredImage ? {authoredImage:item.authoredImage,authoredImageLayoutVersion:AUTHORED_IMAGE_LAYOUT_VERSION} : {}),
         ...(opts.authoredCaptions?{authoredCaptionLayoutVersion:AUTHORED_CAPTION_LAYOUT_VERSION}:{}),
         ...(item.diagramFocus?{diagramFocus:item.diagramFocus}:{}),
+        ...(item.guidedFlow?{guidedFlow:item.guidedFlow,recipe:"guided-flow-v1"}:{}),
         ...(item.photoEditorial?{photoEditorial:item.photoEditorial,...(opts.authoredCaptions?{photoEditorialCaptionLayout:"caption-safe-v1"}:{})}:{}),
       })
     )
@@ -715,7 +732,7 @@ export async function renderKineticSlideClips(
         if(item.authoredImage&&!opts.strictAuthored||opts.strictAuthored&&item.spec.useImage&&!item.authoredImage)throw new Error("Invalid authored image renderer binding");
         const imageDataUri = await dataUriFromFile(item.imageUrl);
         if(item.authoredImage&&!imageDataUri)throw new Error("Verified authored image is unavailable");
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions,item.diagramFocus,item.photoEditorial);
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions,item.diagramFocus,item.photoEditorial,!!item.guidedFlow);
         const context = await browser.newContext({
           viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
@@ -754,6 +771,7 @@ export async function renderKineticSlideClips(
             if(item.diagramFocus){payload.focalDy=0;payload.focalScale=1;for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
             // Explicit proof-only image reframing: no crop, global camera, title motion or invented object motion.
             if(item.photoEditorial){payload.focalDy=0;payload.focalOpacity=1;payload.focalScale=0.94+0.06*clamp01((f-12)/(Math.min(90,frames-1)-12));for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
+            if(item.guidedFlow){payload.cameraScale=1;for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}payload.guidedFlow=guidedFlowFrameAt(item.guidedFlow,tMs);}
             const exactState=JSON.stringify(payload);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
             if(item.authoredImage&&item.spec.layout==="photo"&&(item.diagramFocus||opts.onDiagramGeometry)){
@@ -776,6 +794,19 @@ export async function renderKineticSlideClips(
 
               if(!receipt.contained||receipt.titleGap<12||receipt.contrast<4.5||receipt.opacity!==1||receipt.scale<0.9399||receipt.scale>1.0001)throw Error("Editorial image/title geometry failed");
               opts.onPhotoEditorialGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
+            }
+            if(item.guidedFlow){
+              const safe=await page.evaluate(({bandTop,states})=>{
+                const title=document.querySelector<HTMLElement>(".headline"),nodes=Array.from(document.querySelectorAll<HTMLElement>("[data-flow-node]")),arrows=Array.from(document.querySelectorAll<HTMLElement>(".guided-flow-arrow"));
+                if(!title||bandTop===null||nodes.length!==states.length||arrows.length!==nodes.length-1)return false;
+                const bounds=(el:HTMLElement)=>{const b=el.getBoundingClientRect();return b.left>=0&&b.top>=0&&b.right<=1920&&b.bottom<=bandTop-12&&b.width>0&&b.height>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;};
+                const t=title.getBoundingClientRect();
+                return bounds(title)&&nodes.every((n,i)=>{
+                  const b=n.getBoundingClientRect(),label=n.querySelector<HTMLElement>(".guided-flow-label"),status=n.querySelector<HTMLElement>(".guided-flow-status"),number=n.querySelector<HTMLElement>(".guided-flow-number");
+                  return !!label&&!!status&&!!number&&bounds(n)&&bounds(label)&&bounds(status)&&bounds(number)&&parseFloat(getComputedStyle(label).fontSize)>=48&&b.top>=t.bottom+12&&n.dataset.state===states[i]&&status.textContent===(states[i]==="active"?"Now":states[i]==="complete"?"Done":"Next")&&[label,status,number].every(el=>{const r=el.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})&&(!i||nodes[i-1].getBoundingClientRect().right<b.left);
+                })&&arrows.every((a,i)=>bounds(a)&&a.getBoundingClientRect().left>=nodes[i].getBoundingClientRect().right&&a.getBoundingClientRect().right<=nodes[i+1].getBoundingClientRect().left);
+              },{bandTop:captionBandTop,states:payload.guidedFlow?.states??[]});
+              if(!safe)throw Error("Guided flow visual state or caption-safe geometry failed");
             }
             if(captionBandTop!==null){
               // The entire actual animated composition, including source

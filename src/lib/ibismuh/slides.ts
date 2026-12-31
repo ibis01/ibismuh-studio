@@ -969,6 +969,25 @@ export function assertPhotoEditorialProof(role:PhotoEditorialProof,spec:SlideSpe
  const ratio=image.width/image.height;
  if(role==="portrait-detail-v1"?(ratio<0.70||ratio>0.80):(ratio<1.4||ratio>1.8))throw Error("Photo aspect outside reviewed editorial role");
 }
+// Explicit proof recipe: no visual changes to earlier native decks. Horizontal
+// nodes show an ordered relationship, not an unrelated decorative animation.
+export const GUIDED_FLOW_CSS = `
+body[data-guided-flow] { background:#101f38; color:#f1f7ff; }
+body[data-guided-flow][data-authored-captions][data-aspect="16:9"] .stage { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; padding:58px 100px 36px; gap:48px; }
+body[data-guided-flow] .headline { color:#f1f7ff; font-size:76px !important; line-height:1.09; width:100%; max-width:none; text-align:left; }
+body[data-guided-flow] .headline [data-w] { color:inherit !important; }
+.guided-flow { display:flex; width:100%; gap:24px; align-items:center; height:480px; }
+.guided-flow-node { flex:1 1 0; min-width:0; height:440px; background:#203653; color:#f1f7ff; border:5px solid #8ca7c2; border-radius:28px; padding:32px 24px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; }
+.guided-flow-node[data-state="active"] { background:#fff1dc; color:#14253d; border-color:#f9a544; }
+.guided-flow-node[data-state="complete"] { background:#d1f3eb; color:#14253d; border-color:#5bb9aa; }
+.guided-flow-number { font-size:52px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
+.guided-flow-label { font-size:48px; font-weight:700; line-height:1.14; overflow-wrap:anywhere; max-width:100%; }
+.guided-flow-status { font-size:30px; font-weight:700; line-height:1.1; text-transform:uppercase; }
+.guided-flow-arrow { flex:0 0 72px; text-align:center; color:#f1f7ff; font-size:56px; line-height:1; }
+`;
+export function assertGuidedFlowProof(spec:SlideSpec,aspect:AuthoredSlideAspect,captions:boolean,brand?:SlideBrand|null){
+ if(aspect!=="16:9"||!captions||brand||spec.layout!=="steps"||spec.useImage||spec.headline.length>44||spec.badge||spec.footer||spec.source||spec.strike||spec.steps.length<2||spec.steps.length>4||spec.steps.some(s=>!s.label.trim()||s.label.length>32))throw Error("Guided flow requires a concise captioned landscape process with two to four steps");
+}
 export function slideHtml(
   spec: SlideSpec,
   imageUrl: string | null = null,
@@ -978,8 +997,10 @@ export function slideHtml(
   authoredImage?: AuthoredSlideImagePresentation,
   authoredCaptions=false,
   diagramFocus?:DiagramFocusProof,
-  photoEditorial?:PhotoEditorialProof
+  photoEditorial?:PhotoEditorialProof,
+  guidedFlow=false
 ): string {
+  if(guidedFlow){if(imageUrl||authoredImage||diagramFocus||photoEditorial||!kinetic)throw Error("Conflicting guided flow proof");assertGuidedFlowProof(spec,aspect,authoredCaptions,brand);}
   if(photoEditorial!==undefined){if(diagramFocus!==undefined)throw Error("Conflicting photo proof roles");assertPhotoEditorialProof(photoEditorial,spec,aspect,authoredImage,authoredCaptions,brand);}
   if(diagramFocus!==undefined)assertDiagramFocusProof(diagramFocus,spec,aspect,authoredImage,authoredCaptions,brand);
   authoredSlideGeometry(aspect);
@@ -1045,6 +1066,10 @@ export function slideHtml(
     ? `<style>.headline [data-w]{display:inline-block;will-change:opacity,transform}</style>`
     : "";
 
+  if(guidedFlow){
+    const nodes=spec.steps.map((step,i)=>`${i?'<div class="guided-flow-arrow" aria-hidden="true">→</div>':""}<div class="guided-flow-node" data-flow-node data-state="upcoming"><div class="guided-flow-number">${String(i+1).padStart(2,"0")}</div><div class="guided-flow-label">${esc(step.label)}</div><div class="guided-flow-status">Next</div></div>`).join("");
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${AUTHORED_LANDSCAPE_CSS}${captionCss}${GUIDED_FLOW_CSS}</style>${kineticCss}</head><body data-layout="steps" data-aspect="16:9"${captionAttr} data-guided-flow="guided-flow-v1"><div class="stage">${headline}<div class="guided-flow">${nodes}</div></div></body></html>`;
+  }
   if (authoredImage) {
     if (effective !== spec.layout) throw new Error("Authored image layout has incomplete content");
     // Contained portrait images receive a deliberate source-aware slot,
