@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
 import {reverseReviewedDependency206Lock,PRE_DEP206_J5_SHA256,SL02_DEP206_SHA256} from "./lib/sl02e-dependency-lineage-206";
 const schema=readFileSync("prisma/schema.sqlite.prisma","utf8"),projection=readFileSync("scripts/sl02e-tuning-projection.mts","utf8");
 const original="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb";
@@ -39,3 +39,14 @@ assert.throws(()=>verifySL02J5LockLineage(lock,"0".repeat(64)),/Unexpected froze
 assert.throws(()=>verifySL02J5LockLineage(lock.replace('"groq-sdk": "1.6.0"','"groq-sdk": "1.6.1"'),lockSha),/Unreviewed/);
 assert.throws(()=>verifySL02J5LockLineage(lock+"\n",lockSha),/Unreviewed/);
 console.log("SL02E frozen lineage PASS: exact reversible LNT-B3a/private-draft/LNT-A schema, projection, J5 SDK and #206 lock ancestry; all original and dependency tamper refusals retained");
+
+// Reviewed V8 source ancestry, not a path exemption. Tampering with either
+// current file, its expected original SHA, or a different source must refuse.
+for(const pinned of [{"path":"src/lib/ibismuh/authored-slides-source.ts","sha256":"64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39"},{"path":"src/lib/ibismuh/authored-slide-assets.ts","sha256":"032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4"}] as const){
+ const current=readFileSync(pinned.path,"utf8");
+ assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,"V8-diagram-focus-reversible");
+ assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current+"\n// unreviewed",pinned.sha256),/Unreviewed V8 source change/);
+ assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current,"0".repeat(64)),/Unexpected frozen V8 source lineage/);
+}
+assert.throws(()=>verifySL02DV8SourceLineage("src/lib/ibismuh/authored-slide-direction.ts" as never,"","0".repeat(64)),/Unknown V8 source lineage path/);
+console.log("SL02E V8 lineage PASS: both exact source reversals; unrelated source and tampering refused");

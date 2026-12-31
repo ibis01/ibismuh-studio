@@ -207,11 +207,31 @@ const projectionJ5Changes:readonly Change[]=[
     "reviewed": "schemaLineage,projectionLineage,lockLineage,currentReceiptFingerprint:"
   }
 ];
+const projectionV8Changes:readonly Change[]=[
+  {
+    "original": "import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage}",
+    "reviewed": "import {verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage}"
+  },
+  {
+    "original": "for(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path&&source.path!==expectedLock.path)assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,\"SL02D frozen source changed: \"+source.path);",
+    "reviewed": "const v8SourceLineage=[];\nfor(const source of baseline.sourceFiles)if(source.path!==expectedSchema.path&&source.path!==expectedLock.path){\n if(source.path===\"src/lib/ibismuh/authored-slides-source.ts\"||source.path===\"src/lib/ibismuh/authored-slide-assets.ts\"){\n  v8SourceLineage.push({path:source.path,...verifySL02DV8SourceLineage(source.path,readFileSync(join(root,source.path),\"utf8\"),source.sha256)});\n }else assert.equal(sha256HexBytes(readFileSync(join(root,source.path))),source.sha256,\"SL02D frozen source changed: \"+source.path);\n}\nassert.equal(v8SourceLineage.length,2,\"Both frozen V8 source paths must be checked\");"
+  },
+  {
+    "original": "schemaLineage,projectionLineage,lockLineage,currentReceiptFingerprint:",
+    "reviewed": "schemaLineage,projectionLineage,lockLineage,v8SourceLineage,currentReceiptFingerprint:"
+  }
+];
 export function verifySL02EProjectionLineage(current:string){
  let reviewed=current;
- if(sha(current)==="5770cf64ed7dc78e6c0d16af6991801aad2e79343756e09c3f6eb30dc5264f17"){
-  assert.equal(blob(current),"ff75b7939b5165b8409c0b25d61d8b921500ca0a","Reviewed J5 projection Git blob changed");
-  reviewed=reverseExact(current,projectionJ5Changes);
+ if(sha(current)==="da3cab343efe424c3d5e03378218338dbae0ed43d39d27e105d719bea2a2de6e"){
+  assert.equal(blob(current),"f07aca9394d9b7266cadf1d23675eff544368cf1","Reviewed V8 projection Git blob changed");
+  reviewed=reverseExact(current,projectionV8Changes);
+  assert.equal(sha(reviewed),"5770cf64ed7dc78e6c0d16af6991801aad2e79343756e09c3f6eb30dc5264f17","V8 projection must reverse exactly to J5");
+  assert.equal(blob(reviewed),"ff75b7939b5165b8409c0b25d61d8b921500ca0a","V8 projection prior Git blob changed");
+ }
+ if(sha(reviewed)==="5770cf64ed7dc78e6c0d16af6991801aad2e79343756e09c3f6eb30dc5264f17"){
+  assert.equal(blob(reviewed),"ff75b7939b5165b8409c0b25d61d8b921500ca0a","Reviewed J5 projection Git blob changed");
+  reviewed=reverseExact(reviewed,projectionJ5Changes);
   assert.equal(sha(reviewed),"e428e5c071e81addeca8fe91039639d5134e3e383b56ff8a528389fd73666d2c","J5 projection must reverse exactly to prior");
   assert.equal(blob(reviewed),"d861ce2e4c6935aa457dbc4cfa410512a2f5965e","J5 projection prior Git blob changed");
  }
@@ -221,4 +241,83 @@ export function verifySL02EProjectionLineage(current:string){
  assert.equal(originalSha256,"e17c97f153fbf9d352a9d0d27cab685088b9feb09a17f34e0847a3c5d31cd692","Projection changed beyond reviewed lineage guard");
  assert.equal(originalGitBlob,"9bd619f05e50858332d3a454ef0ceac0ed607d0b","Historical projection Git blob changed");
  return {originalSha256,originalGitBlob,currentSha256:sha(current),currentGitBlob:blob(current)};
+}
+
+// V8 adds the explicit silent-landscape diagram-focus contract. The frozen
+// tuning baseline uses no presentation selection. Reverse only the reviewed
+// source changes byte-for-byte; the actual tuning projection below still runs
+// current runtime code, not the reconstructed historical modules.
+const v8SourceLineage={
+  "src/lib/ibismuh/authored-slides-source.ts": {
+    "originalSha256": "64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39",
+    "originalGitBlob": "fb3f5eaba4109e088a3e69617a227600de1f6793",
+    "currentSha256": "230fe99c566a74ce4d0277cd66d5e852688093891d032e302a3c460678b34919",
+    "currentGitBlob": "55db5382bfe1862dfbbb3788881272f963f241eb",
+    "changes": [
+      {
+        "original": "",
+        "reviewed": "import { diagramFocusEligible } from \"./authored-slides-contract\";\n"
+      },
+      {
+        "original": "",
+        "reviewed": " const focusScenes=new Set<string>();\n"
+      },
+      {
+        "original": "   const r=obj(entry);exact(r,[\"durationMs\",\"layout\",\"headline\",\"steps\",\"bars\",\"source\",\"image\",...(narrated?[\"narration\"]:[])]);\n",
+        "reviewed": "   const r=obj(entry);exact(r,[\"durationMs\",\"layout\",\"headline\",\"steps\",\"bars\",\"source\",\"image\",\"presentation\",...(narrated?[\"narration\"]:[])]);\n"
+      },
+      {
+        "original": "",
+        "reviewed": "   if(r.presentation!==undefined){\n     if(r.presentation!==\"diagram-focus-v1\"||!image||!diagramFocusEligible({aspect:input.aspect===\"16:9\"?\"16:9\":\"9:16\",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse(\"Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format\");\n     focusScenes.add(sceneRef);\n   }\n"
+      },
+      {
+        "original": "",
+        "reviewed": " if(focusScenes.size){\n   const body={version:8 as const,aspect:\"16:9\" as const,rows:rows.map(r=>({...r,...(focusScenes.has(r.sceneRef)?{presentation:\"diagram-focus-v1\" as const}:{})}))};\n   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};\n }\n"
+      },
+      {
+        "original": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6)||deck.version===2&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n",
+        "reviewed": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)||(deck.version===2||deck.version===8)&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n"
+      },
+      {
+        "original": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6)return refuse(\"Legacy deck cannot carry an image\",409);\n",
+        "reviewed": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)return refuse(\"Legacy deck cannot carry an image\",409);\n"
+      },
+      {
+        "original": "",
+        "reviewed": "   if(r.presentation!==undefined&&deck.version!==8)return refuse(\"Historical deck cannot carry diagram focus\",409);\n"
+      },
+      {
+        "original": "",
+        "reviewed": "    ...(r.presentation!==undefined?{presentation:r.presentation}:{}),\n"
+      }
+    ]
+  },
+  "src/lib/ibismuh/authored-slide-assets.ts": {
+    "originalSha256": "032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4",
+    "originalGitBlob": "1333c5926b68d56eb837678feef3ab6254137287",
+    "currentSha256": "657f18bd2aeaef7ac85f7f675c0300be30a2a3ac8961646c5f06ac0d5b14e83a",
+    "currentGitBlob": "224fb89bc05793f030e0ddfa389f522aeb88704c",
+    "changes": [
+      {
+        "original": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6)return result;\n",
+        "reviewed": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)return result;\n"
+      }
+    ]
+  }
+} as const;
+export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string){
+ const pinned=v8SourceLineage[path];
+ assert.ok(pinned,"Unknown V8 source lineage path");
+ assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
+ const currentSha256=sha(current),currentGitBlob=blob(current);
+ if(currentSha256===pinned.originalSha256){
+  assert.equal(currentGitBlob,pinned.originalGitBlob,"Original frozen V8 predecessor blob changed");
+  return {kind:"original",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
+ assert.equal(currentSha256,pinned.currentSha256,"Unreviewed V8 source change: "+path);
+ assert.equal(currentGitBlob,pinned.currentGitBlob,"Reviewed V8 source blob changed");
+ const original=reverseExact(current,pinned.changes);
+ assert.equal(sha(original),pinned.originalSha256,"V8 source must reverse to frozen SHA");
+ assert.equal(blob(original),pinned.originalGitBlob,"V8 source must reverse to frozen Git blob");
+ return {kind:"V8-diagram-focus-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
 }
