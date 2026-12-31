@@ -5,9 +5,25 @@ import {randomBytes,createHash} from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
+import {runInNewContext} from "node:vm";
 import {NextRequest} from "next/server";
 import sharp from "sharp";
 import type {DiagramGeometryFrame,PhotoEditorialGeometryFrame} from "../src/lib/ibismuh/slides-kinetic";
+
+function verifyPhotoEditorialBrowserPayload(expression:(input:{width:number;height:number;role:"portrait-detail-v1"|"landscape-detail-v1"})=>string){
+  const box=(left:number,top:number,width:number,height:number)=>({left,top,width,height,right:left+width,bottom:top+height});
+  for(const role of ["portrait-detail-v1","landscape-detail-v1"] as const){
+   const portrait=role==="portrait-detail-v1",cardBox=portrait?box(100,78,710,924):box(280,170,1360,864),titleBox=portrait?box(874,430,900,160):box(240,30,1440,112);
+   const card={getBoundingClientRect:()=>cardBox},image={naturalWidth:portrait?1200:1373,naturalHeight:portrait?1600:932,getBoundingClientRect:()=>cardBox};
+   const title={getBoundingClientRect:()=>titleBox,scrollWidth:Math.round(titleBox.width),clientWidth:Math.round(titleBox.width),querySelectorAll:()=>[]};
+   const stage={getBoundingClientRect:()=>box(0,0,1920,1080)},body={dataset:{photoEditorial:role as string,authoredImage:"v3",aspect:"16:9",layout:"photo"}};
+   const document={body,querySelector:(selector:string)=>({".photo-card img":image,".photo-card":card,".headline":title,".stage":stage} as Record<string,unknown>)[selector]??null,createRange:()=>({selectNodeContents:()=>undefined,getClientRects:()=>[titleBox]})};
+   const getComputedStyle=(el:unknown)=>el===card?{width:portrait?"710px":"1360px",height:portrait?"924px":"864px",transform:"none",padding:"0px",backgroundColor:"rgba(0, 0, 0, 0)",opacity:"1"}:el===body?{backgroundColor:"rgb(16, 31, 56)",backgroundImage:"none",transform:"none"}:el===title?{color:"rgb(241, 247, 255)",transform:"none"}:el===stage?{display:portrait?"grid":"flex"}:{objectFit:"contain",objectPosition:"50% 50%"};
+   const browserRealm={document,getComputedStyle};const source=expression({width:1920,height:1080,role});assert.ok(!source.includes("__name"));
+   const receipt=runInNewContext(source,browserRealm,{timeout:1000});assert.equal(receipt.contained,true);assert.ok(receipt.titleGap>=12&&receipt.contrast>=4.5&&receipt.bitmapArea>0);
+   body.dataset.photoEditorial="invalid";assert.equal(runInNewContext(source,browserRealm,{timeout:1000}).contained,false);
+  }
+}
 
 assert.notEqual(process.env.NODE_ENV,"production","Refuse production");
 for(const key of ["VERCEL","VERCEL_ENV","FLY_MACHINE_ID","FLY_ALLOC_ID","FLY_APP_NAME"])assert.ok(!process.env[key],"Refuse deployed environment");
@@ -231,7 +247,8 @@ const command=(args:string[])=>{
   // This is an authenticated source/rights proof and direct native renderer
   // comparison, NOT a new persisted deck layout or editor export.
   const {requireUser}=await import("../src/lib/ibismuh/tenant");const {readAuthoredSlidesDeck}=await import("../src/lib/ibismuh/authored-slides-source");const {verifyAuthoredDeckImages}=await import("../src/lib/ibismuh/authored-slide-assets");const {renderAuthoredSlides}=await import("../src/lib/ibismuh/authored-slide-renderer");
-  const {slideHtml,assertPhotoEditorialProof}=await import("../src/lib/ibismuh/slides");const {kineticClipHash}=await import("../src/lib/ibismuh/slides-kinetic");
+  const {slideHtml,assertPhotoEditorialProof}=await import("../src/lib/ibismuh/slides");const {kineticClipHash,photoEditorialGeometryExpression}=await import("../src/lib/ibismuh/slides-kinetic");
+  verifyPhotoEditorialBrowserPayload(photoEditorialGeometryExpression);
   const auth=await requireUser(req("/api/videos/"+id+"/authored-slides"));assert.ok(auth.ok);assert.equal(auth.ctx.organizationId,organization.id);assert.equal(auth.ctx.userId,actor.id);auth.enter();
   const persisted=await db.video.findUniqueOrThrow({where:{id,organizationId:organization.id}});assert.ok(persisted.authoredSlideDeckJson);const exact=readAuthoredSlidesDeck(persisted.authoredSlideDeckJson);assert.equal(exact.version,3);assert.equal(exact.fingerprint,fp);
   const scratch=path.join(root,"photo-editorial-native");await fs.mkdir(scratch,{mode:0o700});

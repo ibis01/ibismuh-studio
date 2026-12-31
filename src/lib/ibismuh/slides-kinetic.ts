@@ -377,6 +377,31 @@ export function slideKineticSweepHash(spec: SlideSpec, durationMs: number, camer
 // is computed once per page).
 // ---------------------------------------------------------------------------
 
+// Keep browser-realm functions as literal JavaScript, like APPLY_SLIDE_FRAME_FN.
+// tsx/esbuild keepNames injects module-local __name into nested arrow functions
+// when a TypeScript callback is serialized by Playwright; the page has no such helper.
+export const PHOTO_EDITORIAL_GEOMETRY_FN = `
+function photoEditorialGeometry({width,height,role}) {
+                const img=document.querySelector(".photo-card img"),card=document.querySelector(".photo-card"),title=document.querySelector(".headline"),stage=document.querySelector(".stage");if(!img||!card||!title||!stage||!img.naturalWidth||!img.naturalHeight)throw Error("Missing editorial visual geometry");
+                const b=img.getBoundingClientRect(),c=card.getBoundingClientRect(),t=title.getBoundingClientRect(),g=stage.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight;
+                const bitmapWidth=Math.min(b.width,b.height*ratio),bitmapHeight=bitmapWidth/ratio,top=b.top+(b.height-bitmapHeight)/2,left=b.left+(b.width-bitmapWidth)/2;
+                const textRange=document.createRange();textRange.selectNodeContents(title);const lines=Array.from(textRange.getClientRects()).filter(r=>r.width>0&&r.height>0);
+                const right=left+bitmapWidth,bottom=top+bitmapHeight,portrait=role==="portrait-detail-v1";
+                const titleGap=portrait?Math.min(t.left,...lines.map(r=>r.left))-right:top-Math.max(t.bottom,...lines.map(r=>r.bottom));
+                const contains=(r)=>r.left>=0&&r.top>=0&&r.right<=width&&r.bottom<=height;
+                const cs=getComputedStyle(card),bs=getComputedStyle(document.body),ts=getComputedStyle(title),ss=getComputedStyle(stage);
+                const scale=cs.transform==="none"?1:new DOMMatrixReadOnly(cs.transform).a;
+                const applied=document.body.dataset.photoEditorial===role&&document.body.dataset.authoredImage==="v3"&&document.body.dataset.aspect==="16:9"&&document.body.dataset.layout==="photo"&&bs.backgroundColor==="rgb(16, 31, 56)"&&bs.backgroundImage==="none"&&bs.transform==="none"&&ts.color==="rgb(241, 247, 255)"&&ts.transform==="none"&&cs.width===(portrait?"710px":"1360px")&&cs.height===(portrait?"924px":"864px")&&ss.display===(portrait?"grid":"flex")&&cs.padding==="0px"&&cs.backgroundColor==="rgba(0, 0, 0, 0)"&&!document.querySelector(".source,.badge,.footer")&&Array.from(title.querySelectorAll("[data-w]")).every(el=>getComputedStyle(el).color==="rgb(241, 247, 255)"&&getComputedStyle(el).transform==="none");
+                const rgbLuma=(r,g,b)=>{const lin=(x)=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;};return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);};
+                const contrast=(rgbLuma(241,247,255)+0.05)/(rgbLuma(16,31,56)+0.05);
+                const contained=applied&&getComputedStyle(img).objectFit==="contain"&&getComputedStyle(img).objectPosition==="50% 50%"&&contains({left,right,top,bottom})&&contains(c)&&contains(t)&&lines.length>0&&lines.every(contains)&&left>=c.left-0.1&&right<=c.right+0.1&&top>=c.top-0.1&&bottom<=c.bottom+0.1&&left>=g.left&&right<=g.right&&top>=g.top&&bottom<=g.bottom&&title.scrollWidth<=title.clientWidth+1;
+                return {role,bitmapArea:bitmapWidth*bitmapHeight,bitmapWidth,bitmapHeight,titleGap,contained,titleRect:[t.left,t.top,t.right,t.bottom],scale,opacity:Number(cs.opacity),contrast};
+
+}
+`;
+export function photoEditorialGeometryExpression(input:{width:number;height:number;role:PhotoEditorialProof}):string {
+  return `(${PHOTO_EDITORIAL_GEOMETRY_FN})(${JSON.stringify(input)})`;
+}
 export const APPLY_SLIDE_FRAME_FN = `
 function __slideApply(payload) {
   if (!window.__slideNodes) {
@@ -745,22 +770,8 @@ export async function renderKineticSlideClips(
               opts.onDiagramGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
             }
             if(item.photoEditorial){
-              const receipt=await page.evaluate(({width,height,role})=>{
-                const img=document.querySelector<HTMLImageElement>(".photo-card img"),card=document.querySelector<HTMLElement>(".photo-card"),title=document.querySelector<HTMLElement>(".headline"),stage=document.querySelector<HTMLElement>(".stage");if(!img||!card||!title||!stage||!img.naturalWidth||!img.naturalHeight)throw Error("Missing editorial visual geometry");
-                const b=img.getBoundingClientRect(),c=card.getBoundingClientRect(),t=title.getBoundingClientRect(),g=stage.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight;
-                const bitmapWidth=Math.min(b.width,b.height*ratio),bitmapHeight=bitmapWidth/ratio,top=b.top+(b.height-bitmapHeight)/2,left=b.left+(b.width-bitmapWidth)/2;
-                const textRange=document.createRange();textRange.selectNodeContents(title);const lines=Array.from(textRange.getClientRects()).filter(r=>r.width>0&&r.height>0);
-                const right=left+bitmapWidth,bottom=top+bitmapHeight,portrait=role==="portrait-detail-v1";
-                const titleGap=portrait?Math.min(t.left,...lines.map(r=>r.left))-right:top-Math.max(t.bottom,...lines.map(r=>r.bottom));
-                const contains=(r:{left:number;right:number;top:number;bottom:number})=>r.left>=0&&r.top>=0&&r.right<=width&&r.bottom<=height;
-                const cs=getComputedStyle(card),bs=getComputedStyle(document.body),ts=getComputedStyle(title),ss=getComputedStyle(stage);
-                const scale=cs.transform==="none"?1:new DOMMatrixReadOnly(cs.transform).a;
-                const applied=document.body.dataset.photoEditorial===role&&document.body.dataset.authoredImage==="v3"&&document.body.dataset.aspect==="16:9"&&document.body.dataset.layout==="photo"&&bs.backgroundColor==="rgb(16, 31, 56)"&&bs.backgroundImage==="none"&&bs.transform==="none"&&ts.color==="rgb(241, 247, 255)"&&ts.transform==="none"&&cs.width===(portrait?"710px":"1360px")&&cs.height===(portrait?"924px":"864px")&&ss.display===(portrait?"grid":"flex")&&cs.padding==="0px"&&cs.backgroundColor==="rgba(0, 0, 0, 0)"&&!document.querySelector(".source,.badge,.footer")&&Array.from(title.querySelectorAll("[data-w]")).every(el=>getComputedStyle(el).color==="rgb(241, 247, 255)"&&getComputedStyle(el).transform==="none");
-                const rgbLuma=(r:number,g:number,b:number)=>{const lin=(x:number)=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;};return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);};
-                const contrast=(rgbLuma(241,247,255)+0.05)/(rgbLuma(16,31,56)+0.05);
-                const contained=applied&&getComputedStyle(img).objectFit==="contain"&&getComputedStyle(img).objectPosition==="50% 50%"&&contains({left,right,top,bottom})&&contains(c)&&contains(t)&&lines.length>0&&lines.every(contains)&&left>=c.left-0.1&&right<=c.right+0.1&&top>=c.top-0.1&&bottom<=c.bottom+0.1&&left>=g.left&&right<=g.right&&top>=g.top&&bottom<=g.bottom&&title.scrollWidth<=title.clientWidth+1;
-                return {role,bitmapArea:bitmapWidth*bitmapHeight,bitmapWidth,bitmapHeight,titleGap,contained,titleRect:[t.left,t.top,t.right,t.bottom],scale,opacity:Number(cs.opacity),contrast};
-              },{...geometry,role:item.photoEditorial});
+              const receipt=await page.evaluate(photoEditorialGeometryExpression({...geometry,role:item.photoEditorial})) as Omit<PhotoEditorialGeometryFrame,"sceneIndex"|"frame">;
+
               if(!receipt.contained||receipt.titleGap<12||receipt.contrast<4.5||receipt.opacity!==1||receipt.scale<0.9399||receipt.scale>1.0001)throw Error("Editorial image/title geometry failed");
               opts.onPhotoEditorialGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
             }
