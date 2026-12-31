@@ -1,4 +1,4 @@
-# Owner-approved measured line-height correction, one-shot fictional silent eight-second preview only.
+# Owner-approved light caption-gap correction, one-shot fictional silent eight-second preview only.
 name: Guided flow native preview proof
 on:
   pull_request:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   one-preview:
-    if: github.event.before == 'b2ae4b0f467817741c8469581bc86c3844d2d207' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
+    if: github.event.before == '3122fbb27549771f9ddca36d4932b91a112df348' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -60,7 +60,7 @@ jobs:
         run: |
           node --import tsx scripts/test-authored-guided-flow-plan.mts
           node --import tsx scripts/diagnose-authored-guided-flow.mts
-          node -e 'const d=require("/tmp/studio-guided-flow-preflight/geometry.json"); if(!d.snapshots.every(x=>x.safe)) throw Error("Corrected geometry preflight failed")'
+          node -e 'const d=require("/tmp/studio-guided-flow-preflight/geometry.json"); if(d.snapshots.length!==5||!d.snapshots.every(x=>x.safe&&x.clearBandSafe&&x.clearBandLightRatio>=.99)) throw Error("Corrected geometry or decoded clear-band preflight failed")'
           node --import tsx scripts/test-authored-guided-flow-renderer.mts
       - name: Upload only fictional verified preview evidence
         if: success()
@@ -70,6 +70,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: |
+            /tmp/studio-guided-flow-preflight/geometry.json
             /tmp/studio-guided-flow-evidence/guided-flow-preview.mp4
             /tmp/studio-guided-flow-evidence/frame-*.png
             /tmp/studio-guided-flow-evidence/receipt.json
