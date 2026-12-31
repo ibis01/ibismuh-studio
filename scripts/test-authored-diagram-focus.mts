@@ -25,9 +25,19 @@ bad(()=>{const d=structuredClone(chosen);d.rows[0].image={assetId:"photo1",fit:"
 bad(()=>authorSlides(chosen,new Map([["s1",{...img,width:320,height:600}],["s3",img2]])));
 bad(()=>authorSlides({...chosen,voice:"piper:en_US-joe-medium"},bindings));
 assert.equal(diagramFocusEligible({aspect:"16:9",narrated:true,layout:"photo",headline:"Short",fit:"contain",image:img}),false);
+// Historical private drafts omit presentation entirely; only the exact explicit recipe is optional.
+const legacyDraft=blankPersonalCreation(),legacyJson=JSON.stringify(legacyDraft);
+assert.deepEqual(parsePersonalCreationInput(JSON.parse(legacyJson)),legacyDraft);
+assert(legacyDraft.form.rows.every(r=>!("presentation" in r)));
+for(const invalidPresentation of [null,"unknown","standard",undefined]){
+ const invalidDraft=structuredClone(legacyDraft);Object.assign(invalidDraft.form.rows[0],{presentation:invalidPresentation});
+ bad(()=>parsePersonalCreationInput(invalidDraft));
+}
+const unknownRow=structuredClone(legacyDraft);Object.assign(unknownRow.form.rows[0],{unexpected:true});bad(()=>parsePersonalCreationInput(unknownRow));
+const missingRequired=structuredClone(legacyDraft);const malformed=missingRequired.form.rows[0] as Partial<typeof missingRequired.form.rows[number]>;delete malformed.headline;Object.assign(malformed,{presentation:"diagram-focus-v1"});bad(()=>parsePersonalCreationInput(missingRequired));
 const draft=blankPersonalCreation();draft.form.topic=raw.topic;draft.form.aspect="16:9";
 draft.form.rows=draft.form.rows.map((r,i)=>({...r,layout:chosen.rows[i].layout,headline:chosen.rows[i].headline,durationMs:5000,steps:chosen.rows[i].steps??r.steps,...(chosen.rows[i].presentation?{presentation:chosen.rows[i].presentation}:{}),pendingImage:i===0?{assetId:img.assetId,contentHash:img.contentHash}:i===2?{assetId:img2.assetId,contentHash:img2.contentHash}:null}));
-const restored=parsePersonalCreationInput(JSON.parse(JSON.stringify(draft)));assert.equal(restored.form.rows[0].presentation,"diagram-focus-v1");assert(matchesAuthoredSubmission(chosen,restored.form));assert(!matchesAuthoredSubmission(raw,restored.form));
+const restored=parsePersonalCreationInput(JSON.parse(JSON.stringify(draft)));assert.equal(restored.form.rows[0].presentation,"diagram-focus-v1");assert(!("presentation" in restored.form.rows[1]));assert.equal(restored.form.rows[2].presentation,"diagram-focus-v1");assert.deepEqual(restored,draft);assert(matchesAuthoredSubmission(chosen,restored.form));assert(!matchesAuthoredSubmission(raw,restored.form));
 const seq:AuthoredSequenceRow[]=restored.form.rows.map((r,i)=>({...r,imageBusy:false,image:i===0?{...img,previewUrl:"/fixture"}:i===2?{...img2,previewUrl:"/fixture"}:null}));
 const copied=duplicateSequenceRow(seq,seq[0].key,99,false);assert.ok(copied);assert.equal(copied[1].presentation,"diagram-focus-v1");assert.equal(copied[1].image?.assetId,img.assetId);
 console.log(JSON.stringify({version:deck.version,oldFingerprint:oldDeck.fingerprint,focusFingerprint:deck.fingerprint,refusals,scope:"source/contract only; actual native proof separate"}));
