@@ -7,8 +7,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 
-import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt } from "./slides-kinetic";
-import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame } from "./slides-kinetic";
+import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec, assertDiagramFocusProof, type DiagramFocusProof } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
@@ -50,7 +50,9 @@ export interface AuthoredSlideRenderInput {
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   /** Internal fixture diagnostics only (never persisted or exposed by route). */
-  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void};
+  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt?:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void;onDiagramGeometry?:(receipt:DiagramGeometryFrame)=>void};
+  /** Explicit private renderer proof only; not accepted by persisted routes. */
+  diagramFocusProof?:{sceneRef:string;recipe:DiagramFocusProof};
   onProgress?: (done: number,total: number,label: string) => void;
 }
 export interface AuthoredSlideRenderResult {
@@ -134,6 +136,11 @@ function validate(input: AuthoredSlideRenderInput): void {
   const scored=input.musicContract==="authored-slide-music-v6";
   if(input.musicContract!==undefined&&!scored||scored&&!narrated||!!input.musicMix!==(scored&&input.selectedSceneRef===undefined)||input.reusePicture&&!input.musicMix)throw new Error("Invalid authored music contract; selected previews remain silent");
   if(input.musicMix)validateAuthoredMusicMixBinding(input.musicMix,totalFrames);
+  if(input.diagramFocusProof){
+    const row=input.slides.find(row=>row.sceneRef===input.diagramFocusProof?.sceneRef);
+    if(narrated||captioned||scored||!imageV3||input.reusePicture||!row?.image||input.selectedSceneRef!==undefined&&input.selectedSceneRef!==row.sceneRef)throw Error("Diagram focus proof requires an unscored V3 visual deck");
+    assertDiagramFocusProof(input.diagramFocusProof.recipe,row.spec,input.aspect??"9:16",row.image,false,input.brand);
+  }
   if(input.reusePicture)validateAuthoredPictureReuse(input.reusePicture,totalFrames,input.captions?.length??0);
 }
 
@@ -191,10 +198,10 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         await input.checkCancelled?.();
         const row=input.slides[i];
         const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
-        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{})});
+        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:{})});
       }
       const clips=await renderKineticSlideClips(dir,items,{
-        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.rasterDiagnostics?.onDiagramGeometry,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
       });
       let paths=clips.map(file=>{ if (!file || !fs.existsSync(/*turbopackIgnore: true*/ file)) throw new Error("Authored slide renderer did not produce every clip"); return file; });
       await input.checkCancelled?.();

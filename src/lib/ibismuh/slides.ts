@@ -919,6 +919,21 @@ function barsHtml(spec: SlideSpec, kinetic = false): string {
  *  hooks, the inline-block rule) — purely additive: the default output is
  *  BYTE-IDENTICAL to the pre-S153 composer (the static PNG path's pinned
  *  contract). */
+export const DIAGRAM_FOCUS_PROOF = "diagram-focus-v1" as const;
+export type DiagramFocusProof = typeof DIAGRAM_FOCUS_PROOF;
+// Match the complete authored landscape photo scope to outrank the normal
+// landscape split selectors. Captioned and steps recipes are refused.
+const DIAGRAM_FOCUS_CSS = `
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] { background:#101f38; color:#f1f7ff; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] .stage { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:20px; padding:32px 80px; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] .image-intro { display:flex; flex-direction:column; width:100%; max-width:100%; min-width:0; height:112px; flex:0 0 auto; align-items:center; justify-content:center; gap:0; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] .headline { max-width:1440px; width:100%; min-width:0; text-align:center; font-size:76px !important; line-height:1.04; white-space:nowrap; overflow-wrap:normal; text-wrap:nowrap; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] .photo-card { width:1344px; max-width:1344px; min-width:0; height:840px; flex:0 0 auto; margin:0; padding:0; border-radius:0; box-shadow:none; background:transparent; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-focus="diagram-focus-v1"] .photo-card[data-fit="contain"] img { display:block; width:100%; height:100%; object-fit:contain; object-position:50% 50%; }
+`;
+export function assertDiagramFocusProof(profile:DiagramFocusProof,spec:SlideSpec,aspect:AuthoredSlideAspect,image?:AuthoredSlideImagePresentation,captions=false,brand?:SlideBrand|null):void {
+  if(profile!==DIAGRAM_FOCUS_PROOF||aspect!=="16:9"||spec.layout!=="photo"||!spec.useImage||!image||image.fit!=="contain"||!Number.isInteger(image.width)||!Number.isInteger(image.height)||image.width<1||image.height<1||captions||brand||spec.headline.length>44||spec.badge||spec.footer||spec.source||spec.accentWord||spec.highlight||spec.strike)throw new Error("Diagram focus proof requires a concise clean verified landscape contain-photo");
+}
 export function slideHtml(
   spec: SlideSpec,
   imageUrl: string | null = null,
@@ -926,8 +941,10 @@ export function slideHtml(
   kinetic = false,
   aspect: AuthoredSlideAspect = "9:16",
   authoredImage?: AuthoredSlideImagePresentation,
-  authoredCaptions=false
+  authoredCaptions=false,
+  diagramFocus?:DiagramFocusProof
 ): string {
+  if(diagramFocus!==undefined)assertDiagramFocusProof(diagramFocus,spec,aspect,authoredImage,authoredCaptions,brand);
   authoredSlideGeometry(aspect);
   const landscape = aspect === "16:9";
   const captionCss=authoredCaptions?authoredCaptionCss(aspect,!!spec.source):"";
@@ -999,8 +1016,8 @@ export function slideHtml(
     const photo = `<div class="photo-card" data-fit="${authoredImage.fit}"${containHeight === null ? "" : ` style="height:${containHeight}px"`}${ka("focal")}><img src="${esc(imageUrl ?? "")}" alt=""/></div>`;
     const composition = spec.layout === "steps" ? `${photo}<div class="image-steps-text">${badge}${headline}${focal}${footer}</div>` : landscape ? `<div class="image-intro">${badge}${headline}${footer}</div>${photo}` : `${badge}${headline}${photo}${footer}`;
     return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}</style>${kineticCss}</head>
-<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}><div class="stage">${composition}</div>${source}</body></html>`;
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}${diagramFocus?DIAGRAM_FOCUS_CSS:""}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}${diagramFocus?` data-diagram-focus="${diagramFocus}"`:""}><div class="stage">${composition}</div>${source}</body></html>`;
   }
   if (landscape) {
     const composition = effective === "statement" ? `${badge}${headline}${footer}` : `<div class="landscape-intro">${badge}${headline}${effective === "bars" ? landscapeNumber : ""}${footer}</div>${effective === "bars" ? landscapeBars : focal}`;
