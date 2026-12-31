@@ -90,3 +90,71 @@ export function reviewDraftSlides(topic: string, rows: readonly AuthoredSequence
     blocked: titleInvalid || deckMessages.length > 0 || clearRows !== rows.length,
   };
 }
+
+// Evidence-only editorial comparison for UNSAVED fields. The revision label
+// belongs to the editor, not the server's signed revision/CAS. It never
+// grants approval, saves a revision, or applies a suggested change.
+export type DraftEditSeverity = "BLOCK" | "WARNING" | "STYLE";
+export interface DraftEditFinding extends DraftReviewIssue {
+  severity: DraftEditSeverity;
+  sceneKey: number | null;
+  evidence: "structural" | "literal-source-change" | "exact-repeat";
+  comparison?: { before: string; after: string };
+}
+export interface DraftNarrationSnapshot {
+  revision: string;
+  rows: readonly Pick<AuthoredSequenceRow, "key" | "narration">[];
+}
+
+function distinctSceneKeys(rows: readonly Pick<AuthoredSequenceRow, "key">[]) {
+  return rows.every(row => Number.isSafeInteger(row.key))
+    && new Set(rows.map(row => row.key)).size === rows.length;
+}
+const narrativeText = (text: string) => text.trim().replace(/\s+/g, " ");
+const programText = (rows: DraftNarrationSnapshot["rows"]) => rows.map(row => narrativeText(row.narration)).filter(Boolean).join(" ");
+
+/** Recompute from current editor fields after every change; never retain a
+ * finding as an approval. Source comparison is optional and literal only:
+ * edited words may be valid corrections, so they are warnings, not blockers.
+ * Measured narration fit, rights and semantic accuracy remain unverified
+ * here; the existing server validation remains authoritative. */
+export function reviewDraftEdits(topic: string, rows: readonly AuthoredSequenceRow[], narrated: boolean,
+  revision: string, baseline?: DraftNarrationSnapshot) {
+  if (!revision.trim() || !distinctSceneKeys(rows)) throw new Error("Review requires a current editor revision and distinct slide keys.");
+  const structural = reviewDraftSlides(topic, rows, narrated);
+  const findings: DraftEditFinding[] = [];
+  if (structural.titleInvalid) findings.push({severity:"BLOCK",sceneKey:null,evidence:"structural",code:"title",message:"Enter a valid deck title.",field:null});
+  structural.deckMessages.forEach(message => findings.push({severity:"BLOCK",sceneKey:null,evidence:"structural",code:"deck",message,field:null}));
+  for (const row of structural.rows) {
+    row.blockers.forEach(issue => findings.push({...issue,severity:"BLOCK",sceneKey:row.key,evidence:"structural"}));
+    if (row.reminder) findings.push({...row.reminder,severity:"STYLE",sceneKey:row.key,evidence:"exact-repeat"});
+  }
+  const baselineUsable = !!baseline && baseline.revision.trim() !== "" && distinctSceneKeys(baseline.rows);
+  const sourceCompared = narrated && baselineUsable;
+  if (sourceCompared && baseline && programText(rows) !== programText(baseline.rows)) {
+    const before = new Map(baseline.rows.map(row => [row.key, narrativeText(row.narration)]));
+    const after = new Map(rows.map(row => [row.key, narrativeText(row.narration)]));
+    let rowChanges = 0;
+    for (const [key, text] of after) {
+      const prior = before.get(key) ?? "";
+      if (text === prior) continue;
+      rowChanges++;
+      findings.push({severity:"WARNING",sceneKey:key,evidence:"literal-source-change",code:"source-words-changed",field:"narration",
+        message:"Spoken text differs from the earlier editor snapshot. Review the original meaning and timing; a deliberate correction is allowed.",
+        comparison:{before:prior,after:text}});
+    }
+    for (const [key, text] of before) {
+      if (after.has(key) || !text) continue;
+      rowChanges++;
+      findings.push({severity:"WARNING",sceneKey:null,evidence:"literal-source-change",code:"source-slide-removed",field:null,
+        message:"Spoken text from an earlier slide is no longer in its original slide. Review the full explanation before saving.",
+        comparison:{before:text,after:""}});
+    }
+    if (rowChanges === 0) findings.push({severity:"WARNING",sceneKey:null,evidence:"literal-source-change",code:"source-order-changed",field:null,
+      message:"The order of the spoken text changed. Review whether the new sequence preserves the intended explanation.",
+      comparison:{before:programText(baseline.rows),after:programText(rows)}});
+  }
+  return {revision, baselineRevision:sourceCompared && baseline ? baseline.revision : null,
+    findings, blocked:structural.blocked, sourceCompared, measuredNarrationFit:"unverified" as const,
+    assetRights:"unverified" as const, semanticAccuracy:"unverified" as const};
+}
