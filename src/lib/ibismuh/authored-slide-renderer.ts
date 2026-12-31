@@ -7,12 +7,12 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 
-import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt } from "./slides-kinetic";
-import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame } from "./slides-kinetic";
+import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec, assertDiagramFocusProof, type DiagramFocusProof } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
-import type { AuthoredSlideCaptionCue } from "./authored-slides-contract";
+import {diagramFocusEligible,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
 import { materializeApprovedAuthoredMusic, materializeApprovedAuthoredPicture, validateAuthoredMusicMixBinding, validateAuthoredPictureReuse, verifyAuthoredMusicMuxIdentity, type AuthoredSlideMusicMixInput, type AuthoredSlidePictureReuse, type AuthoredSlideMusicQc } from "./authored-slide-music";
 import { prepareAuthoredSlideNarration, materializeAuthoredSlideNarrationSource, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
@@ -50,9 +50,14 @@ export interface AuthoredSlideRenderInput {
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   /** Internal fixture diagnostics only (never persisted or exposed by route). */
-  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void};
+  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt?:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void;onDiagramGeometry?:(receipt:DiagramGeometryFrame)=>void};
+  /** Explicit private renderer proof only; not accepted by persisted routes. */
+  diagramFocusProof?:{sceneRef:string;recipe:DiagramFocusProof};
+  /** Server-derived from the immutable V8 deck, never a route payload. */
+  diagramFocusScenes?:readonly string[];
   onProgress?: (done: number,total: number,label: string) => void;
 }
+export interface AuthoredDiagramQc {sceneRef:string;recipe:"diagram-focus-v1";checkedFrames:number;minBitmapArea:number;minTitleGap:number;settledOpacity:1;}
 export interface AuthoredSlideRenderResult {
   outputPath: string;
   frames: number;
@@ -66,6 +71,7 @@ export interface AuthoredSlideRenderResult {
   captionQc?:AuthoredSlideCaptionQc;
   musicQc?:AuthoredSlideMusicQc;
   blackFrames: 0;
+  diagramFocusQc?:AuthoredDiagramQc[];
 }
 
 const MAX_IMAGE_BYTES=24*1024*1024;
@@ -134,6 +140,15 @@ function validate(input: AuthoredSlideRenderInput): void {
   const scored=input.musicContract==="authored-slide-music-v6";
   if(input.musicContract!==undefined&&!scored||scored&&!narrated||!!input.musicMix!==(scored&&input.selectedSceneRef===undefined)||input.reusePicture&&!input.musicMix)throw new Error("Invalid authored music contract; selected previews remain silent");
   if(input.musicMix)validateAuthoredMusicMixBinding(input.musicMix,totalFrames);
+  if(input.diagramFocusProof){
+    const row=input.slides.find(row=>row.sceneRef===input.diagramFocusProof?.sceneRef);
+    if(narrated||captioned||scored||!imageV3||input.reusePicture||!row?.image||input.selectedSceneRef!==undefined&&input.selectedSceneRef!==row.sceneRef)throw Error("Diagram focus proof requires an unscored V3 visual deck");
+    assertDiagramFocusProof(input.diagramFocusProof.recipe,row.spec,input.aspect??"9:16",row.image,false,input.brand);
+  }
+  if(input.diagramFocusScenes!==undefined){
+    if(input.diagramFocusProof||narrated||captioned||scored||!imageV3||input.reusePicture||input.brand||input.aspect!=="16:9"||!input.diagramFocusScenes.length||new Set(input.diagramFocusScenes).size!==input.diagramFocusScenes.length)throw Error("Invalid V8 diagram focus scene map");
+    for(const ref of input.diagramFocusScenes){const row=input.slides.find(r=>r.sceneRef===ref);if(!row?.image||!diagramFocusEligible({aspect:input.aspect,narrated:false,layout:row.spec.layout,headline:row.spec.headline,fit:row.image.fit,image:row.image}))throw Error("Ineligible V8 diagram focus scene");assertDiagramFocusProof("diagram-focus-v1",row.spec,input.aspect,row.image);}
+  }
   if(input.reusePicture)validateAuthoredPictureReuse(input.reusePicture,totalFrames,input.captions?.length??0);
 }
 
@@ -176,6 +191,8 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     const preparedMusic=input.musicMix?await materializeApprovedAuthoredMusic(input.musicMix,frames,dir,input.checkCancelled):null;
     const audio=preparedMusic?preparedMusic.audioPath:input.narration?await prepareAuthoredSlideNarration(input.narration,frames,dir,input.checkCancelled):null;
     let qcStart=performance.now();
+    const diagramGeometry=new Map<number,DiagramGeometryFrame[]>();
+    let diagramFocusQc:AuthoredDiagramQc[]|undefined;
     let captionQc:AuthoredSlideCaptionQc|undefined;
     if(input.reusePicture){
       // The backend owns exact source lineage/approval/policy and supplied
@@ -191,10 +208,15 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         await input.checkCancelled?.();
         const row=input.slides[i];
         const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
-        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{})});
+        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{})});
       }
       const clips=await renderKineticSlideClips(dir,items,{
-        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+      });
+      if(input.diagramFocusScenes)diagramFocusQc=selected.filter(i=>input.diagramFocusScenes?.includes(input.slides[i].sceneRef)).map(i=>{
+        const row=input.slides[i],frames=diagramGeometry.get(i+1)??[];
+        if(frames.length!==row.frames||frames.some((g,f)=>g.frame!==f||!g.focusRecipeApplied||!g.contained||g.titleGap<12||g.bitmapArea<1920*1080*.45)||frames.at(-1)?.opacity!==1)throw Error("V8 diagram geometry proof failed");
+        return {sceneRef:row.sceneRef,recipe:"diagram-focus-v1" as const,checkedFrames:frames.length,minBitmapArea:Math.min(...frames.map(f=>f.bitmapArea)),minTitleGap:Math.min(...frames.map(f=>f.titleGap)),settledOpacity:1 as const};
       });
       let paths=clips.map(file=>{ if (!file || !fs.existsSync(/*turbopackIgnore: true*/ file)) throw new Error("Authored slide renderer did not produce every clip"); return file; });
       await input.checkCancelled?.();
@@ -234,7 +256,7 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     // The unique private render directory retains only its verified artifact.
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir)) if (entry!=="visual.mp4") fs.rmSync(path.join(dir,entry),{recursive:true,force:true});
     complete=true;
-    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),blackFrames:0};
+    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),...(diagramFocusQc?{diagramFocusQc}:{}),blackFrames:0};
   } finally {
     if (!complete) fs.rmSync(/*turbopackIgnore: true*/ dir,{recursive:true,force:true});
   }

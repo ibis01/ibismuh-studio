@@ -465,3 +465,36 @@ test("extra Piper authored Slides picker preserves exact English and Arabic loca
   await expect(page.getByLabel("Generate local narration")).toBeEnabled();
   await expect(page.getByLabel("Render authored narrated deck")).toBeDisabled();
 });
+
+// Explicit V8 focus is a creator choice, not a crop, a provider result or
+// an automatic Director action. Actual render is the separate native proof.
+test("authored diagram focus persists, reorders and explicitly returns to split",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Build authored silent deck").click();
+  await page.getByLabel("Authored deck title").fill(`Diagram focus ${RUN}`);await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
+  await page.getByLabel("Slide 1 design").selectOption("photo");await page.getByLabel("Slide 1 headline").fill("A source diagram");
+  await page.getByLabel("Choose image for slide 1").click();const sharp=(await import("sharp")).default;
+  const bytes=await sharp({create:{width:320,height:200,channels:3,background:"#2456a6"}}).png().toBuffer();
+  await page.getByLabel("Slide 1 photo file").setInputFiles({name:"owned-focus-fixture.png",mimeType:"image/png",buffer:bytes});await page.getByLabel("Slide 1 photo creator").fill("Repository-owned synthetic diagram fixture");await page.getByLabel("Slide 1 photo rights attestation").check();
+  const uploading=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");await page.getByLabel("Upload photo for slide 1").click();const uploaded=await uploading;expect(uploaded.ok()).toBe(true);const {asset}=await uploaded.json();
+  await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("standard");await page.getByLabel("Slide 1 photo presentation").selectOption("diagram-focus-v1");
+  await expect(page.getByLabel("Authored deck aspect ratio")).toBeDisabled();await expect(page.getByLabel("Authored deck voice")).toBeDisabled();
+  await page.getByLabel("Slide 1 image fit").selectOption("cover");await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("diagram-focus-v1");await expect(page.getByLabel("Create authored silent deck")).toBeDisabled();await page.getByLabel("Slide 1 image fit").selectOption("contain");
+  await page.getByLabel("Slide 2 design").selectOption("statement");await page.getByLabel("Slide 2 headline").fill("Inspect the source");
+  await page.getByLabel("Slide 3 design").selectOption("statement");await page.getByLabel("Slide 3 headline").fill("Review the result");
+  const privateDraft=page.getByLabel("Private authored creation draft");await expect(privateDraft).toContainText("Saved to your account");
+  const stored=await page.request.get("/api/videos/authored-slides/creation-draft");expect(stored.ok()).toBe(true);expect((await stored.json()).draft.form.rows[0].presentation).toBe("diagram-focus-v1");
+  await page.reload();const resume=page.getByRole("button",{name:"Resume authored Slides draft"}),title=page.getByLabel("Authored deck title");await expect(resume.or(title).first()).toBeVisible({timeout:60000});if(await resume.isVisible())await resume.click();
+  await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("diagram-focus-v1");
+  // Restored image references are inert until explicit review/selection.
+  await expect(page.getByLabel("Create authored silent deck")).toBeDisabled();await page.getByLabel("Choose image for slide 1").click();await page.getByLabel(`Select image ${asset.assetId} for slide 1`).click();
+  await expect(privateDraft).toContainText("Saved to your account");await expect(page.getByLabel("Create authored silent deck")).toBeEnabled();
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");await page.getByLabel("Create authored silent deck").click();const created=await creating;expect(created.status()).toBe(201);const {video:original}=await created.json();
+  expect(original.authoredSlideDeck.version).toBe(8);expect(original.authoredSlideDeck.rows[0].presentation).toBe("diagram-focus-v1");expect(original.authoredSlideDeck.rows[0].image.contentHash).toBe(asset.contentHash);expect(original.hasVideo).toBe(false);
+  await page.getByLabel("Edit current deck").click();await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("diagram-focus-v1");await page.getByLabel("Move slide 1 down").click();await expect(page.getByLabel("Slide 2 photo presentation")).toHaveValue("diagram-focus-v1");
+  await page.getByLabel("Slide 2 photo presentation").selectOption("standard");
+  const saving=page.waitForResponse(r=>r.url().endsWith(`/api/videos/${original.id}/authored-slides/revisions`)&&r.request().method()==="POST");await page.getByLabel("Save new deck version").click();const saved=await saving;expect(saved.status()).toBe(201);const {video:revised}=await saved.json();
+  expect(revised.authoredSlideDeck.version).toBe(3);expect(revised.authoredSlideDeck.rows[1].presentation).toBeUndefined();expect(revised.authoredSlideDeck.rows[1].image.assetId).toBe(asset.assetId);expect(revised.id).not.toBe(original.id);expect(revised.authoredSlideDeck.fingerprint).not.toBe(original.authoredSlideDeck.fingerprint);
+  const historical=await page.request.get(`/api/videos/${original.id}/authored-slides`);expect(historical.ok()).toBe(true);expect((await historical.json()).deck.fingerprint).toBe(original.authoredSlideDeck.fingerprint);
+});
