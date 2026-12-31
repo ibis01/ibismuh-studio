@@ -1,0 +1,231 @@
+// Opt-in public fictional educational benchmark through the actual V9 route and durable queue.
+// Local pinned Piper narration, four pinned CC0 photographs, no music, no paid or live provider calls.
+// An isolated fixture owner acts only for this public benchmark, not a user's saved deck or private approval.
+// Prepare a fresh generated SQLite DB in a mode-0700 /tmp/studio-v9-proof-* dir.
+// STUDIO_V9_PUBLIC_DEMO_PROOF=1 STUDIO_V9_PROOF_DIR=<dir> DATABASE_URL=file:<dir>/fixture.db
+// NODE_ENV=test node --import tsx scripts/prove-authored-v9-public-demo.mts
+import assert from "node:assert/strict";
+import { randomBytes,createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import sharp from "sharp";
+import { NextRequest } from "next/server";
+import type { AuthoredSlideAssetDTO } from "../src/lib/ibismuh/authored-slides-contract";
+
+assert.equal(process.env.STUDIO_V9_PUBLIC_DEMO_PROOF,"1");
+assert.equal(process.env.NODE_ENV,"test");
+assert.equal(process.env.STUDIO_V9_PUBLIC_DEMO_APPROVED,"1","Explicit one-shot public fixture proof authorization required");
+for(const key of ["VERCEL","VERCEL_ENV","FLY_MACHINE_ID","FLY_ALLOC_ID","FLY_APP_NAME"])assert.ok(!process.env[key],"Refuse deployed environment");
+const root=process.env.STUDIO_V9_PROOF_DIR??"";
+assert.match(root,/^\/tmp\/studio-v9-proof-[A-Za-z0-9_-]{6,80}$/);
+assert.equal(await fs.realpath(root),root);
+assert.equal((await fs.stat(root)).mode&0o077,0);
+assert.equal(process.env.DATABASE_URL,"file:"+root+"/fixture.db");
+const dbStat=await fs.lstat(root+"/fixture.db");assert.ok(dbStat.isFile()&&dbStat.nlink===1);
+assert.equal(await fs.realpath(root+"/fixture.db"),root+"/fixture.db");
+assert.match(await fs.readFile(new URL("../node_modules/.prisma/client/schema.prisma",import.meta.url),"utf8"),/datasource\s+db\s*\{\s*provider\s*=\s*"sqlite"/);
+const storage=path.join(root,"storage"),out=path.join(root,"evidence"),scratch=path.join(root,"diagnostic");
+for(const dir of [storage,out,scratch])await fs.mkdir(dir,{mode:0o700});
+const mark="v9proof"+randomBytes(5).toString("hex"),secret=randomBytes(32).toString("hex");
+process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=storage;
+process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
+const python=process.env.IBISMUH_LOCAL_TTS_PYTHON??"",models=process.env.IBISMUH_LOCAL_TTS_MODEL_DIR??"";
+assert.ok(path.isAbsolute(python)&&path.isAbsolute(models));assert.equal(await fs.realpath(models),models);assert.ok(models.startsWith(root+"/"));
+assert.ok(python.startsWith(root+"/"),"Fixture-only provisioned Python executable required");await fs.access(python);
+const {__installTestTransport,isHermeticNetGuardTransport}=await import("../src/lib/ibismuh/net-guard");
+assert.equal(isHermeticNetGuardTransport(),false);
+const originalFetch=globalThis.fetch;let deniedFetch=0,deniedTransport=0;
+globalThis.fetch=async()=>{deniedFetch++;throw Error("Network forbidden in V9 proof");};
+__installTestTransport(async()=>{deniedTransport++;throw Error("Provider transport forbidden in V9 proof");});
+const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
+const {signToken}=await import("../src/lib/ibismuh/auth-token");
+const {POST:upload}=await import("../src/app/api/videos/authored-slide-assets/route");
+const {POST:create}=await import("../src/app/api/videos/authored-slides/route");
+const {POST:action,GET:narrationState}=await import("../src/app/api/videos/[id]/authored-slides/narration/route");
+const {GET:audio}=await import("../src/app/api/videos/[id]/authored-slides/narration/audio/route");
+const {GET:srt}=await import("../src/app/api/videos/[id]/authored-slides/narration/captions/route");
+const {POST:preview,GET:state}=await import("../src/app/api/videos/[id]/authored-slides/route");
+const {POST:render}=await import("../src/app/api/videos/[id]/render/route");
+const {POST:cancel}=await import("../src/app/api/videos/[id]/cancel/route");
+const {GET:mp4}=await import("../src/app/api/videos/[id]/mp4/route");
+const {registerDefaultHandlers}=await import("../src/lib/ibismuh/queue-handlers");
+const {setClaiming,tickQueue}=await import("../src/lib/ibismuh/queue");
+const {readAuthoredSlidesDeck}=await import("../src/lib/ibismuh/authored-slides-source");
+const {verifyAuthoredSlideArtifact}=await import("../src/lib/ibismuh/authored-slide-renderer");
+const {verifyAuthoredSlideNarration}=await import("../src/lib/ibismuh/authored-slide-audio");
+const {photoEditorialBitmapBounds}=await import("../src/lib/ibismuh/authored-slides-contract");
+setClaiming(false);registerDefaultHandlers();
+const sha=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
+const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+async function actor(suffix:string){
+ const org=await db.organization.create({data:{name:mark+suffix,slug:mark+suffix}}),user=await db.user.create({data:{email:mark+suffix+"@fixture.test",name:"Public fictional classroom fixture",passwordHash:"fixture"}});
+ await db.membership.create({data:{userId:user.id,organizationId:org.id,role:"owner"}});
+ const api=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+7200000)}});
+ const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+7200,jti:api.jti,uid:user.id},secret);
+ return {ctx:{userId:user.id,organizationId:org.id,role:"owner"},token};
+}
+function req(url:string,token:string,body?:unknown){return new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});}
+const scope=(id:string)=>({params:Promise.resolve({id})});
+function command(bin:string,args:string[]){const r=spawnSync(bin,args,{timeout:180000,maxBuffer:32*1024*1024});assert.equal(r.status,0,bin+" failed: "+r.stderr.toString());return r.stdout;}
+let activeId:string|undefined,activeToken:string|undefined,accepted:Record<string,unknown>|undefined;
+const photoSources=[
+  {
+    "file": "cpu.jpg",
+    "creator": "Vitaly Zdanevich",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1098289277&title=File%3ALaptop-intel-core2duo-t5500.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Laptop-intel-core2duo-t5500.jpg",
+    "bytes": 327090,
+    "sha256": "7d4f572ea4ca1e28146244b015637db7b92339851cc19489b86181ad33d476fd",
+    "sceneRef": "s2",
+    "subject": "Detached Intel Core 2 Duo processor and socket, Sony VAIO VGN-C140G",
+    "fileVersion": "2020-05-17T04:03Z"
+  },
+  {
+    "file": "heat-pipe.jpg",
+    "creator": "Epbernard; retouched by Jacek Halicki",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1049403989&title=File%3ALaptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Laptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "bytes": 742119,
+    "sha256": "1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8",
+    "sceneRef": "s3",
+    "subject": "Cross-section of copper heat pipe from 2008 HP laptop; interior and millimeter ruler visible",
+    "fileVersion": "2023-03-21T13:30Z"
+  },
+  {
+    "file": "vent.jpg",
+    "creator": "Pittigrilli",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1086329721&title=File%3AOutlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Outlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg",
+    "bytes": 4440285,
+    "sha256": "6e737e086b7c0ef9f445bb19310d7d00726f3f0fdf28cc6cf16f9a70653cd005",
+    "sceneRef": "s4",
+    "subject": "ThinkPad T410 exhaust outlet and copper cooling fins visible beside VGA connector",
+    "fileVersion": "2024-02-04T14:22Z"
+  },
+  {
+    "file": "fan.jpg",
+    "creator": "Flanoz",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1199106534&title=File%3ALaptop_fan.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Laptop_fan.jpg",
+    "bytes": 5738590,
+    "sha256": "13705017815e3f0ae8dd9244eb3e7979505dfa5c48e75b1398f3c09d7da7afb6",
+    "sceneRef": "s5",
+    "subject": "ThinkPad x240 blower fan, copper pipe and housing held in hand",
+    "fileVersion": "2021-09-15T15:01Z"
+  }
+] as const;
+try{
+ assert.ok(isHermeticNetGuardTransport());
+ // Refuse any preexisting private project or shared DB. Never import its records.
+ assert.deepEqual(await Promise.all([db.organization.count(),db.user.count(),db.video.count(),db.job.count(),db.mediaAsset.count(),db.providerCredential.count(),db.usageRecord.count()]),[0,0,0,0,0,0,0]);
+ const owner=await actor("owner"),foreign=await actor("foreign"),request=(url:string,body?:unknown)=>req(url,owner.token,body);
+ const assets:AuthoredSlideAssetDTO[]=[],sourceEvidence:Record<string,unknown>[]=[];
+ const inputDir=path.join(root,"photo-input");assert.equal(await fs.realpath(inputDir),inputDir);
+ for(const item of photoSources){
+   const name=path.join(inputDir,item.file);const st=await fs.lstat(name);assert.ok(st.isFile()&&!st.isSymbolicLink());assert.equal(st.size,item.bytes);assert.equal(await fs.realpath(name),name);
+   const raw=await fs.readFile(name);assert.equal(sha(raw),item.sha256);
+   const metadata=await sharp(raw,{limitInputPixels:24_000_000,failOn:"error"}).metadata();assert.equal(metadata.format,"jpeg");assert.equal(metadata.pages??1,1);
+   const bytes=await sharp(raw,{limitInputPixels:24_000_000,failOn:"error"}).rotate().resize({width:1600,height:1600,fit:"inside",withoutEnlargement:true}).webp({lossless:true}).toBuffer();
+   const normalized=await sharp(bytes).metadata();assert.ok(!normalized.exif&&!normalized.iptc&&!normalized.xmp);
+   const form=new FormData();form.append("file",new File([new Uint8Array(bytes)],item.file+".webp",{type:"image/webp"}));form.append("rights","cc0");form.append("attested","true");form.append("creator",item.creator);form.append("sourcePageUrl",item.sourcePageUrl);
+   const response=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+owner.token},body:form}));assert.equal(response.status,201,await response.clone().text());
+   const {asset}=await response.json() as {asset:AuthoredSlideAssetDTO};assert.equal(asset.width,normalized.width);assert.equal(asset.height,normalized.height);assert.equal(asset.licenseLabel,"CC0-1.0 (uploader attested)");assert.equal(asset.sourcePageUrl,item.sourcePageUrl);assert.equal(asset.attributionText,item.creator);assets.push(asset);
+   sourceEvidence.push({file:item.file,sourcePageUrl:item.sourcePageUrl,creator:item.creator,license:"CC0-1.0",sourceSha256:item.sha256,normalizedSha256:asset.contentHash,subject:item.subject,width:asset.width,height:asset.height});
+ }
+ const photo=(i:number)=>{const a=assets[i],ratio=a.width/a.height;return{layout:"photo",image:{assetId:a.assetId,fit:"contain"},...(ratio>=.70&&ratio<=.80?{presentation:"portrait-detail-v1"}:ratio>=1.4&&ratio<=1.8?{presentation:"landscape-detail-v1"}:{})};};
+ const rows=[
+   {layout:"statement",headline:"Why does your laptop get warm?",narration:"Ever felt the bottom of a laptop get warm? That warmth is a clue that it is working."},
+   {...photo(0),headline:"The chip makes heat",narration:"The processor works very fast. Some of the electricity it uses becomes heat."},
+   {layout:"steps",headline:"Move the heat away",steps:["Processor","Metal heat spreader","Cooling system"],narration:"A metal plate touches the chip and carries heat away, helping the processor stay cool."},
+   {...photo(1),headline:"Heat travels through a pipe",narration:"Many laptops use a sealed heat pipe to carry heat from the chip toward cooling fins."},
+   {...photo(2),headline:"Cooling fins release heat",narration:"These thin metal fins give heat more surface area to move into the passing air."},
+   {...photo(3),headline:"The fan moves warm air out",narration:"A small fan pushes air through the fins and out through the laptop vents, removing heat."},
+   {layout:"steps",headline:"Let air flow freely",steps:["Keep vents clear","Firm, flat surface","Air can move"],narration:"A soft bed or blocked vent can trap warm air. Use a firm, flat surface instead."},
+   {layout:"statement",headline:"Chip → metal → air",narration:"Remember the cooling path: heat leaves the chip, moves through metal, then escapes with the air."}
+ ].map(row=>({...row,durationMs:8000}));
+ const source={topic:"Why does a laptop get warm?",aspect:"16:9",voice:"piper:en_US-joe-medium",captions:true,rows};
+ const created=await create(request("/api/videos/authored-slides",source));assert.equal(created.status,201,await created.clone().text());
+ const id=String((await created.json()).video.id),base="/api/videos/"+id,nurl=base+"/authored-slides/narration",ctx=scope(id);activeId=id;activeToken=owner.token;
+ const initial=await db.video.findUniqueOrThrow({where:{id}}),deck=readAuthoredSlidesDeck(initial.authoredSlideDeckJson??"");
+ assert.ok(deck.version===9&&deck.audioMode==="narrated-captioned");const fp=deck.fingerprint;
+ const portrait=deck.rows.findIndex(r=>r.presentation==="portrait-detail-v1")+1,landscape=deck.rows.findIndex(r=>r.presentation==="landscape-detail-v1")+1;
+ assert.ok(portrait>0&&landscape>0,"Both real-photo editorial roles must be exercised");
+ assert.equal((await render(request(base+"/render",{mode:"slides",expectedFingerprint:fp,music:false,subtitles:true}),ctx)).status,409);
+ async function runOnce(kind:"voiceover"|"render",response:Response,sceneRef:string|null=null,expected?:{narrationFingerprint:string;captionFingerprint:string}){
+   assert.equal(response.status,202,await response.clone().text());
+   const pending=await db.job.findFirstOrThrow({where:{entityId:id,kind,status:"pending"}});
+   assert.equal(pending.attempts,0);
+   if(kind==="voiceover")assert.deepEqual(JSON.parse(pending.payload??""),{authoredNarration:{version:1,deckFingerprint:fp}});
+   else assert.deepEqual(JSON.parse(pending.payload??""),{authoredSlides:{fingerprint:fp,sceneRef,...expected}});
+   setClaiming(true);try{await tickQueue();}finally{setClaiming(false);}
+   const deadline=Date.now()+20*60*1000;
+   for(;;){const job=await db.job.findUniqueOrThrow({where:{id:pending.id}});if(job.status==="done"){assert.equal(job.attempts,1);return {id:job.id,leaseToken:job.leaseToken,attempts:job.attempts};}if(job.status!=="running")throw Error("Fixture job not running (no retry): "+job.status+" "+(job.error??""));assert.ok(Date.now()<deadline,"Fixture timed out, normal cancel follows");await wait(500);}
+ }
+ const voiceJob=await runOnce("voiceover",await action(request(nurl,{action:"generate",expectedFingerprint:fp}),ctx));
+ const unapproved=await narrationState(request(nurl),ctx);assert.equal(unapproved.status,200);const take=(await unapproved.json()).narration;
+ assert.ok(take&&!take.approved);assert.equal(take.voice,source.voice);assert.equal(take.receipt.provider,"piper-local");assert.equal(take.receipt.durationMs,64000);assert.equal(take.receipt.sampleRate,48000);assert.equal(take.receipt.channels,2);
+ const spokenSamples=take.rows.reduce((n:number,r:{speechSamples:number})=>n+r.speechSamples,0);assert.ok(spokenSamples>=3072000*.65&&spokenSamples<=3072000,"Narration must fill at least 65% of the exact clock without overflow");
+ const audition=await audio(request(nurl+"/audio"),ctx);assert.equal(audition.status,200);const wav=Buffer.from(await audition.arrayBuffer()),wavPath=path.join(out,"public-demo-narration.wav");assert.equal(wav.length,44+3072000*4);assert.equal(sha(wav),take.receipt.sourceHash);await fs.writeFile(wavPath,wav,{flag:"wx",mode:0o600});
+ // Isolated fictional test owner explicitly approves the actual measured take; not a customer's real approval.
+ const approved=await action(request(nurl,{action:"approve",expectedFingerprint:fp,expectedNarrationFingerprint:take.fingerprint}),ctx);assert.equal(approved.status,200,await approved.clone().text());
+ const ns=await narrationState(request(nurl),ctx);assert.equal(ns.status,200);const review=await ns.json();
+ assert.equal(review.narration.approved,true);assert.equal(review.narration.fingerprint,take.fingerprint);assert.equal(review.narration.receipt.sourceHash,take.receipt.sourceHash);
+ assert.equal(review.captions.timingSource,"sentence-timestamps/proportional-words");
+ const norm=(text:string)=>text.replace(/\s+/g," ").trim();
+ assert.equal(norm(review.captions.cues.map((cue:{text:string})=>cue.text).join(" ")),norm(rows.map(row=>row.narration).join(" ")));
+ const captions=await srt(request(nurl+"/captions"),ctx);assert.equal(captions.status,200);await fs.writeFile(path.join(out,"public-demo.srt"),await captions.text(),{flag:"wx"});
+ assert.equal((await state(req(base+"/authored-slides",foreign.token),ctx)).status,404);
+ const expected={narrationFingerprint:take.fingerprint,captionFingerprint:review.captions.fingerprint};
+ const indices=[1,portrait,landscape].sort((a,b)=>a-b),previewJobs=[];
+ for(const index of indices)previewJobs.push(await runOnce("render",await preview(request(base+"/authored-slides",{action:"preview",sceneRef:"s"+index,expectedFingerprint:fp}),ctx),"s"+index,expected));
+ const readiness=await state(request(base+"/authored-slides"),ctx);assert.equal(readiness.status,200);assert.deepEqual((await readiness.json()).previewReadyIndices,indices);
+ const finalJob=await runOnce("render",await render(request(base+"/render",{mode:"slides",expectedFingerprint:fp,music:false,subtitles:true}),ctx),null,expected);
+ const finalState=await state(request(base+"/authored-slides"),ctx);assert.equal(finalState.status,200);assert.equal((await finalState.json()).finalReady,true);
+ const fresh=await db.video.findUniqueOrThrow({where:{id}}),receipts=JSON.parse(fresh.authoredSlideArtifactsJson??"");assert.equal(fresh.hasVideo,true);assert.equal(fresh.authoredSlideDeckJson,initial.authoredSlideDeckJson);
+ async function download(query:string,name:string,frames:number,r:Record<string,unknown>,narrated=false){
+   const response=await mp4(request(base+"/mp4"+query),ctx);assert.equal(response.status,200);assert.match(response.headers.get("content-type")??"",/^video\/mp4/);
+   const bytes=Buffer.from(await response.arrayBuffer()),file=path.join(out,name);assert.equal(bytes.length,r.bytes);assert.equal(sha(bytes),r.sha256);await fs.writeFile(file,bytes,{flag:"wx"});await verifyAuthoredSlideArtifact(file,frames,"16:9",narrated);return{file,sha256:sha(bytes),bytes:bytes.length,frames};
+ }
+ const movie=await download("","public-demo-64s.mp4",1920,receipts.final,true),previews=[];
+ for(const index of indices)previews.push(await download("?variant=scene-preview&n="+index,"preview-s"+index+".mp4",240,receipts["s"+index]));
+ const actualNarrationQc=await verifyAuthoredSlideNarration(movie.file,{path:wavPath,sha256:take.receipt.sourceHash,samples:3072000});assert.deepEqual(actualNarrationQc,receipts.final.narrationQc);
+ const roleRows=deck.rows.filter(r=>r.presentation);
+ assert.deepEqual(receipts.final.photoEditorialQc.map((r:{sceneRef:string})=>r.sceneRef),roleRows.map(r=>r.sceneRef));
+ for(const [i,row] of roleRows.entries()){
+   assert.ok(row.image&&row.presentation);const bounds=photoEditorialBitmapBounds(row.presentation,true,row.image),q=receipts.final.photoEditorialQc[i];
+   assert.equal(q.role,row.presentation);assert.equal(q.checkedFrames,240);assert.ok(q.minBitmapArea>=bounds.minArea*.99&&q.maxBitmapArea>=bounds.maxArea*.99&&q.maxBitmapArea<=bounds.maxArea*1.01&&q.maxBitmapArea>q.minBitmapArea&&q.minTitleGap>=12&&q.minContrast>=4.5&&q.maxContentBottom<=792&&q.settledOpacity===1);
+   if(indices.includes(Number(row.sceneRef.slice(1))))assert.deepEqual(receipts[row.sceneRef].photoEditorialQc,[q]);
+ }
+ for(const [slot,job,frames,streams] of [["final",finalJob,1920,1],...indices.map((index,i)=>["s"+index,previewJobs[i],240,0] as const)] as const){
+   const r=receipts[slot],q=r.captionQc,cues=slot==="final"?review.captions.cues.length:review.captions.cues.filter((c:{sceneRef:string})=>c.sceneRef===slot).length;
+   assert.equal(r.version,9);assert.equal(r.fingerprint,fp);assert.equal(r.narrationFingerprint,take.fingerprint);assert.equal(r.captionFingerprint,review.captions.fingerprint);assert.equal(r.jobId,job.id);assert.equal(r.leaseToken,job.leaseToken);assert.equal(r.frames,frames);assert.equal(r.audioStreams,streams);assert.equal(r.blackFrames,0);assert.equal(q.cues,cues);assert.equal(q.frameCount,frames);assert.ok(q.checkedCueFrames>=cues&&q.minGlyphRecall>=.98&&q.minPanelRecall>=.95);
+ }
+ const parity=[];
+ for(const [i,index] of indices.entries()){
+   const start=(index-1)*240,prefix="[0:v]trim=start_frame="+start+":end_frame="+(start+240)+",setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]";
+   const minima:Record<string,number|string>={};
+   for(const metric of ["psnr","ssim"]){
+     const stats=path.join(out,metric+"-s"+index+".txt");command("ffmpeg",["-nostdin","-v","error","-i",movie.file,"-i",previews[i].file,"-filter_complex_threads","1","-lavfi",prefix+metric+"=stats_file="+stats,"-frames:v","240","-an","-f","null","-"]);
+     const rows=(await fs.readFile(stats,"utf8")).trim().split(/\r?\n/);assert.equal(rows.length,240);const values=rows.map(line=>{const m=line.match(metric==="psnr"?/psnr_avg:(inf|[\d.]+)/:/All:([\d.]+)/);assert.ok(m);return m[1]==="inf"?Infinity:Number(m[1]);});const min=Math.min(...values);assert.ok(min>=(metric==="psnr"?40:.995));minima[metric]=Number.isFinite(min)?min:"inf";
+   }
+   parity.push({sceneRef:"s"+index,framesCompared:240,...minima});
+ }
+ assert.equal((await mp4(req(base+"/mp4",foreign.token),ctx)).status,404);
+ await db.mediaAsset.update({where:{id:assets[0].assetId},data:{rightsStatus:"restricted"}});assert.equal((await mp4(request(base+"/mp4"),ctx)).status,409);
+ await db.mediaAsset.update({where:{id:assets[0].assetId},data:{rightsStatus:"approved"}});const restored=await state(request(base+"/authored-slides"),ctx);assert.equal(restored.status,200);assert.equal((await restored.json()).finalReady,true);
+ assert.equal(await db.providerCredential.count(),0);assert.equal(await db.usageRecord.count(),0);assert.equal(deniedFetch,0);assert.equal(deniedTransport,0);
+ const jobs=await db.job.findMany({where:{entityId:id}});assert.equal(jobs.length,5);assert.equal(jobs.filter(j=>j.kind==="render"&&j.status==="done"&&j.attempts===1).length,4);assert.equal(jobs.filter(j=>j.kind==="voiceover"&&j.status==="done"&&j.attempts===1).length,1);
+ const contact=path.join(out,"contact-sheet.png");command("ffmpeg",["-nostdin","-v","error","-i",movie.file,"-vf","fps=1/8:round=up,scale=480:270,tile=4x2","-frames:v","1","-y",contact]);
+ accepted={ok:true,scope:"Public fictional laptop-cooling explainer, creator-curated script and four CC0 examples from different laptops; genuine isolated stock Piper and native queue/render, not live customer or automatic Director proof",fixtureOwnerApproval:true,actualSpeech:true,voiceWorkerDispatched:true,music:false,deckFingerprint:fp,narrationFingerprint:take.fingerprint,sourceSha256:take.receipt.sourceHash,spokenSamples,paddedSamples:3072000-spokenSamples,sourceEvidence,captionFingerprint:review.captions.fingerprint,stockVoice:{model:"piper:en_US-joe-medium",revision:"0ca208afc2a2ee102b1e961e72e0a7e4907be3d0",source:"https://huggingface.co/rhasspy/piper-voices/blob/0ca208afc2a2ee102b1e961e72e0a7e4907be3d0/en/en_US/joe/medium/MODEL_CARD",datasetLicense:"CC0",modelSha256:"abf4b998e34045cbd00eaf050de2de620f81ded6eb8b85a24b022a1c2b3f08d2",configSha256:"9b91a652090ffa8a49e36569afa9acc8ead2b3a22a950e8e6ca11914f3e85d56"},voiceJob:{id:voiceJob.id,attempts:voiceJob.attempts},renderJobs:[...previewJobs,finalJob].map(({id,attempts})=>({id,attempts})),movie:{sha256:movie.sha256,frames:1920,bytes:movie.bytes},parity,narrationQc:actualNarrationQc,captionQc:receipts.final.captionQc,photoEditorialQc:receipts.final.photoEditorialQc,providerUsageRecords:0,deniedFetch,deniedTransport,chromiumNetworkIndependentlyMeasured:false,editorialReview:"pending human playback"};
+}finally{
+ setClaiming(false);
+ // Detached worker: retain the refusal seams on uncertain stop, no retry.
+ if(activeId&&activeToken){
+   const id=activeId,token=activeToken,active=()=>db.job.count({where:{entityId:id,status:{in:["pending","running"]}}});
+   if(await active()){assert.equal((await cancel(req("/api/videos/"+id+"/cancel",token,{}),scope(id))).status,200);const deadline=Date.now()+60000;while(await active()&&Date.now()<deadline)await wait(500);assert.equal(await active(),0,"Stop uncertain: retain scratch and never rerun until confirmed terminal");}
+ }
+ __installTestTransport(null);globalThis.fetch=originalFetch;await db.$disconnect();
+}
+assert.ok(accepted);await fs.writeFile(path.join(out,"receipt.json"),JSON.stringify(accepted,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify(accepted));
+
