@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {createRequire} from "node:module";
+import vm from "node:vm";
 import {planGuidedFlow} from "../src/lib/ibismuh/authored-guided-flow-plan";
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),"guided-flow-native-"));
 process.env.DATABASE_URL=`file:${path.join(scratch,"fixture.db")}`;
@@ -12,7 +13,7 @@ process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";
 process.env.IBISMUH_STUDIO_UPLOAD_ROOT=scratch;
 const require=createRequire(import.meta.url);const Sqlite=require("better-sqlite3");const sqlite=new Sqlite(path.join(scratch,"fixture.db"));sqlite.exec("CREATE TABLE fixture(id INTEGER PRIMARY KEY)");sqlite.close();
 const {slideHtml,sanitizeSlideSpec}=await import("../src/lib/ibismuh/slides");
-const {kineticClipHash}=await import("../src/lib/ibismuh/slides-kinetic");
+const {kineticClipHash,guidedFlowGeometryExpression}=await import("../src/lib/ibismuh/slides-kinetic");
 const {renderAuthoredSlides}=await import("../src/lib/ibismuh/authored-slide-renderer");
 const {runProcess}=await import("../src/lib/ibismuh/proc");
 const {chromium}=await import("playwright");
@@ -31,7 +32,24 @@ assert.throws(()=>kineticClipHash({...item,guidedFlow:{...plan.plan,beats:[...pl
 const hash=(s:string)=>crypto.createHash("sha256").update(s).digest("hex");
 const bars=sanitizeSlideSpec({layout:"bars",headline:"Compare support structures",number:"6",bars:[{label:"Supports",valueText:"3",weight:.5},{label:"Members",valueText:"6",weight:1}],source:"Illustrative example"});
 assert.equal(hash(slideHtml(bars,null,null,true,"16:9")),"09495230b24dc9c9ae0d98ce5148a81733fa0dd9b912a13c20eedfa225cee1f3");
-console.log("Legacy HTML hash, explicit recipe and refusal checks passed.");
+// The browser expression must be self-contained; tsx's keepNames helper is
+// intentionally absent in this sandbox, just as it is in Chromium.
+const rect=(left:number,top:number,width:number,height:number)=>({left,top,width,height,right:left+width,bottom:top+height});
+const el=(r:ReturnType<typeof rect>)=>({getBoundingClientRect:()=>r,clientWidth:r.width,scrollWidth:r.width,clientHeight:r.height,scrollHeight:r.height});
+const title=el(rect(100,60,1720,90));
+const states=["active","upcoming","upcoming"] as const;
+const nodes=states.map((state,i)=>{
+ const left=100+i*590;
+ const label=el(rect(left+20,350,430,70)),number=el(rect(left+20,250,120,60)),status={...el(rect(left+20,560,180,40)),textContent:state==="active"?"Now":"Next"};
+ return {...el(rect(left,210,500,440)),dataset:{state},querySelector:(q:string)=>q===".guided-flow-label"?label:q===".guided-flow-number"?number:status};
+});
+const arrows=[el(rect(620,390,40,40)),el(rect(1210,390,40,40))];
+const context={document:{querySelector:()=>title,querySelectorAll:(q:string)=>q==="[data-flow-node]"?nodes:arrows},getComputedStyle:()=>({fontSize:"48px"})};
+const expression=guidedFlowGeometryExpression({bandTop:804,states:[...states]});
+assert.equal(vm.runInNewContext(expression,context),true);
+assert.equal(vm.runInNewContext(guidedFlowGeometryExpression({bandTop:640,states:[...states]}),context),false);
+assert.equal(vm.runInNewContext(guidedFlowGeometryExpression({bandTop:804,states:["complete","active","upcoming"]}),context),false);
+console.log("Legacy HTML hash, explicit recipe, browser-realm serialization and refusal checks passed.");
 if(!fs.existsSync(chromium.executablePath()))throw Error("Exact locked Chromium missing; native proof not executed.");
 try{
  const rows=Array.from({length:8},(_,i)=>({sceneRef:`s${i+1}`,spec:i===1?spec:sanitizeSlideSpec({layout:"statement",headline:"A fictional source"}),frames:240}));

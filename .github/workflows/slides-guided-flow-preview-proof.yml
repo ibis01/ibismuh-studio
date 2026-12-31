@@ -1,8 +1,8 @@
-# Owner-approved, one-shot fictional silent eight-second preview only.
+# Owner-approved correction, one-shot fictional silent eight-second preview only.
 name: Guided flow native preview proof
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: [main]
     paths:
       - '.github/workflows/slides-guided-flow-preview-proof.yml'
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   one-preview:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
+    if: github.event.before == '367c1d66fc5eb053933ca77a52e1f70ace031986' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

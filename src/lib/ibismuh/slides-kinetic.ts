@@ -406,6 +406,25 @@ function photoEditorialGeometry({width,height,role,captionBandTop}) {
 export function photoEditorialGeometryExpression(input:{width:number;height:number;role:PhotoEditorialProof;captionBandTop?:number|null}):string {
   return `(${PHOTO_EDITORIAL_GEOMETRY_FN})(${JSON.stringify(input)})`;
 }
+// Literal browser-realm function, as for the existing photo geometry test.
+// Do not serialize TypeScript callbacks containing tsx's module-local __name.
+export const GUIDED_FLOW_GEOMETRY_FN=`
+function guidedFlowGeometry({bandTop,states}) {
+                const title=document.querySelector(".headline"),nodes=Array.from(document.querySelectorAll("[data-flow-node]")),arrows=Array.from(document.querySelectorAll(".guided-flow-arrow"));
+                if(!title||bandTop===null||nodes.length!==states.length||arrows.length!==nodes.length-1)return false;
+                const bounds=(el)=>{const b=el.getBoundingClientRect();return b.left>=0&&b.top>=0&&b.right<=1920&&b.bottom<=bandTop-12&&b.width>0&&b.height>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;};
+                const t=title.getBoundingClientRect();
+                return bounds(title)&&nodes.every((n,i)=>{
+                  const b=n.getBoundingClientRect(),label=n.querySelector(".guided-flow-label"),status=n.querySelector(".guided-flow-status"),number=n.querySelector(".guided-flow-number");
+                  return !!label&&!!status&&!!number&&bounds(n)&&bounds(label)&&bounds(status)&&bounds(number)&&parseFloat(getComputedStyle(label).fontSize)>=48&&b.top>=t.bottom+12&&n.dataset.state===states[i]&&status.textContent===(states[i]==="active"?"Now":states[i]==="complete"?"Done":"Next")&&[label,status,number].every(el=>{const r=el.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})&&(!i||nodes[i-1].getBoundingClientRect().right<b.left);
+                })&&arrows.every((a,i)=>bounds(a)&&a.getBoundingClientRect().left>=nodes[i].getBoundingClientRect().right&&a.getBoundingClientRect().right<=nodes[i+1].getBoundingClientRect().left);
+
+}
+`;
+export function guidedFlowGeometryExpression(input:{bandTop:number|null;states:GuidedFlowFrame["states"]}):string {
+ return `(${GUIDED_FLOW_GEOMETRY_FN})(${JSON.stringify(input)})`;
+}
+
 export const APPLY_SLIDE_FRAME_FN = `
 function __slideApply(payload) {
   if (!window.__slideNodes) {
@@ -796,16 +815,7 @@ export async function renderKineticSlideClips(
               opts.onPhotoEditorialGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
             }
             if(item.guidedFlow){
-              const safe=await page.evaluate(({bandTop,states})=>{
-                const title=document.querySelector<HTMLElement>(".headline"),nodes=Array.from(document.querySelectorAll<HTMLElement>("[data-flow-node]")),arrows=Array.from(document.querySelectorAll<HTMLElement>(".guided-flow-arrow"));
-                if(!title||bandTop===null||nodes.length!==states.length||arrows.length!==nodes.length-1)return false;
-                const bounds=(el:HTMLElement)=>{const b=el.getBoundingClientRect();return b.left>=0&&b.top>=0&&b.right<=1920&&b.bottom<=bandTop-12&&b.width>0&&b.height>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;};
-                const t=title.getBoundingClientRect();
-                return bounds(title)&&nodes.every((n,i)=>{
-                  const b=n.getBoundingClientRect(),label=n.querySelector<HTMLElement>(".guided-flow-label"),status=n.querySelector<HTMLElement>(".guided-flow-status"),number=n.querySelector<HTMLElement>(".guided-flow-number");
-                  return !!label&&!!status&&!!number&&bounds(n)&&bounds(label)&&bounds(status)&&bounds(number)&&parseFloat(getComputedStyle(label).fontSize)>=48&&b.top>=t.bottom+12&&n.dataset.state===states[i]&&status.textContent===(states[i]==="active"?"Now":states[i]==="complete"?"Done":"Next")&&[label,status,number].every(el=>{const r=el.getBoundingClientRect();return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom;})&&(!i||nodes[i-1].getBoundingClientRect().right<b.left);
-                })&&arrows.every((a,i)=>bounds(a)&&a.getBoundingClientRect().left>=nodes[i].getBoundingClientRect().right&&a.getBoundingClientRect().right<=nodes[i+1].getBoundingClientRect().left);
-              },{bandTop:captionBandTop,states:payload.guidedFlow?.states??[]});
+              const safe=await page.evaluate(guidedFlowGeometryExpression({bandTop:captionBandTop,states:payload.guidedFlow?.states??[]}));
               if(!safe)throw Error("Guided flow visual state or caption-safe geometry failed");
             }
             if(captionBandTop!==null){
