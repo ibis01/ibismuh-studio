@@ -3,6 +3,7 @@
 // its actual converted sample span; the deliberate slot padding stays blank.
 import { createHash } from "node:crypto";
 import { storyCaptionWindows } from "./kenburns-quality";
+import { balancedMeasuredCaptionWindows,BALANCED_CAPTION_PROFILE } from "./balanced-approved-caption-windows";
 import { classicLocalSentences } from "./native-classic-contract";
 import { validatedStoryCaptionCues } from "./story-caption-style";
 import { canonicalStringify } from "./canonical";
@@ -21,7 +22,9 @@ export function compileAuthoredSlideCaptions(deck:AuthoredCaptionedDeck,rows:rea
    for(const [j,text] of sentences.entries()){
      const startMs=Math.round(offset/48);offset+=r.sentenceSamples[j].sampleCount;const endMs=Math.round(offset/48),span=receipt.sentenceSpans[sentenceIndex++];
      if(!span||span.startMs!==startMs||span.endMs!==endMs||span.id!==`sent-${sentenceIndex}`||endMs<=startMs)return refuse("Measured caption sentence differs from audio receipt",409);
-     for(const cue of storyCaptionWindows(text,startMs,endMs)){
+     const balanced=deck.version===9&&deck.captionProfile===BALANCED_CAPTION_PROFILE?balancedMeasuredCaptionWindows(text,startMs,endMs):null;
+     if(balanced&&!balanced.ok)return refuse(`${scene.sceneRef}: ${balanced.message}`,409);
+     for(const cue of balanced?.ok?balanced.cues:storyCaptionWindows(text,startMs,endMs)){
        if(cue.endMs<=cue.startMs||Math.round(cue.endMs*30/1000)<=Math.round(cue.startMs*30/1000))return refuse("Measured caption too short for a visible frame; revise narration",409);
        result.push({...cue,sceneRef:scene.sceneRef,contract:AUTHORED_CAPTION_CONTRACT,timingSource:AUTHORED_CAPTION_TIMING});
      }

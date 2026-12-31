@@ -69,10 +69,10 @@ export async function saveAuthoredSlideRevision(video:Video,raw:unknown):Promise
  if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
  if(video.organizationId!==ctx.organizationId)return refuse("Deck not found",404);
  const prior=requireDeck(video),lineage=requireCurrentAuthoredSlide(video);
- const body=obj(raw);exact(body,["expectedFingerprint","topic","rows","aspect","voice","captions","music"]);
+ const body=obj(raw);exact(body,["expectedFingerprint","topic","rows","aspect","voice","captions","music","captionProfile"]);
  if(typeof body.expectedFingerprint!=="string"||!hex.test(body.expectedFingerprint))return refuse("Expected current deck fingerprint required");
  if(body.expectedFingerprint!==prior.fingerprint)return refuse("Authored version changed; reload the current version",409);
- const input={topic:body.topic,rows:body.rows,aspect:body.aspect===undefined?authoredDeckAspect(prior):body.aspect,...(body.voice!==undefined?{voice:body.voice}:isAuthoredNarratedDeck(prior)?{voice:prior.voice}:{}),...(body.captions!==undefined?{captions:body.captions}:isAuthoredCaptionedDeck(prior)?{captions:true}:{}),...(body.music!==undefined?{music:body.music}:prior.version===6?{music:{trackId:prior.music.trackId,gain:prior.music.gain,fadeInSec:prior.music.fadeInSec,fadeOutSec:prior.music.fadeOutSec,duckIntensity:prior.music.duckIntensity}}:{})};
+ const input={topic:body.topic,rows:body.rows,aspect:body.aspect===undefined?authoredDeckAspect(prior):body.aspect,...(body.voice!==undefined?{voice:body.voice}:isAuthoredNarratedDeck(prior)?{voice:prior.voice}:{}),...(body.captions!==undefined?{captions:body.captions}:isAuthoredCaptionedDeck(prior)?{captions:true}:{}),...(Object.hasOwn(body,"captionProfile")?{captionProfile:body.captionProfile}:prior.version===9&&prior.audioMode==="narrated-captioned"&&prior.captionProfile?{captionProfile:prior.captionProfile}:{}),...(body.music!==undefined?{music:body.music}:prior.version===6?{music:{trackId:prior.music.trackId,gain:prior.music.gain,fadeInSec:prior.music.fadeInSec,fadeOutSec:prior.music.fadeOutSec,duckIntensity:prior.music.duckIntensity}}:{})};
  const {topic,deck}=authorSlides(input,await resolveAuthoredSlideBindings(input),await resolveAuthoredMusicBinding(input));
  if(deck.version===6&&video.contentPolicy!==null&&video.contentPolicy!=="standard")return refuse("Music is not allowed by current content policy",409);
  if(topic===video.topic&&deck.fingerprint===prior.fingerprint)return refuse("No authored changes to save",409);

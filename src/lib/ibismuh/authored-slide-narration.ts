@@ -124,6 +124,7 @@ export async function prepareInheritedNarration(prior:Video,oldDeck:AuthoredSlid
  const resolved=await resolveNarration(prior,oldDeck);if(!resolved?.receipt.approval)return null;
  await verifiedBytes(resolved.receipt);
  const source=resolved.sourceVideo,sourceDeck=deckFor(source),r=resolved.receipt;
+ if(isAuthoredCaptionedDeck(nextDeck)&&nextDeck.version===9&&nextDeck.captionProfile)compileAuthoredSlideCaptions(nextDeck,r.rows,r.receipt);
  const binding:InheritedNarrationBinding={version:2,deckFingerprint:nextDeck.fingerprint,targetVideoId:nextId,rootId:authoredSlideLineage(prior).rootId,sourceVideoId:source.id,sourceDeckFingerprint:sourceDeck.fingerprint,sourceFingerprint:r.fingerprint,sourceHash:r.receipt.sourceHash,approvalHash:hash(canonicalStringify(r.approval))};
  return {json:JSON.stringify({...binding,fingerprint:hash(canonicalStringify(binding))}),sourceId:source.id,sourceJson:source.authoredSlideNarrationJson,priorJson:prior.authoredSlideNarrationJson};
 }
@@ -181,6 +182,7 @@ export async function approveAuthoredNarration(video:Video,expectedFingerprint:u
  const r=readAuthoredNarrationReceipt(video,deck);
  if(expectedFingerprint!==deck.fingerprint||!r||r.fingerprint!==expectedNarrationFingerprint)return refuse("Narration or deck version changed",409);
  await verifyAuthoredDeckImages(deck,true);await verifiedBytes(r);
+ if(isAuthoredCaptionedDeck(deck)&&deck.version===9&&deck.captionProfile)compileAuthoredSlideCaptions(deck,r.rows,r.receipt);
  await db.$transaction(async tx=>{await lockStudioAdmission(tx,ctx.organizationId);
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh||deckFor(fresh).fingerprint!==deck.fingerprint||fresh.authoredSlideNarrationJson!==video.authoredSlideNarrationJson)return refuse("Narration changed; reload",409);

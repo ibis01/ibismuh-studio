@@ -57,7 +57,8 @@ export interface AuthoredSlidesDeckV8 {version:8;aspect:"16:9";fingerprint:strin
 export type AuthoredSlideVoice=DirectStockVoiceId;
 export type AuthoredSlideEditorialRow=Omit<AuthoredSlideImageRow,"presentation">&{presentation?:AuthoredPhotoEditorialRole};
 export interface AuthoredSilentDeckV9 {version:9;audioMode:"silent";aspect:"16:9";fingerprint:string;rows:AuthoredSlideEditorialRow[];}
-export interface AuthoredCaptionedDeckV9 {version:9;audioMode:"narrated-captioned";aspect:"16:9";voice:AuthoredSlideVoice;captionMode:"burned";fingerprint:string;rows:(AuthoredSlideEditorialRow&{narration:string})[];}
+export type AuthoredCaptionProfile="balanced-readable-v1";
+export interface AuthoredCaptionedDeckV9 {version:9;audioMode:"narrated-captioned";aspect:"16:9";voice:AuthoredSlideVoice;captionMode:"burned";captionProfile?:AuthoredCaptionProfile;fingerprint:string;rows:(AuthoredSlideEditorialRow&{narration:string})[];}
 export interface AuthoredSlidesDeckV4 {
   version:4;aspect:AuthoredSlideAspect;voice:AuthoredSlideVoice;fingerprint:string;rows:(AuthoredSlideImageRow&{narration:string})[];
 }
