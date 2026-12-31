@@ -28,7 +28,7 @@ console.log("Shared Wikimedia CC0 still candidate validation and decoded-byte pr
 // credentials/internet. Redirect, stale metadata and altered bytes fail closed.
 const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
 const {searchCommonsVerifiedStills,fetchReviewedCommonsStill}=await import("../src/lib/ibismuh/commons-verified-still");
-let requests:string[]=[];
+const requests:string[]=[];
 let changed=false,redirect=false;
 __installTestTransport(async url=>{
  const u=new URL(String(url));requests.push(u.href);
