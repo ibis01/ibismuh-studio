@@ -23,3 +23,31 @@ if(process.env.COMMONS_PUBLIC_METADATA&&process.env.COMMONS_PUBLIC_IMAGE){
  console.log(JSON.stringify({realPublicSource:real,receipt},null,2));
 }
 console.log("Shared Wikimedia CC0 still candidate validation and decoded-byte proof passed.");
+
+// Actual safeFetch boundary exercised with a hermetic response, never provider
+// credentials/internet. Redirect, stale metadata and altered bytes fail closed.
+const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
+const {searchCommonsVerifiedStills,fetchReviewedCommonsStill}=await import("../src/lib/ibismuh/commons-verified-still");
+let requests:string[]=[];
+let changed=false,redirect=false;
+__installTestTransport(async url=>{
+ const u=new URL(String(url));requests.push(u.href);
+ if(redirect)return new Response(null,{status:302,headers:{location:"http://127.0.0.1/forbidden"}});
+ if(u.hostname==="commons.wikimedia.org"){
+  const current=structuredClone(page);
+  if(changed)current.imageinfo[0].extmetadata.LicenseShortName.value="CC BY-SA 4.0";
+  return Response.json({query:{pages:[current]}});
+ }
+ assert.equal(u.href,candidate.originalUrl);
+ return new Response(new Uint8Array(bytes),{headers:{"content-type":"image/jpeg"}});
+});
+try{
+ const found=await searchCommonsVerifiedStills("laptop heat pipe");
+ assert.deepEqual(found.candidates,[candidate]);assert.equal(requests.length,1);
+ const acquired=await fetchReviewedCommonsStill(candidate);assert.equal(acquired.receipt.contentHash,verified.contentHash);assert.equal(requests.length,3);
+ changed=true;
+ await assert.rejects(fetchReviewedCommonsStill(candidate));assert.equal(requests.length,4);
+ changed=false;redirect=true;
+ await assert.rejects(searchCommonsVerifiedStills("laptop heat pipe"));assert.equal(requests.length,5);
+}finally{__installTestTransport(null);}
+console.log("Bounded shared fetch, exact source recheck, stale rights and redirect refusal passed.");

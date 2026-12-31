@@ -82,3 +82,42 @@ export async function verifyCommonsStillBytes(candidate:CommonsStillCandidate,by
  await sharp(bytes,opts).resize({width:64,height:64,fit:"inside"}).raw().toBuffer();
  return {sourceSha1:candidate.sourceSha1,contentHash:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length,width:info.width,height:info.height,format,decodedSingleImage:true,reviewRequired:true as const};
 }
+
+// Shared, bounded network boundary. Only the fixed API origin and validated
+// original upload URL can be used. The UI/route must separately enforce tenant
+// authority, explicit public query authorization and human visual review.
+import {safeFetchBuffer} from "./net-guard";
+import {canonicalStringify} from "./canonical";
+const UA="IbismuhStudioResearch/1.0 (https://github.com/ibis01/ibismuh-studio)";
+async function commonsJson(url:URL){
+ const raw=await safeFetchBuffer(url,{timeoutMs:12_000,maxBytes:250_000,maxRedirects:0,allowPrivateHosts:false,headers:{"User-Agent":UA,"Accept":"application/json"}});
+ const data=object(JSON.parse(raw.toString("utf8")));
+ if(!data||data.error)fail("Commons source unavailable or rate limited; no automatic retry");
+ const pages=object(data.query)?.pages;
+ if(!Array.isArray(pages)||pages.length>6)fail("Unexpected Commons response bounds");
+ return pages;
+}
+export async function searchCommonsVerifiedStills(publicQuery:string){
+ const pages=await commonsJson(commonsStillSearchUrl(publicQuery)),candidates:CommonsStillCandidate[]=[];
+ const rejected:{title:string;reason:string}[]=[];
+ const seen=new Set<number>();
+ for(const page of pages){
+  try{
+   const c=readCommonsStillCandidate(page);
+   if(seen.has(c.pageId))continue;
+   seen.add(c.pageId);candidates.push(c);
+  }catch(err){rejected.push({title:text(object(page)?.title,260)??"Unknown file",reason:err instanceof Error?err.message:"Unverified file"});}
+ }
+ return {candidates,rejected};
+}
+/** The exact creator-reviewed metadata is refreshed before retrieval. This
+ * does not itself grant import approval or change catalogue/storage. */
+export async function fetchReviewedCommonsStill(reviewed:CommonsStillCandidate){
+ const pages=await commonsJson(commonsStillPageUrl(reviewed.pageId));
+ if(pages.length!==1)fail("Reviewed source page unavailable");
+ const current=readCommonsStillCandidate(pages[0]);
+ if(canonicalStringify(current)!==canonicalStringify(reviewed))fail("Source or rights metadata changed; review the current candidate");
+ const bytes=await safeFetchBuffer(current.originalUrl,{timeoutMs:20_000,maxBytes:current.sourceBytes,maxRedirects:0,allowPrivateHosts:false,headers:{"User-Agent":UA,"Accept":current.mime}});
+ const receipt=await verifyCommonsStillBytes(current,bytes);
+ return {candidate:current,bytes,receipt};
+}
