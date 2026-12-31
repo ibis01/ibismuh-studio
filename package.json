@@ -212,7 +212,7 @@
     "test:sl01d-authored-revisions": "node --import tsx scripts/test-sl01d-authored-revisions.mts",
     "test:sl01e3-authored-music": "node --import tsx scripts/test-sl01e3-music-source.mts && node --import tsx scripts/test-sl01e3-authored-music.mts && node --import tsx scripts/test-sl01e3-mix-copy.mts",
     "test:sl02a-authored-direction": "node --import tsx scripts/test-sl02a-authored-direction.mts",
-    "test:sl02f-visual-advice": "node --import tsx scripts/test-sl02f-visual-advice.mts",
+    "test:sl02f-visual-advice": "node --import tsx scripts/test-sl02f-visual-advice.mts && node --import tsx scripts/test-authored-slide-photo-repetition.mts",
     "test:sl02g-editorial-alternate": "node --import tsx scripts/test-sl02g-editorial-alternate.mts",
     "test:sl02e-visual-treatment": "node --import tsx scripts/test-sl02e-visual-treatment.mts && node --import tsx scripts/test-sl02e-schema-lineage.mts && node --import tsx scripts/sl02e-tuning-projection.mts",
     "test:sl02d-editorial-review": "node --import tsx scripts/test-sl02d-editorial-review.mts && node --import tsx scripts/sl02d-tuning-baseline.mts",

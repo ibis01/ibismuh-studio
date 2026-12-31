@@ -11,6 +11,7 @@ import type { ModelDirectionDraft } from "@/lib/ibismuh/authored-slide-model-con
 import type { AuthoredSlideDirectionDraft } from "@/lib/ibismuh/authored-slide-direction-contract";
 import type { AuthoredAlternateReview } from "@/lib/ibismuh/authored-slide-alternate-review";
 import type { AuthoredSlideVisualAdvice } from "@/lib/ibismuh/authored-slide-visual-advice-contract";
+import { adjacentSolePhotoReviewHints } from "@/lib/ibismuh/authored-slide-photo-repetition";
 
 import type { HeadlineChoice, HeadlineReviewResponse } from "@/lib/ibismuh/authored-slide-headline-contract";
 import { exactHeadlineConfirmation, exactHeadlineInspection } from "@/lib/ibismuh/authored-slide-headline-ui-contract";
@@ -69,6 +70,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
   const currentPending=!stale&&pending?.key===contextKey&&!disabled&&!modelActive?pending:null;
   const currentEditorial=!stale&&draft&&editorial?.draftFingerprint===draft.draftFingerprint?editorial:null;
   const currentAdvice=!stale&&draft&&advice?.draftFingerprint===draft.draftFingerprint?advice:null;
+  const repeatedPhotoHints=adjacentSolePhotoReviewHints(draft,disabled||modelActive||currentPending?null:currentAdvice,lockedScenes,Object.keys(choices));
   // Provisional headline choices are intentionally NOT part of the private
   // autosave controller or signed director draft. Only Apply transfers them
   // into ordinary editable fields after a new authenticated confirmation.
@@ -211,6 +213,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
         <p className="font-semibold text-primary">Suggested treatment: {treatmentLabels[currentAdvice.rows[i].recommendation]}</p>
         <p className="break-words text-muted-foreground">{treatmentReasons[currentAdvice.rows[i].reason]}</p>
         {currentAdvice.rows[i].recommendation==="review-photo"&&<p className="text-muted-foreground">{currentAdvice.rows[i].maxDistinctMeaningfulOverlap} distinct meaningful terms in a single candidate. Metadata only, not an approval.</p>}
+        {repeatedPhotoHints.has(row.sceneRef)&&<p className="break-words text-muted-foreground"><strong>Sequence review:</strong> This and the preceding scene suggest the same sole photo. Consider keeping this scene as text or finding a different relevant image for variety. Keeping the same image may be intentional; nothing is changed automatically.</p>}
       </div>}
       {row.candidates.length?<div className="space-y-2"><p className="text-xs text-muted-foreground">Library matches (optional, metadata-based; check actual image relevance)</p><Button type="button" variant="outline" size="sm" aria-label={`Inspect director photos for scene ${i+1}`} aria-expanded={!stale&&previewRows.includes(row.sceneRef)} disabled={disabled||modelActive||!!busy||stale||!!currentPending} onClick={()=>setPreviewRows(current=>current.includes(row.sceneRef)?current.filter(ref=>ref!==row.sceneRef):[...current,row.sceneRef])}>{!stale&&previewRows.includes(row.sceneRef)?"Hide photos":"Inspect photos"}</Button><div className="grid min-w-0 gap-2 sm:grid-cols-2">{row.candidates.map(({asset,matchReason})=><button type="button" key={asset.assetId} aria-label={`Select director image ${asset.assetId} for scene ${i+1}`} aria-pressed={choices[row.sceneRef]?.assetId===asset.assetId} disabled={disabled||modelActive||!!busy||stale||!!currentPending} onClick={()=>setChoices(current=>{const next={...current};if(next[row.sceneRef]?.assetId===asset.assetId)delete next[row.sceneRef];else next[row.sceneRef]=asset;return next;})} className={`min-w-0 rounded-lg border p-2 text-left ${choices[row.sceneRef]?.assetId===asset.assetId?"border-primary bg-primary/10":"border-border"}`}>{!stale&&previewRows.includes(row.sceneRef)&&<img src={asset.previewUrl} alt="Eligible library candidate" className="h-20 w-full rounded bg-muted/40 object-contain"/>}<p className="mt-1 break-words text-xs">{matchReason}</p><p className="break-words text-xs text-muted-foreground">{asset.licenseLabel} · {asset.attributionText}</p>{choices[row.sceneRef]?.assetId===asset.assetId&&<span className="text-xs text-primary">Selected</span>}</button>)}</div></div>:<p className="text-xs text-muted-foreground">{policy==="sensitive"?"Sensitive direction: no visual or music suggestions.":"No verified matching photo suggested. Keep the text design or choose an image manually in the editor."}</p>}
       </article>)}</div>

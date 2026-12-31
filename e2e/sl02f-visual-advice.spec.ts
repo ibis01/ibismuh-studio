@@ -5,10 +5,12 @@ import {randomUUID,createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import sharp from "sharp";
 import type {AuthoredSlideDirectionDraft} from "../src/lib/ibismuh/authored-slide-direction-contract";
+import type {PersonalCreationInput,PersonalCreationReceipt} from "../src/lib/ibismuh/personal-creation-draft-contract";
 
 const direction="/api/videos/authored-slides/direction",advice=direction+"/advice";
 const script=[
   "The fictional bridge has steel supports beneath a walking path, and the creator describes it in this lesson.",
+  "The steel supports connect the bridge path to its base in this supplied example.",
   "First check the bridge; next mark the supports; finally review the path.",
   "A workshop contains a wooden scale model arranged on a small bench alongside a supplied plan.",
   "The bridge has no steel supports in the alternate fictional example, which is described only for comparison.",
@@ -73,6 +75,12 @@ test("Director visual treatment is explicit metadata advice, never a selected or
     await expect(page.getByText("Suggested treatment: Keep the ordered steps")).toBeVisible();
     await expect(select).toHaveAttribute("aria-pressed","false");
     expect(assetRequests).toBe(0);expect(modelRequests).toBe(0);expect(await counts()).toEqual(before);
+    const repeatedIndex=draft.rows.findIndex((r,i)=>i>0&&r.candidates.length===1&&draft.rows[i-1].candidates.length===1&&r.candidates[0].asset.assetId===draft.rows[i-1].candidates[0].asset.assetId&&overlay.rows[i].recommendation==="review-photo"&&overlay.rows[i-1].recommendation==="review-photo");
+    expect(repeatedIndex).toBeGreaterThan(0);
+    const sequenceCard=page.getByLabel(`Visual advice for scene ${repeatedIndex+1}`),sequenceNote=sequenceCard.getByText("Sequence review:",{exact:true});
+    await expect(sequenceNote).toBeVisible();
+    const sequenceLock=page.getByLabel(`Lock director scene ${repeatedIndex+1}`);await sequenceLock.click();await expect(sequenceNote).toHaveCount(0);await sequenceLock.click();await expect(sequenceNote).toBeVisible();
+    const repeatedSelect=page.getByLabel(`Select director image ${asset.id} for scene ${repeatedIndex+1}`);await expect(repeatedSelect).toHaveAttribute("aria-pressed","false");await repeatedSelect.click();await expect(sequenceNote).toHaveCount(0);await repeatedSelect.click();await expect(sequenceNote).toBeVisible();expect(assetRequests).toBe(0);expect(await counts()).toEqual(before);
     await page.getByLabel(`Inspect director photos for scene ${firstIndex+1}`).click();
     const image=select.getByAltText("Eligible library candidate");
     await expect.poll(()=>image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth)).toBe(97);
@@ -105,9 +113,33 @@ test("Director visual treatment is explicit metadata advice, never a selected or
     await expect(preview).toBeVisible();await expect(scene.locator("h5").first()).toHaveText(draft.rows[firstIndex].headline);await expect(select).toHaveAttribute("aria-pressed","true");await expect(preview).toContainText("Your selected image is retained");await expect(page.getByLabel("Apply director storyboard")).toBeDisabled();
     await page.setViewportSize({width:390,height:844});await preview.scrollIntoViewIfNeeded();expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:info.outputPath("sl02g-alternate-preview-mobile.png")});
     await preview.getByRole("button",{name:"Keep current"}).click();await expect(preview).toHaveCount(0);await expect(scene.locator("h5").first()).toHaveText(draft.rows[firstIndex].headline);await expect(select).toHaveAttribute("aria-pressed","true");await expect(card).toBeVisible();await expect(page.getByLabel("Editorial observations")).toContainText("source words preserved");
-    await alternateFor(firstIndex);await expect(preview).toBeVisible();const useResponse=page.waitForResponse(r=>r.url().endsWith(editorialRoute)&&r.request().method()==="POST");await preview.getByRole("button",{name:"Use alternate"}).click();expect((await useResponse).ok()).toBe(true);await expect(preview).toHaveCount(0);await expect(scene.locator("h5").first()).toHaveText(next.rows[firstIndex].headline);await expect(select).toHaveAttribute("aria-pressed","true");await expect(card).toHaveCount(0);
+    const acceptedAlternate=await alternateFor(firstIndex);await expect(preview).toBeVisible();
+    // The accepted alternate persists the ruleDraft. Settle that exact write
+    // before revoking the catalog below; otherwise the autosave rightfully
+    // sanitizes the stale draft first and there is no editorial request to test.
+    const personalDraftRoute="/api/videos/authored-slides/creation-draft";
+    const acceptedSave=page.waitForResponse(r=>{
+      if(new URL(r.url()).pathname!==personalDraftRoute||r.request().method()!=="PUT")return false;
+      const body=r.request().postDataJSON() as {action?:string;draft?:PersonalCreationInput};
+      return body.action==="save"&&body.draft?.director?.ruleDraft?.draftFingerprint===acceptedAlternate.draftFingerprint;
+    });
+    const useResponse=page.waitForResponse(r=>r.url().endsWith(editorialRoute)&&r.request().method()==="POST");await preview.getByRole("button",{name:"Use alternate"}).click();expect((await useResponse).ok()).toBe(true);await expect(preview).toHaveCount(0);await expect(scene.locator("h5").first()).toHaveText(next.rows[firstIndex].headline);await expect(select).toHaveAttribute("aria-pressed","true");await expect(card).toHaveCount(0);
+    await page.clock.runFor(500); // real 400ms autosave debounce on installed browser clock
+    const savedResponse=await acceptedSave;expect(savedResponse.status()).toBe(200);
+    const savedReceipt=await savedResponse.json() as PersonalCreationReceipt;
+    expect(savedReceipt.revision).not.toBeNull();expect(savedReceipt.warning).toBeNull();
+    expect(savedReceipt.draft?.director.ruleDraft?.draftFingerprint).toBe(acceptedAlternate.draftFingerprint);
+    const privateDraft=page.getByLabel("Private authored creation draft");
+    await expect(privateDraft.getByText("Saved to your account",{exact:true})).toBeVisible();
+    await expect(privateDraft.getByRole("status")).toHaveCount(0);
     for(const [i,row] of draft.rows.entries())if(i!==firstIndex)await expect(page.getByLabel(`Director scene ${i+1}`).locator("h5").first()).toHaveText(peerBefore[i]??row.headline);
     const stepsIndex=next.rows.findIndex(r=>r.layout==="steps");expect(stepsIndex).toBeGreaterThanOrEqual(0);await alternateFor(stepsIndex);const stepsPreview=page.getByLabel(`Alternate preview for scene ${stepsIndex+1}`);await expect(stepsPreview).toContainText("removes the numbered step layout");
+    // A pending comparison is volatile and must not change the saved proposal.
+    const stillSaved=await page.request.get(personalDraftRoute);expect(stillSaved.status()).toBe(200);
+    const stillReceipt=await stillSaved.json() as PersonalCreationReceipt;
+    expect(stillReceipt.revision).toBe(savedReceipt.revision);expect(stillReceipt.warning).toBeNull();
+    expect(stillReceipt.draft?.director.ruleDraft?.draftFingerprint).toBe(acceptedAlternate.draftFingerprint);
+    await expect(stepsPreview.getByRole("button",{name:"Use alternate"})).toBeEnabled();
     await db.mediaAsset.update({where:{id:asset.id},data:{rightsStatus:"rejected"}});
     const changed=page.waitForResponse(r=>r.url().endsWith(editorialRoute)&&r.request().method()==="POST");await stepsPreview.getByRole("button",{name:"Use alternate"}).click();expect((await changed).status()).toBe(409);
     await expect(page.getByRole("alert").filter({hasText:"Image catalog changed; direct a fresh draft"})).toBeVisible();await expect(stepsPreview).toHaveCount(0);
