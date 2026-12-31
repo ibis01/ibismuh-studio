@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   visual-proof:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production') && github.run_attempt == '1'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' || github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos') && github.run_attempt == '1'
     name: Native 30s Slides visual proof (local-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 80
@@ -159,12 +159,33 @@ jobs:
       - name: Install lock-pinned Playwright Chromium
         timeout-minutes: 8
         run: ./node_modules/.bin/playwright install chromium
+      - name: Fetch only reviewed CC0 photo bytes for the offline fixture
+        if: github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos'
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$STUDIO_SLIDES_VISUAL_PROOF_DIR/photo-input"
+          mkdir "$root"
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 327090 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/cpu.jpg" 'https://upload.wikimedia.org/wikipedia/commons/3/36/Laptop-intel-core2duo-t5500.jpg'
+          test "$(wc -c < "$root/cpu.jpg")" -eq 327090
+          echo '7d4f572ea4ca1e28146244b015637db7b92339851cc19489b86181ad33d476fd  '"$root/cpu.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 742119 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/heat-pipe.jpg" 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Laptop_CPU_Heat_Pipe_Cross_Section.jpg'
+          test "$(wc -c < "$root/heat-pipe.jpg")" -eq 742119
+          echo '1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8  '"$root/heat-pipe.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 4440285 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/vent.jpg" 'https://upload.wikimedia.org/wikipedia/commons/6/62/Outlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg'
+          test "$(wc -c < "$root/vent.jpg")" -eq 4440285
+          echo '6e737e086b7c0ef9f445bb19310d7d00726f3f0fdf28cc6cf16f9a70653cd005  '"$root/vent.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 5738590 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/fan.jpg" 'https://upload.wikimedia.org/wikipedia/commons/1/1a/Laptop_fan.jpg'
+          test "$(wc -c < "$root/fan.jpg")" -eq 5738590
+          echo '13705017815e3f0ae8dd9244eb3e7979505dfa5c48e75b1398f3c09d7da7afb6  '"$root/fan.jpg" | sha256sum -c --strict
       - name: One actual native silent proof (no provider calls or retries)
         timeout-minutes: 43
         env:
           STUDIO_SLIDES_VISUAL_PROOF: '1'
           STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' && '1' || '0' }}
           STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' && '1' || '0' }}
+          STUDIO_SLIDES_REAL_PHOTO_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' && '1' || '0' }}
         run: node --import tsx scripts/prove-presentable-authored-slides.mts
       - name: Upload verified benign visual evidence only
         if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling'
@@ -210,4 +231,17 @@ jobs:
             ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
             ${{ steps.fixture.outputs.evidence }}/preview-parity-scene-1.txt
             ${{ steps.fixture.outputs.evidence }}/preview-parity-scene-4.txt
+            ${{ steps.fixture.outputs.evidence }}/receipt.json
+      - name: Upload normal realistic-photo production evidence
+        if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos'
+        uses: actions/upload-artifact@v7
+        with:
+          name: real-photo-production-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ steps.fixture.outputs.evidence }}/laptop-cooling-real-photos-30s.mp4
+            ${{ steps.fixture.outputs.evidence }}/preview-scene-3.mp4
+            ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
+            ${{ steps.fixture.outputs.evidence }}/preview-parity-psnr.txt
             ${{ steps.fixture.outputs.evidence }}/receipt.json

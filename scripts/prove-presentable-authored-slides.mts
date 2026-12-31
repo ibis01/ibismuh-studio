@@ -1,5 +1,5 @@
 // Opt-in genuine native Slides visual acceptance. No CI registration, provider
-// dispatch, remote media, music, synthetic narration or synthetic MP4 receipts.
+// dispatch, in-proof remote fetch, music, synthetic narration or synthetic MP4 receipts.
 import assert from "node:assert/strict";
 import {randomBytes,createHash} from "node:crypto";
 import fs from "node:fs/promises";
@@ -19,6 +19,54 @@ assert.ok(process.env.STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF===undefined||process.env
 const diagramProof=process.env.STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF==="1";
 assert.ok(process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF===undefined||process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="0"||process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="1");
 const productionFocus=process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="1";assert.ok(!productionFocus||!diagramProof);
+assert.ok(process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF===undefined||process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="0"||process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="1");
+const realPhotos=process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="1";assert.ok(!realPhotos||!diagramProof&&!productionFocus);
+const photoSources=[
+  {
+    "file": "cpu.jpg",
+    "creator": "Vitaly Zdanevich",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1098289277&title=File%3ALaptop-intel-core2duo-t5500.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Laptop-intel-core2duo-t5500.jpg",
+    "bytes": 327090,
+    "sha256": "7d4f572ea4ca1e28146244b015637db7b92339851cc19489b86181ad33d476fd",
+    "sceneRef": "s2",
+    "subject": "Detached Intel Core 2 Duo processor and socket, Sony VAIO VGN-C140G",
+    "fileVersion": "2020-05-17T04:03Z"
+  },
+  {
+    "file": "heat-pipe.jpg",
+    "creator": "Epbernard; retouched by Jacek Halicki",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1049403989&title=File%3ALaptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Laptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "bytes": 742119,
+    "sha256": "1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8",
+    "sceneRef": "s3",
+    "subject": "Cross-section of copper heat pipe from 2008 HP laptop; interior and millimeter ruler visible",
+    "fileVersion": "2023-03-21T13:30Z"
+  },
+  {
+    "file": "vent.jpg",
+    "creator": "Pittigrilli",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1086329721&title=File%3AOutlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Outlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg",
+    "bytes": 4440285,
+    "sha256": "6e737e086b7c0ef9f445bb19310d7d00726f3f0fdf28cc6cf16f9a70653cd005",
+    "sceneRef": "s4",
+    "subject": "ThinkPad T410 exhaust outlet and copper cooling fins visible beside VGA connector",
+    "fileVersion": "2024-02-04T14:22Z"
+  },
+  {
+    "file": "fan.jpg",
+    "creator": "Flanoz",
+    "sourcePageUrl": "https://commons.wikimedia.org/w/index.php?oldid=1199106534&title=File%3ALaptop_fan.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Laptop_fan.jpg",
+    "bytes": 5738590,
+    "sha256": "13705017815e3f0ae8dd9244eb3e7979505dfa5c48e75b1398f3c09d7da7afb6",
+    "sceneRef": "s5",
+    "subject": "ThinkPad x240 blower fan, copper pipe and housing held in hand",
+    "fileVersion": "2021-09-15T15:01Z"
+  }
+] as const;
 const originalHashes=["e05e3e0ae0f781533d35a744ab9f7c00931ebb7ce989d285b99a6d3d430ff9c9","d74640ad5d655d52bd1e146ef75701fc3d9eac679efba82acb003efe8770d53d","00e54ae0286c9b1ef52c605bb1d7296ee87007948a7a054eef03b2b477f6814a","6aa16d5aa5f894d56d2a93c859da34e255d9516143f3ef89a9b2d7e8d4b1d60b","d92dde4149fd260bde70b2d648e7e153041760456699cb78ea70ea142df33452"];
 assert.match(root,/^\/tmp\/studio-presentable-[A-Za-z0-9_-]{6,80}$/,"Private disposable fixture directory required");
 assert.equal(await fs.realpath(root),root,"No symlink fixture directory");
@@ -105,13 +153,29 @@ const command=(args:string[])=>{
  assert.equal(draft.rows.map((r:{narration:string})=>r.narration).join(" "),source);
  assert.ok(draft.rows.length>=8&&draft.rows.length<=10);
  const assets:string[]=[];const sourceHashes:string[]=[];
- for(let i=0;i<drawings.length;i++){
+ const photoEvidence:{sceneRef:string;sourceSha256:string;preparedSha256:string;normalizedSha256:string;normalizedBytes:number;width:number;height:number;sourcePageUrl:string;downloadUrl:string;creator:string;subject:string;fileVersion:string;license:string}[]=[];
+ for(let i=0;i<(realPhotos?1:drawings.length);i++){
   const bytes=await sharp(Buffer.from(drawings[i])).png().toBuffer();
-  sourceHashes.push(sha(bytes));if(diagramProof||productionFocus)assert.equal(sourceHashes[i],originalHashes[i],"Original diagram hash differs from accepted baseline");await fs.writeFile(path.join(out,"original-diagram-"+(i+1)+".png"),bytes,{flag:"wx"});
+  sourceHashes.push(sha(bytes));if(diagramProof||productionFocus||realPhotos)assert.equal(sourceHashes[i],originalHashes[i],"Original diagram hash differs from accepted baseline");await fs.writeFile(path.join(out,"original-diagram-"+(i+1)+".png"),bytes,{flag:"wx"});
   const form=new FormData();form.append("file",new File([new Uint8Array(bytes)],"original-diagram-"+(i+1)+".png",{type:"image/png"}));form.append("rights","owned");form.append("attested","true");form.append("creator","Original fictional Studio visual proof schematics");
   const response=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+token},body:form}));
   assert.equal(response.status,201,await response.clone().text());
   const item=(await response.json()).asset;assert.equal(item.licenseLabel,"Creator-owned (uploader attested)");assets.push(item.assetId);
+ }
+ if(realPhotos){
+  const inputDir=path.join(root,"photo-input");assert.equal(await fs.realpath(inputDir),inputDir);
+  for(const item of photoSources){
+   const name=path.join(inputDir,item.file);const st=await fs.lstat(name);assert.ok(st.isFile()&&!st.isSymbolicLink());assert.equal(st.size,item.bytes);assert.equal(await fs.realpath(name),name);
+   const raw=await fs.readFile(name);assert.equal(sha(raw),item.sha256);sourceHashes.push(item.sha256);
+   const inputMetadata=await sharp(raw,{limitInputPixels:24_000_000,failOn:"error"}).metadata();assert.equal(inputMetadata.format,"jpeg");assert.equal(inputMetadata.pages??1,1);
+   // Strip all metadata before upload; no crop, synthetic edits or upscale.
+   const prepared=await sharp(raw,{limitInputPixels:24_000_000,failOn:"error"}).rotate().resize({width:1600,height:1600,fit:"inside",withoutEnlargement:true}).webp({lossless:true}).toBuffer();
+   assert.ok(prepared.length>0&&prepared.length<=10*1024*1024);const meta=await sharp(prepared).metadata();assert.equal(meta.format,"webp");assert.ok(!meta.exif&&!meta.iptc&&!meta.xmp);
+   const form=new FormData();form.append("file",new File([new Uint8Array(prepared)],item.file+".webp",{type:"image/webp"}));form.append("rights","cc0");form.append("attested","true");form.append("creator",item.creator);form.append("sourcePageUrl",item.sourcePageUrl);
+   const response=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+token},body:form}));assert.equal(response.status,201,await response.clone().text());
+   const asset=(await response.json()).asset;assert.equal(asset.licenseLabel,"CC0-1.0 (uploader attested)");assert.equal(asset.sourcePageUrl,item.sourcePageUrl);assert.equal(asset.attributionText,item.creator);assert.equal(asset.width,meta.width);assert.equal(asset.height,meta.height);assert.ok(asset.bytes>0&&asset.bytes<=24*1024*1024);
+   assets.push(asset.assetId);photoEvidence.push({sceneRef:item.sceneRef,sourceSha256:item.sha256,preparedSha256:sha(prepared),normalizedSha256:asset.contentHash,normalizedBytes:asset.bytes,width:asset.width,height:asset.height,sourcePageUrl:item.sourcePageUrl,downloadUrl:item.url,creator:item.creator,subject:item.subject,fileVersion:item.fileVersion,license:"CC0-1.0"});
+  }
  }
  assert.equal(new Set(sourceHashes).size,5);assert.equal(new Set(assets).size,5);
  const listed=await list(req("/api/videos/authored-slide-assets"));assert.equal(listed.status,200);assert.equal((await listed.json()).assets.length,5);
@@ -128,7 +192,15 @@ const command=(args:string[])=>{
   {durationMs:5000,layout:"photo",headline:"The fan carries heat away",image:owned(4)},
   {durationMs:5000,layout:"statement",headline:"Keep the vents clear"}
  ];
- const rows=productionFocus?originalRows.map((row,i)=>({...row,...(i===0||i===3?{presentation:"diagram-focus-v1"}:{})})):originalRows;
+ const photoRows=[
+  {durationMs:5000,layout:"photo",headline:"Where laptop heat goes",image:owned(0)},
+  {durationMs:5000,layout:"photo",headline:"Processor: Sony VAIO example",image:owned(1)},
+  {durationMs:5000,layout:"photo",headline:"Inside an HP laptop heat pipe",image:owned(2)},
+  {durationMs:5000,layout:"photo",headline:"ThinkPad T410 exhaust fins",image:owned(3)},
+  {durationMs:5000,layout:"photo",headline:"ThinkPad x240 blower fan",image:owned(4)},
+  {durationMs:5000,layout:"steps",headline:"Keep air moving",steps:["Use a firm surface","Leave vents clear","Keep dust out"]}
+ ];
+ const rows=realPhotos?photoRows:productionFocus?originalRows.map((row,i)=>({...row,...(i===0||i===3?{presentation:"diagram-focus-v1"}:{})})):originalRows;
  if(productionFocus){
   const valid={topic,aspect:"16:9",rows};
   const invalid=[{...valid,aspect:"9:16"},{...valid,rows:rows.map((r,i)=>i===0?{...r,image:{...r.image,fit:"cover"}}:r)},{...valid,rows:rows.map((r,i)=>i===0?{...r,headline:"x".repeat(45)}:r)},{...valid,rows:rows.map((r,i)=>i===0?{...r,presentation:"unknown"}:r)}];
@@ -139,6 +211,19 @@ const command=(args:string[])=>{
  const {video}=await made.json(),id=String(video.id),deck=video.authoredSlideDeck,fp=deck.fingerprint;
  assert.equal(deck.version,productionFocus?8:3);assert.equal(deck.rows.length,6);
  if(productionFocus)assert.deepEqual(deck.rows.filter((r:{presentation?:string})=>r.presentation==="diagram-focus-v1").map((r:{sceneRef:string})=>r.sceneRef),["s1","s4"]);assert.equal(deck.rows.reduce((n:number,r:{durationMs:number})=>n+r.durationMs,0),30000);
+ if(realPhotos){
+  const {requireUser}=await import("../src/lib/ibismuh/tenant");const {readAuthoredSlidesDeck}=await import("../src/lib/ibismuh/authored-slides-source");const {verifyAuthoredDeckImages}=await import("../src/lib/ibismuh/authored-slide-assets");
+  const auth=await requireUser(req("/api/videos/"+id+"/authored-slides"));assert.ok(auth.ok);assert.equal(auth.ctx.organizationId,organization.id);assert.equal(auth.ctx.userId,actor.id);auth.enter();
+  const persisted=await db.video.findUniqueOrThrow({where:{id,organizationId:organization.id}});assert.ok(persisted.authoredSlideDeckJson);
+  const exact=readAuthoredSlidesDeck(persisted.authoredSlideDeckJson);assert.equal(exact.version,3);assert.equal(exact.fingerprint,fp);
+  const scratch=path.join(root,"verified-photo-input");await fs.mkdir(scratch,{mode:0o700});
+  const verified=await verifyAuthoredDeckImages(exact,true,undefined,scratch);assert.equal(verified.size,5);
+  for(const evidence of photoEvidence){
+   const row=exact.rows.find(r=>r.sceneRef===evidence.sceneRef);assert.ok(row?.image);assert.equal(row.image.sourcePageUrl,evidence.sourcePageUrl);assert.equal(row.image.attributionText,evidence.creator);assert.equal(row.image.licenseLabel,"CC0-1.0 (uploader attested)");assert.equal(row.image.contentHash,evidence.normalizedSha256);const item=verified.get(evidence.sceneRef);assert.ok(item);assert.equal(item.sha256,evidence.normalizedSha256);const bytes=await fs.readFile(item.path);assert.equal(sha(bytes),evidence.normalizedSha256);assert.equal(bytes.length,evidence.normalizedBytes);
+   const meta=await sharp(bytes).metadata();assert.equal(meta.format,"webp");assert.ok(!meta.exif&&!meta.iptc&&!meta.xmp);assert.equal(meta.width,evidence.width);assert.equal(meta.height,evidence.height);
+  }
+  assert.equal(new Set(photoEvidence.map(p=>p.normalizedSha256)).size,4);
+ }
  if(diagramProof){
   // This special proof creates/approves source via normal authenticated routes,
   // then invokes the private existing native renderer. No durable render job,
@@ -223,7 +308,7 @@ const command=(args:string[])=>{
   const bytes=Buffer.from(await response.arrayBuffer()),file=path.join(out,name);await fs.writeFile(file,bytes,{flag:"wx"});
   await verifyAuthoredSlideArtifact(file,frames,"16:9",false);return {file,sha256:sha(bytes),bytes:bytes.length,frames};
  }
- const movie=await download("","laptop-cooling-30s.mp4",900);
+ const movie=await download("",realPhotos?"laptop-cooling-real-photos-30s.mp4":"laptop-cooling-30s.mp4",900);
  const previews=[];for(const index of previewIndices)previews.push(await download("?variant=scene-preview&n="+index,"preview-scene-"+index+".mp4",150));
  const pre=previews[0];
  const allSamples:string[]=[];let minPsnr=Infinity;
@@ -243,7 +328,7 @@ const command=(args:string[])=>{
  }
  await sharp({create:{width:1920,height:720,channels:3,background:"#101f38"}}).composite(images.map((input,i)=>({input,left:(i%3)*640,top:Math.floor(i/3)*360}))).png().toFile(path.join(out,"contact-sheet.png"));
  assert.equal(await db.providerCredential.count(),0);assert.equal(await db.usageRecord.count(),0);assert.equal(await db.job.count(),productionFocus?3:2);assert.equal(attemptedFetch,0);assert.equal(attemptedSafeFetch,0);
- const receipt={ok:true,method:"actual-authenticated-handlers-and-durable-queue",topic,draftFingerprint:draft.draftFingerprint,deckFingerprint:fp,sourceHashes,sourceScope:"silent creator-curated subset",omittedSourceDetails:["Electrical energy conversion","Heat spreader conduction","Steady-state heat removal equality"],approvedAssets:5,...(productionFocus?{version:8,focusQc,previewJobs,focusScenes:["s1","s4"]}:{}),slides:6,aspect:"16:9",durationMs:30000, fps:30,audioStreams:0,blackFrames:0,previewJob,finalJob,movie:{sha256:movie.sha256,bytes:movie.bytes,frames:movie.frames},preview:{sha256:pre.sha256,bytes:pre.bytes,frames:pre.frames},previewComparedFrames:samples.length,minPreviewPsnrDb:Number.isFinite(minPsnr)?minPsnr:"inf",providerUsageRecords:0,attemptedGlobalFetch:0,attemptedNetGuardTransport:0,chromiumNetworkIndependentlyMeasured:false,editorialReview:"pending-human-contact-sheet-inspection",actualSpeech:false};
+ const receipt={ok:true,method:"actual-authenticated-handlers-and-durable-queue",topic,draftFingerprint:draft.draftFingerprint,deckFingerprint:fp,sourceHashes,sourceScope:"silent creator-curated subset",omittedSourceDetails:["Electrical energy conversion","Heat spreader conduction","Steady-state heat removal equality"],approvedAssets:5,...(realPhotos?{version:3,realPhotographs:4,photoEvidence,hardwareScope:"Different example laptops; no claim they depict the same device",composition:"Original schematic plus actual CC0 photographs, creator-curated; no auto Director or diagram-focus recipe"}:{}),...(productionFocus?{version:8,focusQc,previewJobs,focusScenes:["s1","s4"]}:{}),slides:6,aspect:"16:9",durationMs:30000, fps:30,audioStreams:0,blackFrames:0,previewJob,finalJob,movie:{sha256:movie.sha256,bytes:movie.bytes,frames:movie.frames},preview:{sha256:pre.sha256,bytes:pre.bytes,frames:pre.frames},previewComparedFrames:samples.length,minPreviewPsnrDb:Number.isFinite(minPsnr)?minPsnr:"inf",providerUsageRecords:0,attemptedGlobalFetch:0,attemptedNetGuardTransport:0,chromiumNetworkIndependentlyMeasured:false,editorialReview:"pending-human-contact-sheet-inspection",actualSpeech:false};
  acceptanceReceipt=receipt;
  }
 }finally{
