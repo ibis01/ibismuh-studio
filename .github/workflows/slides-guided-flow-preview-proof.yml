@@ -1,20 +1,20 @@
-# Owner-approved correction, one-shot fictional silent eight-second preview only.
-name: Guided flow native preview proof
+# Owner-approved one-shot browser geometry diagnostic; no video render.
+name: Guided flow browser geometry diagnostic
 on:
   pull_request:
     types: [synchronize]
     branches: [main]
     paths:
       - '.github/workflows/slides-guided-flow-preview-proof.yml'
-      - 'scripts/test-authored-guided-flow-renderer.mts'
+      - 'scripts/diagnose-authored-guided-flow.mts'
 permissions:
   contents: read
 concurrency:
   group: guided-flow-preview-proof-20261231
   cancel-in-progress: false
 jobs:
-  one-preview:
-    if: github.event.before == '367c1d66fc5eb053933ca77a52e1f70ace031986' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
+  geometry-only:
+    if: github.event.before == '984bf241414b847dc86f957305a295376f00a66f' && github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/guided-flow-preview-20261231' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -25,7 +25,7 @@ jobs:
       IBISMUH_STUDIO_ENQUEUE_ONLY: '1'
       IBISMUH_STUDIO_STORAGE_DRIVER: local
       DATABASE_URL: file:/tmp/studio-guided-flow-proof-init.db
-      STUDIO_GUIDED_FLOW_PROOF_DIR: /tmp/studio-guided-flow-evidence
+      STUDIO_GUIDED_FLOW_DIAGNOSTIC_DIR: /tmp/studio-guided-flow-diagnostic
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,35 +38,22 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-      - name: Install distro FFmpeg if absent
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          if ! command -v ffmpeg || ! command -v ffprobe; then
-            sudo apt-get -o DPkg::Lock::Timeout=60 -o Acquire::http::Timeout=10 -o Acquire::Retries=1 update -qq
-            sudo apt-get -o DPkg::Lock::Timeout=60 -o Acquire::http::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg
-          fi
-          ffmpeg -version | head -1
-          ffprobe -version | head -1
       - name: Install locked dependencies
         timeout-minutes: 9
         run: npm ci
       - name: Install locked Chromium
         timeout-minutes: 8
         run: ./node_modules/.bin/playwright install chromium
-      - name: Native preview with synthetic measured clock and decoded caption checks
-        timeout-minutes: 8
-        run: |
-          node --import tsx scripts/test-authored-guided-flow-plan.mts
-          node --import tsx scripts/test-authored-guided-flow-renderer.mts
-      - name: Upload only fictional verified preview evidence
+      - name: Capture actual DOM geometry, no video rendering
+        timeout-minutes: 3
+        run: node --import tsx scripts/diagnose-authored-guided-flow.mts
+      - name: Upload only fictional browser diagnostic evidence
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: guided-flow-preview-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          name: guided-flow-geometry-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
           retention-days: 3
           if-no-files-found: error
           path: |
-            /tmp/studio-guided-flow-evidence/guided-flow-preview.mp4
-            /tmp/studio-guided-flow-evidence/frame-*.png
-            /tmp/studio-guided-flow-evidence/receipt.json
+            /tmp/studio-guided-flow-diagnostic/diagnostic-*.png
+            /tmp/studio-guided-flow-diagnostic/geometry.json
