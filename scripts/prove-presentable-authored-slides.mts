@@ -14,6 +14,11 @@ const generatedSchema=await fs.readFile(new URL("../node_modules/.prisma/client/
 assert.match(generatedSchema,/datasource\s+db\s*\{\s*provider\s*=\s*"sqlite"/,"Use private generated SQLite client");
 const root=process.env.STUDIO_SLIDES_VISUAL_PROOF_DIR??"";
 assert.equal(process.env.STUDIO_SLIDES_VISUAL_PROOF,"1","Explicit opt-in required");
+const visualProfile=process.env.STUDIO_SLIDES_VISUAL_PROFILE??"baseline-a";
+assert.ok(visualProfile==="baseline-a"||visualProfile==="editorial-b","Unknown explicit visual proof profile");
+const editorialB=visualProfile==="editorial-b";
+// Exact original A artifact source PNG hashes. B refuses any artwork drift.
+const baselineDiagramHashes=["e05e3e0ae0f781533d35a744ab9f7c00931ebb7ce989d285b99a6d3d430ff9c9","d74640ad5d655d52bd1e146ef75701fc3d9eac679efba82acb003efe8770d53d","00e54ae0286c9b1ef52c605bb1d7296ee87007948a7a054eef03b2b477f6814a","6aa16d5aa5f894d56d2a93c859da34e255d9516143f3ef89a9b2d7e8d4b1d60b","d92dde4149fd260bde70b2d648e7e153041760456699cb78ea70ea142df33452"];
 assert.match(root,/^\/tmp\/studio-presentable-[A-Za-z0-9_-]{6,80}$/,"Private disposable fixture directory required");
 assert.equal(await fs.realpath(root),root,"No symlink fixture directory");
 assert.equal((await fs.stat(root)).mode&0o077,0,"Private fixture directory required");
@@ -101,7 +106,7 @@ const command=(args:string[])=>{
  const assets:string[]=[];const sourceHashes:string[]=[];
  for(let i=0;i<drawings.length;i++){
   const bytes=await sharp(Buffer.from(drawings[i])).png().toBuffer();
-  sourceHashes.push(sha(bytes));await fs.writeFile(path.join(out,"original-diagram-"+(i+1)+".png"),bytes,{flag:"wx"});
+  sourceHashes.push(sha(bytes));if(editorialB)assert.equal(sourceHashes[i],baselineDiagramHashes[i],"Original diagram bytes differ from the completed baseline");await fs.writeFile(path.join(out,"original-diagram-"+(i+1)+".png"),bytes,{flag:"wx"});
   const form=new FormData();form.append("file",new File([new Uint8Array(bytes)],"original-diagram-"+(i+1)+".png",{type:"image/png"}));form.append("rights","owned");form.append("attested","true");form.append("creator","Original fictional Studio visual proof schematics");
   const response=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+token},body:form}));
   assert.equal(response.status,201,await response.clone().text());
@@ -114,7 +119,7 @@ const command=(args:string[])=>{
  // creator-curated rows for the shorter silent 30-second subset, omitting
  // energy-conversion detail, spreader conduction and steady-state equality.
  // The 64-second narrated recipe reserves all eight source claims.
- const rows=[
+ const baselineRows=[
   {durationMs:5000,layout:"photo",headline:"Where laptop heat goes",image:owned(0)},
   {durationMs:5000,layout:"photo",headline:"The processor makes heat",image:owned(1)},
   {durationMs:5000,layout:"steps",headline:"Move heat to the cooler",steps:["Heat spreader","Heat pipe (some models)","Cooling fins"],image:owned(2)},
@@ -122,9 +127,26 @@ const command=(args:string[])=>{
   {durationMs:5000,layout:"photo",headline:"The fan carries heat away",image:owned(4)},
   {durationMs:5000,layout:"statement",headline:"Keep the vents clear"}
  ];
+ // B uses the same source and original rights-attested artwork. Avoid a
+ // repeated photo splits; the combined fan/fins diagram replaces two
+ // separate component slides, while the short processor statement and
+ // ordered airflow recap create purposeful changes of visual hierarchy.
+ const editorialRows=[
+  {durationMs:4000,layout:"photo",headline:"How does laptop heat escape?",image:owned(0)},
+  {durationMs:3000,layout:"statement",headline:"The processor produces heat"},
+  {durationMs:7000,layout:"steps",headline:"Heat moves toward the cooler",steps:["Heat spreader","Heat pipe (some models)","Cooling fins"],image:owned(2)},
+  {durationMs:6000,layout:"photo",headline:"Fins pass heat to moving air",image:owned(4)},
+  {durationMs:6000,layout:"steps",headline:"Air carries heat away",steps:["Air passes cooling fins","Fan moves air","Air exits through vents"]},
+  {durationMs:4000,layout:"statement",headline:"Keep the vents clear so air can flow"}
+ ];
+ const rows=editorialB?editorialRows:baselineRows;
+ const frameCounts=rows.map(r=>r.durationMs*30/1000),previewIndex=2,previewStartFrame=frameCounts.slice(0,previewIndex).reduce((n,f)=>n+f,0),previewFrames=frameCounts[previewIndex];
+ assert.equal(frameCounts.reduce((n,f)=>n+f,0),900);assert.equal(frameCounts.length,6);
  const made=await create(req("/api/videos/authored-slides",{topic,aspect:"16:9",rows}));assert.equal(made.status,201,await made.clone().text());
  const {video}=await made.json(),id=String(video.id),deck=video.authoredSlideDeck,fp=deck.fingerprint;
  assert.equal(deck.version,3);assert.equal(deck.rows.length,6);assert.equal(deck.rows.reduce((n:number,r:{durationMs:number})=>n+r.durationMs,0),30000);
+ const persistedComposition=deck.rows.map((r:{durationMs:number;spec:{layout:string;headline:string;steps:{label:string}[]};image?:{assetId:string}})=>({durationMs:r.durationMs,layout:r.spec.layout,headline:r.spec.headline,steps:r.spec.steps.map(s=>s.label),diagram:r.image?assets.indexOf(r.image.assetId)+1:null}));
+ if(editorialB)assert.deepEqual(persistedComposition,rows.map(r=>({durationMs:r.durationMs,layout:r.layout,headline:r.headline,steps:r.steps??[],diagram:r.image?assets.indexOf(r.image.assetId)+1:null})));
  const scope={params:Promise.resolve({id})},base="/api/videos/"+id;
  cleanup.active=()=>db.job.count({where:{entityId:id,kind:"render",status:{in:["pending","running"]}}});cleanup.cancel=()=>cancel(req(base+"/cancel",{}),scope);
  registerDefaultHandlers();setClaiming(false);
@@ -152,20 +174,22 @@ const command=(args:string[])=>{
   const bytes=Buffer.from(await response.arrayBuffer()),file=path.join(out,name);await fs.writeFile(file,bytes,{flag:"wx"});
   await verifyAuthoredSlideArtifact(file,frames,"16:9",false);return {file,sha256:sha(bytes),bytes:bytes.length,frames};
  }
- const pre=await download("?variant=scene-preview&n=3","preview-scene-3.mp4",150),movie=await download("","laptop-cooling-30s.mp4",900);
+ const pre=await download("?variant=scene-preview&n=3","preview-scene-3.mp4",previewFrames),movie=await download("","laptop-cooling-30s.mp4",900);
  const stats=path.join(out,"preview-parity-psnr.txt");
- command(["-i",movie.file,"-i",pre.file,"-lavfi","[0:v]trim=start_frame=300:end_frame=450,setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]psnr=stats_file="+stats,"-an","-f","null","-"]);
- const samples=(await fs.readFile(stats,"utf8")).trim().split(/\r?\n/);assert.equal(samples.length,150);
+ command(["-i",movie.file,"-i",pre.file,"-lavfi","[0:v]trim=start_frame="+previewStartFrame+":end_frame="+(previewStartFrame+previewFrames)+",setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]psnr=stats_file="+stats,"-an","-f","null","-"]);
+ const samples=(await fs.readFile(stats,"utf8")).trim().split(/\r?\n/);assert.equal(samples.length,previewFrames);
  const values=samples.map(line=>{const m=line.match(/psnr_avg:(inf|[\d.]+)/);assert.ok(m);return m[1]==="inf"?Infinity:Number(m[1]);});
  const minPsnr=Math.min(...values);assert.ok(minPsnr>=40,"Preview/export aligned frames diverged: "+minPsnr);
  const images:Buffer[]=[];
+ let sceneStartFrame=0;
  for(let i=0;i<6;i++){
-  const card=command(["-i",movie.file,"-vf","select=eq(n\\,"+(i*150+125)+"),scale=640:360","-frames:v","1","-f","image2pipe","-vcodec","png","-"]);
+  const settledFrame=sceneStartFrame+Math.floor(frameCounts[i]*5/6);sceneStartFrame+=frameCounts[i];
+  const card=command(["-i",movie.file,"-vf","select=eq(n\\,"+settledFrame+"),scale=640:360","-frames:v","1","-f","image2pipe","-vcodec","png","-"]);
   await fs.writeFile(path.join(out,"settled-slide-"+(i+1)+".png"),card,{flag:"wx"});images.push(card);
  }
  await sharp({create:{width:1920,height:720,channels:3,background:"#101f38"}}).composite(images.map((input,i)=>({input,left:(i%3)*640,top:Math.floor(i/3)*360}))).png().toFile(path.join(out,"contact-sheet.png"));
  assert.equal(await db.providerCredential.count(),0);assert.equal(await db.usageRecord.count(),0);assert.equal(await db.job.count(),2);assert.equal(attemptedFetch,0);assert.equal(attemptedSafeFetch,0);
- const receipt={ok:true,method:"actual-authenticated-handlers-and-durable-queue",topic,draftFingerprint:draft.draftFingerprint,deckFingerprint:fp,sourceHashes,sourceScope:"silent creator-curated subset",omittedSourceDetails:["Electrical energy conversion","Heat spreader conduction","Steady-state heat removal equality"],approvedAssets:5,slides:6,aspect:"16:9",durationMs:30000, fps:30,audioStreams:0,blackFrames:0,previewJob,finalJob,movie:{sha256:movie.sha256,bytes:movie.bytes,frames:movie.frames},preview:{sha256:pre.sha256,bytes:pre.bytes,frames:pre.frames},previewComparedFrames:samples.length,minPreviewPsnrDb:Number.isFinite(minPsnr)?minPsnr:"inf",providerUsageRecords:0,attemptedGlobalFetch:0,attemptedNetGuardTransport:0,chromiumNetworkIndependentlyMeasured:false,editorialReview:"pending-human-contact-sheet-inspection",actualSpeech:false};
+ const receipt={ok:true,method:"actual-authenticated-handlers-and-durable-queue",topic,draftFingerprint:draft.draftFingerprint,deckFingerprint:fp,sourceHashes,sourceScope:"silent creator-curated subset",omittedSourceDetails:["Electrical energy conversion","Heat spreader conduction","Steady-state heat removal equality"],approvedAssets:5,...(editorialB?{visualProfile,baselineSourceHashes:baselineDiagramHashes,selectedDiagramCount:persistedComposition.filter((r:{diagram:number|null})=>r.diagram!==null).length,composition:persistedComposition,previewStartFrame}:{}),slides:6,aspect:"16:9",durationMs:30000, fps:30,audioStreams:0,blackFrames:0,previewJob,finalJob,movie:{sha256:movie.sha256,bytes:movie.bytes,frames:movie.frames},preview:{sha256:pre.sha256,bytes:pre.bytes,frames:pre.frames},previewComparedFrames:samples.length,minPreviewPsnrDb:Number.isFinite(minPsnr)?minPsnr:"inf",providerUsageRecords:0,attemptedGlobalFetch:0,attemptedNetGuardTransport:0,chromiumNetworkIndependentlyMeasured:false,editorialReview:"pending-human-contact-sheet-inspection",actualSpeech:false};
  acceptanceReceipt=receipt;
 }finally{
  cleanup.pause?.();

@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   visual-proof:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' && github.run_attempt == '1'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling-ab') && github.run_attempt == '1'
     name: Native 30s Slides visual proof (local-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 80
@@ -163,6 +163,8 @@ jobs:
         timeout-minutes: 43
         env:
           STUDIO_SLIDES_VISUAL_PROOF: '1'
+          # Only the separately approved exact branch selects B. No default upgrade.
+          STUDIO_SLIDES_VISUAL_PROFILE: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling-ab' && 'editorial-b' || 'baseline-a' }}
         run: node --import tsx scripts/prove-presentable-authored-slides.mts
       - name: Upload verified benign visual evidence only
         if: success()
