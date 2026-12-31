@@ -1,0 +1,181 @@
+# Explicitly approved, one-shot visual proof only. This is NOT a normal CI
+# gate, push trigger, workflow_dispatch workaround, or provider activation.
+name: Presentable Slides visual proof
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - 'scripts/prove-presentable-authored-slides.mts'
+      - 'docs/quality/presentable-slides/laptop-cooling-proof.md'
+      - '.github/workflows/presentable-slides-proof.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presentable-slides-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  visual-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' && github.run_attempt == '1'
+    name: Native 30s Slides visual proof (local-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      NODE_ENV: test
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      NEXT_TELEMETRY_DISABLED: '1'
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '1'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify exact head and prepare private disposable SQLite location
+        id: fixture
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          root="$(mktemp -d /tmp/studio-presentable-XXXXXX)"
+          chmod 700 "$root"
+          printf 'DATABASE_URL=file:%s/studio-presentable.db\n' "$root" >> "$GITHUB_ENV"
+          printf 'STUDIO_SLIDES_VISUAL_PROOF_DIR=%s\n' "$root" >> "$GITHUB_ENV"
+          printf 'evidence=%s/evidence\n' "$root" >> "$GITHUB_OUTPUT"
+      - name: Install ffmpeg (QC fixtures + render pipeline)
+        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
+        # whole job budget and surfaced as a confusing "cancelled" job.
+        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
+        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
+        # produces ZERO output and hangs past its own per-request timeouts;
+        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
+        # which is the boot-time unattended-upgrades dpkg-lock race):
+        # wait the lock out explicitly (GitHub's documented pattern — an
+        # apt lock wait has no timeout of its own), then try apt twice with
+        # per-request timeouts. Distro ffmpeg stays the source of truth.
+        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
+        # the bounded apt-daily wait deserve room inside the step budget.
+        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
+        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
+        # by the cap); 14 lets both attempts actually finish.
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
+          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
+          # then per-index 000/404 flaps (noble answered 200 while
+          # noble-updates and noble-security failed in the same minute).
+          # The first fix — appending canonical as a second mirror — did
+          # NOT rescue attempt 4: apt's mirror method kept reporting azure
+          # for every index and burned 6 of the 8 step minutes on DNS
+          # timeouts, killing attempt 2 mid-flight. The failover is now
+          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
+          # ANY failure swaps the runner's mirror list wholesale to the
+          # canonical archive BEFORE apt runs — same Ubuntu packages, a
+          # different host, no dependence on apt's rotation semantics.
+          # Healthy days keep the fast azure mirror untouched. Distro
+          # ffmpeg stays the source of truth.
+          AZURE_OK=true
+          for DIST in noble noble-updates noble-backports noble-security; do
+            curl -fsS --retry 1 --max-time 8 -o /dev/null \
+              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
+          done
+          if [ "$AZURE_OK" = false ]; then
+            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
+          # azure starved for 90+ minutes — apt produced ZERO output inside the
+          # whole step window (silent, not slow), so neither the mirror swap nor
+          # per-request timeouts can rescue it. The distro-first law stays; below
+          # is the outage net: a PINNED static build from BtbN's DATED release
+          # tag (assets never change once published — but the TAGS themselves
+          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
+          # tag vanished; the run-time fallback below covers that), with the
+          # sha256 from the release's asset digest checked before install.
+          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
+          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
+          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
+          # for the whole step — azure recovered for curl mid-flap, but
+          # unattended-upgrades (started at VM boot during the outage) stayed
+          # stuck, and "an apt lock wait has no timeout of its own" applied to
+          # systemd-run --wait too. Bounded at 60s; apt itself gets
+          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
+          # instead of silently eating the step budget.
+          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
+          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
+          # retry, and a HARD 240s wall around each apt command — the 87599d3
+          # coverage run (134642862505) showed the third shape: a CRAWLING
+          # mirror that answers each request just under the ceiling, so apt
+          # never fails, never prints, and eats any number of minutes. The
+          # probe above already swapped the mirror; the static net below
+          # replaces the old second attempt entirely.
+          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
+             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          echo "apt exhausted — installing the pinned static ffmpeg outage net"
+          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
+             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
+            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
+          # tags — the 2026-11-17 pin vanished from the releases list between
+          # the morning green run (11:53, E2E passed on that asset) and this
+          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
+          # pin is reviewed whenever the net fires. This fallback rides the
+          # `latest` tag, which survives pruning but REBUILDS its assets
+          # (name stable, bytes rotate) — so its digest is fetched AT RUN
+          # TIME from the GitHub API's own asset-digest field and verified;
+          # never trusted blindly.
+          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
+            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
+            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
+          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
+          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
+          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+          ffmpeg -version | head -1
+
+      - name: Install locked dependencies and generate private SQLite client
+        timeout-minutes: 10
+        run: npm ci
+      - name: Install lock-pinned Playwright Chromium
+        timeout-minutes: 8
+        run: ./node_modules/.bin/playwright install chromium
+      - name: One actual native silent proof (no provider calls or retries)
+        timeout-minutes: 43
+        env:
+          STUDIO_SLIDES_VISUAL_PROOF: '1'
+        run: node --import tsx scripts/prove-presentable-authored-slides.mts
+      - name: Upload verified benign visual evidence only
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: presentable-slides-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ steps.fixture.outputs.evidence }}/laptop-cooling-30s.mp4
+            ${{ steps.fixture.outputs.evidence }}/preview-scene-3.mp4
+            ${{ steps.fixture.outputs.evidence }}/original-diagram-*.png
+            ${{ steps.fixture.outputs.evidence }}/settled-slide-*.png
+            ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
+            ${{ steps.fixture.outputs.evidence }}/preview-parity-psnr.txt
+            ${{ steps.fixture.outputs.evidence }}/receipt.json
