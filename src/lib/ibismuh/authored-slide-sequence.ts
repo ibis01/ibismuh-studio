@@ -14,6 +14,7 @@ export interface AuthoredSequenceRow {
   image: AuthoredSlideAssetDTO | null;
   imageBusy: boolean;
   fit: "contain" | "cover";
+  presentation?:"diagram-focus-v1";
 }
 
 export function sequenceLimits(narrated: boolean) {
@@ -61,7 +62,7 @@ export function duplicateSequenceRow(rows: readonly AuthoredSequenceRow[], key: 
       licenseLabel: source.image.licenseLabel, licenseUrl: source.image.licenseUrl,
       sourcePageUrl: source.image.sourcePageUrl, attributionText: source.image.attributionText,
       previewUrl: source.image.previewUrl,
-    } : null, imageBusy: false, fit: source.fit,
+    } : null, imageBusy: false, fit: source.fit,...(source.presentation?{presentation:source.presentation}:{}),
   };
   return [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)];
 }

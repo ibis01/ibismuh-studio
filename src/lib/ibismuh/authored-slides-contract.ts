@@ -7,9 +7,16 @@ export interface AuthoredSlideInput {
   durationMs: number; layout: "statement"|"steps"|"bars"|"photo"; headline:string;
   steps?:string[]; bars?:{label:string;value:number}[]; source?:string;
   image?:AuthoredSlideImageRequest;
+  presentation?:AuthoredSlidePresentation;
   narration?:string;
 }
 export type AuthoredSlideAspect="9:16"|"16:9";
+export type AuthoredSlidePresentation="diagram-focus-v1";
+/** Initial explicit recipe is limited to near-landscape educational images. */
+export function diagramFocusEligible(input:{aspect:AuthoredSlideAspect;narrated:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
+ const ratio=input.image?input.image.width/input.image.height:0;
+ return input.aspect==="16:9"&&!input.narrated&&input.layout==="photo"&&input.fit==="contain"&&input.headline.trim().length>0&&input.headline.trim().length<=44&&Number.isFinite(ratio)&&ratio>=1.4&&ratio<=1.8;
+}
 export type AuthoredSlideImageFit="contain"|"cover";
 export interface AuthoredSlideImageRequest {assetId:string;fit:AuthoredSlideImageFit;}
 export interface AuthoredSlideImageBinding extends AuthoredSlideImageRequest {
@@ -20,7 +27,7 @@ export interface AuthoredSlideImageBinding extends AuthoredSlideImageRequest {
 export interface AuthoredSlideAssetDTO extends Omit<AuthoredSlideImageBinding,"fit"|"rightsFingerprint"> {
   previewUrl:string;
 }
-type AuthoredSlideRow={sceneRef:string;durationMs:number;spec:SlideSpec;image?:never};
+type AuthoredSlideRow={sceneRef:string;durationMs:number;spec:SlideSpec;image?:never;presentation?:never};
 export type AuthoredSlideImageRow=Omit<AuthoredSlideRow,"image">&{image?:AuthoredSlideImageBinding};
 export interface AuthoredSlidesDeckV1 {
   version:1; fingerprint:string; rows:AuthoredSlideRow[];
@@ -31,6 +38,9 @@ export interface AuthoredSlidesDeckV2 {
 export interface AuthoredSlidesDeckV3 {
   version:3;aspect:AuthoredSlideAspect;fingerprint:string;rows:AuthoredSlideImageRow[];
 }
+export type AuthoredSlideFocusRow=Omit<AuthoredSlideImageRow,"presentation">&{presentation?:AuthoredSlidePresentation};
+/** Explicit silent focus recipe; V7 reserved for the separately reviewed collection contract. */
+export interface AuthoredSlidesDeckV8 {version:8;aspect:"16:9";fingerprint:string;rows:AuthoredSlideFocusRow[];}
 export type AuthoredSlideVoice=DirectStockVoiceId;
 export interface AuthoredSlidesDeckV4 {
   version:4;aspect:AuthoredSlideAspect;voice:AuthoredSlideVoice;fingerprint:string;rows:(AuthoredSlideImageRow&{narration:string})[];
@@ -46,7 +56,7 @@ export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{ca
 export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6;
 export interface AuthoredSlideMusicTrackDTO {id:string;name:string;durationSec:number;licenseType:string;attributionText:string|null;previewUrl:string;}
 export interface AuthoredSlideMusicState {mix:{fingerprint:string;approved:boolean;audioUrl:string;trackName:string;qc:{integratedLUFS:number;truePeakDBTP:number;sourceSamples:number;audioSamples:number;decodedSamples:number;primingSamples:number;paddingSamples:number;sourceSha256:string}}|null;job:{status:string;error:string|null;progress:number|null;label:string|null}|null;}
-export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck;
+export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck|AuthoredSlidesDeckV8;
 export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6;}
 export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned";}
 export interface AuthoredSlideCaptionCue {sceneRef:string;text:string;startMs:number;endMs:number;contract:"authored-slide-captions-v5";timingSource:"sentence-timestamps/proportional-words";}

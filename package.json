@@ -208,7 +208,7 @@
     "test:classic-measured-captions": "node --import tsx scripts/test-classic-measured-captions.mts && node --import tsx scripts/test-classic-caption-compositor.mts",
     "test:sl01a-authored-slides": "node --import tsx scripts/test-sl01a-authored-slides.mts && node --import tsx scripts/test-sl01a-authored-renderer.mts",
     "test:sl01b-authored-landscape": "node --import tsx scripts/test-sl01b-authored-landscape.mts && node --import tsx scripts/test-sl01b-landscape-renderer.mts",
-    "test:sl01c-authored-images": "node --import tsx scripts/test-sl01c-authored-image-assets.mts && node --import tsx scripts/test-sl01c-authored-image-renderer.mts",
+    "test:sl01c-authored-images": "node --import tsx scripts/test-sl01c-authored-image-assets.mts && node --import tsx scripts/test-sl01c-authored-image-renderer.mts && node --import tsx scripts/test-authored-diagram-focus.mts",
     "test:sl01d-authored-revisions": "node --import tsx scripts/test-sl01d-authored-revisions.mts",
     "test:sl01e3-authored-music": "node --import tsx scripts/test-sl01e3-music-source.mts && node --import tsx scripts/test-sl01e3-authored-music.mts && node --import tsx scripts/test-sl01e3-mix-copy.mts",
     "test:sl02a-authored-direction": "node --import tsx scripts/test-sl02a-authored-direction.mts",

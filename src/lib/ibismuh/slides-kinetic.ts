@@ -53,7 +53,7 @@ import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
 import { storyCaptionLayout } from "./story-caption-style";
 import { frameCountOf } from "./anim/clock";
-import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, assertDiagramFocusProof, type DiagramFocusProof, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -489,6 +489,8 @@ export interface KineticClipItem {
   imageUrl?: string | null;
   /** Immutable private copied bytes, only the explicit V3 authored path. */
   authoredImage?: AuthoredSlideImagePresentation & {sha256:string};
+  /** Internal proof only; no persisted authoring caller. */
+  diagramFocus?:DiagramFocusProof;
 }
 
 /** Internal diagnostics only, not an editor or API setting. Raw hashes are
@@ -530,6 +532,7 @@ function reuseAuthoredRaster(previous:string,next:string):void {
   }
 }
 
+export interface DiagramGeometryFrame {sceneIndex:number;frame:number;bitmapWidth:number;bitmapHeight:number;bitmapArea:number;opacity:number;titleGap:number;contained:boolean;focusRecipeApplied:boolean;}
 export interface RenderKineticClipsOptions {
   outDir: string;
   brand?: SlideBrand | null;
@@ -545,6 +548,7 @@ export interface RenderKineticClipsOptions {
   /** Explicit internal benchmark opt-out; production strict authored defaults on. */
   disableExactAuthoredRasterReuse?: boolean;
   onAuthoredRasterReceipt?: (receipt:AuthoredRasterReceipt)=>void;
+  onDiagramGeometry?: (receipt:DiagramGeometryFrame)=>void;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
@@ -560,6 +564,10 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
       return null;
     }
   };
+  if(item.diagramFocus!==undefined){
+    if(!opts.strictAuthored||opts.fps!==30||kineticCameraKind(item.scene,opts.motion)!=="hold"||kineticCameraAmp(opts.motion)!==0||!item.imageUrl)throw new Error("Invalid internal diagram focus clip");
+    assertDiagramFocusProof(item.diagramFocus,item.spec,opts.aspect??"9:16",item.authoredImage,!!opts.authoredCaptions,opts.brand);
+  }
   const camera = {
     kind: kineticCameraKind(item.scene, opts.motion),
     amp: kineticCameraAmp(opts.motion),
@@ -579,6 +587,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         ...(opts.aspect === "16:9" ? {aspect:opts.aspect,landscapeLayoutVersion:AUTHORED_LANDSCAPE_LAYOUT_VERSION,geometry:authoredSlideGeometry(opts.aspect)} : {}),
         ...(item.authoredImage ? {authoredImage:item.authoredImage,authoredImageLayoutVersion:AUTHORED_IMAGE_LAYOUT_VERSION} : {}),
         ...(opts.authoredCaptions?{authoredCaptionLayoutVersion:AUTHORED_CAPTION_LAYOUT_VERSION}:{}),
+        ...(item.diagramFocus?{diagramFocus:item.diagramFocus}:{}),
       })
     )
     .digest("hex");
@@ -671,7 +680,7 @@ export async function renderKineticSlideClips(
         if(item.authoredImage&&!opts.strictAuthored||opts.strictAuthored&&item.spec.useImage&&!item.authoredImage)throw new Error("Invalid authored image renderer binding");
         const imageDataUri = await dataUriFromFile(item.imageUrl);
         if(item.authoredImage&&!imageDataUri)throw new Error("Verified authored image is unavailable");
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions);
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions,item.diagramFocus);
         const context = await browser.newContext({
           viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
@@ -705,8 +714,26 @@ export async function renderKineticSlideClips(
             if (f % 12 === 0) await opts.checkCancelled?.();
             const tMs = (f / fps) * 1000;
             const payload = slideFrameAt(item.spec, tMs, item.durationMs, camera, opts.strictAuthored);
+            // The complete single bitmap remains fixed and uncropped. Its
+            // normal entrance opacity reveals it, without invented component motion.
+            if(item.diagramFocus){payload.focalDy=0;payload.focalScale=1;for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
             const exactState=JSON.stringify(payload);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
+            if(item.authoredImage&&item.spec.layout==="photo"&&(item.diagramFocus||opts.onDiagramGeometry)){
+              const receipt=await page.evaluate(({width,height})=>{
+                const img=document.querySelector<HTMLImageElement>(".photo-card img"),card=document.querySelector<HTMLElement>(".photo-card"),title=document.querySelector<HTMLElement>(".headline");if(!img||!card||!title||!img.naturalWidth||!img.naturalHeight)throw Error("Missing diagram geometry");
+                const b=img.getBoundingClientRect(),c=card.getBoundingClientRect(),t=title.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight,bitmapWidth=Math.min(b.width,b.height*ratio),bitmapHeight=bitmapWidth/ratio,top=b.top+(b.height-bitmapHeight)/2,left=b.left+(b.width-bitmapWidth)/2;
+                const words=Array.from(title.querySelectorAll("[data-w]")).map(el=>el.getBoundingClientRect());
+                const titleBottom=Math.max(t.bottom,...words.map(rect=>rect.bottom));
+                const contained=getComputedStyle(img).objectFit==="contain"&&getComputedStyle(img).objectPosition==="50% 50%"&&left>=0&&top>=0&&left+bitmapWidth<=width&&top+bitmapHeight<=height&&left>=c.left-0.1&&top>=c.top-0.1&&left+bitmapWidth<=c.right+0.1&&top+bitmapHeight<=c.bottom+0.1&&t.left>=0&&t.top>=0&&t.right<=width&&titleBottom<=height&&title.scrollWidth<=title.clientWidth+1&&words.every(w=>w.left>=0&&w.right<=width&&w.top>=0&&w.bottom<=height);
+                const stage=document.querySelector<HTMLElement>(".stage"),intro=document.querySelector<HTMLElement>(".image-intro");
+                const bodyStyle=getComputedStyle(document.body),stageStyle=stage?getComputedStyle(stage):null,introStyle=intro?getComputedStyle(intro):null,cardStyle=getComputedStyle(card),titleStyle=getComputedStyle(title);
+                const focusRecipeApplied=document.body.dataset.diagramFocus==="diagram-focus-v1"&&document.body.dataset.authoredImage==="v3"&&document.body.dataset.aspect==="16:9"&&document.body.dataset.layout==="photo"&&bodyStyle.backgroundColor==="rgb(16, 31, 56)"&&bodyStyle.backgroundImage==="none"&&bodyStyle.color==="rgb(241, 247, 255)"&&stageStyle?.display==="flex"&&stageStyle.flexDirection==="column"&&stageStyle.gap==="20px"&&stageStyle.paddingTop==="32px"&&stageStyle.paddingLeft==="80px"&&introStyle?.display==="flex"&&introStyle.height==="112px"&&introStyle.alignItems==="center"&&titleStyle.fontSize==="76px"&&titleStyle.textAlign==="center"&&titleStyle.whiteSpace==="nowrap"&&cardStyle.width==="1344px"&&cardStyle.maxWidth==="1344px"&&cardStyle.height==="840px"&&cardStyle.flexShrink==="0"&&cardStyle.padding==="0px"&&!document.querySelector(".source,.badge,.footer");
+                return {bitmapWidth,bitmapHeight,bitmapArea:bitmapWidth*bitmapHeight,opacity:Number(cardStyle.opacity),titleGap:top-titleBottom,contained,focusRecipeApplied};
+              },geometry);
+              if(item.diagramFocus&&(!receipt.focusRecipeApplied||!receipt.contained||receipt.titleGap<12||receipt.bitmapWidth>1344.1||receipt.bitmapHeight>840.1))throw Error("Diagram focus frame exceeds contained visual/title geometry");
+              opts.onDiagramGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
+            }
             if(captionBandTop!==null){
               // The entire actual animated composition, including source
               // credits and nested letters, must remain above the reserved
@@ -718,7 +745,7 @@ export async function renderKineticSlideClips(
               if(!safe)throw new Error("Authored caption-safe slide content overlaps the reserved caption band");
             }
             if (opts.strictAuthored && f === frames - 1) {
-              const fits = item.authoredImage ? await page.evaluate(({width,height,landscape})=>{
+              const fits = item.authoredImage ? await page.evaluate(({width,height,landscape,diagramFocus})=>{
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.image-intro,.image-steps-text,.photo-card,.photo-card img,.step-row .label,.step-row .n,[data-w]"));
                 const textFits=nodes.every(el=>{
                   const b=el.getBoundingClientRect();
@@ -728,9 +755,9 @@ export async function renderKineticSlideClips(
                 const photo=document.querySelector(".photo-card")?.getBoundingClientRect();
                 const text=document.querySelector(".image-intro,.image-steps-text,.headline")?.getBoundingClientRect();
                 const source=document.querySelector(".source")?.getBoundingClientRect();
-                const separated=photo&&text&&(landscape?photo.right<text.left||text.right<photo.left:photo.bottom<text.top||text.bottom<photo.top);
+                const separated=photo&&text&&(landscape&&!diagramFocus?photo.right<text.left||text.right<photo.left:photo.bottom<text.top||text.bottom<photo.top);
                 return textFits&&separated&&(!source||nodes.filter(el=>el!==document.querySelector(".source")).every(el=>el.getBoundingClientRect().bottom<source.top));
-              },{...geometry,landscape}) : landscape ? await page.evaluate(() => {
+              },{...geometry,landscape,diagramFocus:!!item.diagramFocus}) : landscape ? await page.evaluate(() => {
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.landscape-intro,.step-row .label,.step-row .n,.bar-label,.bar-value,[data-w],[data-k=counter-value]"));
                 const textFits=nodes.every(el=>{
                   const box=el.getBoundingClientRect();

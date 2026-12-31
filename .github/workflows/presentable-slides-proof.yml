@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   visual-proof:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' && github.run_attempt == '1'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production') && github.run_attempt == '1'
     name: Native 30s Slides visual proof (local-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 80
@@ -163,9 +163,11 @@ jobs:
         timeout-minutes: 43
         env:
           STUDIO_SLIDES_VISUAL_PROOF: '1'
+          STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' && '1' || '0' }}
+          STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' && '1' || '0' }}
         run: node --import tsx scripts/prove-presentable-authored-slides.mts
       - name: Upload verified benign visual evidence only
-        if: success()
+        if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling'
         uses: actions/upload-artifact@v7
         with:
           name: presentable-slides-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -178,4 +180,34 @@ jobs:
             ${{ steps.fixture.outputs.evidence }}/settled-slide-*.png
             ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
             ${{ steps.fixture.outputs.evidence }}/preview-parity-psnr.txt
+            ${{ steps.fixture.outputs.evidence }}/receipt.json
+      - name: Upload private native diagram proof evidence only
+        if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus'
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagram-focus-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ steps.fixture.outputs.evidence }}/diagram-baseline-scene-1.mp4
+            ${{ steps.fixture.outputs.evidence }}/diagram-focus-scene-1.mp4
+            ${{ steps.fixture.outputs.evidence }}/diagram-focus-30s.mp4
+            ${{ steps.fixture.outputs.evidence }}/diagram-preview-parity.txt
+            ${{ steps.fixture.outputs.evidence }}/diagram-comparison.png
+            ${{ steps.fixture.outputs.evidence }}/diagram-geometry.json
+            ${{ steps.fixture.outputs.evidence }}/receipt.json
+      - name: Upload normal versioned diagram production evidence
+        if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production'
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagram-production-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ steps.fixture.outputs.evidence }}/laptop-cooling-30s.mp4
+            ${{ steps.fixture.outputs.evidence }}/preview-scene-1.mp4
+            ${{ steps.fixture.outputs.evidence }}/preview-scene-4.mp4
+            ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
+            ${{ steps.fixture.outputs.evidence }}/preview-parity-scene-1.txt
+            ${{ steps.fixture.outputs.evidence }}/preview-parity-scene-4.txt
             ${{ steps.fixture.outputs.evidence }}/receipt.json
