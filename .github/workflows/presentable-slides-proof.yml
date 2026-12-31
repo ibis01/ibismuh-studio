@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   visual-proof:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' || github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial') && github.run_attempt == '1'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' || github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' || github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial-r2') && github.run_attempt == '1'
     name: Native 30s Slides visual proof (local-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 80
@@ -160,7 +160,7 @@ jobs:
         timeout-minutes: 8
         run: ./node_modules/.bin/playwright install chromium
       - name: Fetch only reviewed CC0 photo bytes for the offline fixture
-        if: github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial'
+        if: github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial-r2'
         timeout-minutes: 4
         run: |
           set -euo pipefail
@@ -186,7 +186,7 @@ jobs:
           STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-focus' && '1' || '0' }}
           STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-diagram-production' && '1' || '0' }}
           STUDIO_SLIDES_REAL_PHOTO_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-real-photos' && '1' || '0' }}
-          STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF: ${{ github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial' && '1' || '0' }}
+          STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF: ${{ (github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial-r2') && '1' || '0' }}
         run: node --import tsx scripts/prove-presentable-authored-slides.mts
       - name: Upload verified benign visual evidence only
         if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-laptop-cooling'
@@ -247,7 +247,7 @@ jobs:
             ${{ steps.fixture.outputs.evidence }}/preview-parity-psnr.txt
             ${{ steps.fixture.outputs.evidence }}/receipt.json
       - name: Upload private photographic editorial composition proof
-        if: success() && github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial'
+        if: success() && (github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial' || github.event.pull_request.head.ref == 'proof/presentable-slides-photo-editorial-r2')
         uses: actions/upload-artifact@v7
         with:
           name: photo-editorial-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
