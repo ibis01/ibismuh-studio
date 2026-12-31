@@ -29,8 +29,9 @@
  * edit that moves the arithmetic without the record fails here.
  *
  * ADDITIVE-ABSENT (the slice's own law): the law and the lens land; the
- * scaffold FLIP does not. The scaffold default stays 1.8 — every existing
- * fixture, golden, and pin composes byte-identically — and the flip (the
+ * scaffold FLIP does not. Upstream commit 469762808 subsequently set the
+ * production scaffold to 1.5 from its own rendered evidence. Pin 6 preserves
+ * that accepted value independently of the candidate law; the flip (the
  * scaffold riding wbScaffoldHandScale) is the deliberate next act, gated
  * on the audit's acceptance path (the lens calibrated on p1 first, the
  * re-rendered WB-G p4/p5 against the ≤22% gate, the Appendix B human
@@ -54,9 +55,9 @@
  *      check against the evidence that calibrated it).
  *   5. DENSE — wbScaffoldHandScale auto-reduces from exactly 8 total
  *      placements (7 → base, 8 → ×0.85 floored, saturated beyond).
- *   6. ADDITIVE-ABSENT — the scaffold STILL rides 1.8 at every board size
- *      this battery builds (sparse and dense alike): the legacy contract
- *      composes byte-identically; the law value rides wbScaffoldHandScale,
+ *   6. ADDITIVE-ABSENT — the scaffold rides the accepted upstream 1.5 at
+ *      every board size this battery builds (sparse and dense alike).
+ *      The candidate law value rides wbScaffoldHandScale,
  *      ready but not wired; and the flip's one-line diff is named in the
  *      law module's own receipt.
  *   7. PRECEDENCE — a chosen profile's hand recipe wins over any default
@@ -202,13 +203,13 @@ async function main(): Promise<void> {
   });
 
   // ------------------------------------------------------------------
-  await pin("pin 6 — ADDITIVE-ABSENT: the scaffold still rides 1.8 (the flip is not wired)", () => {
+  await pin("pin 6 — ADDITIVE-ABSENT: preserve the upstream 1.5 scaffold (candidate law is not wired)", () => {
     const sparseScenes = [{ index: 1, title: "The law board", narration: "one two three four five" }];
     const sparse = scaffoldWhiteboardProject({ scenes: sparseScenes, topic: "hand mass law sparse" });
     const sparseAgain = scaffoldWhiteboardProject({ scenes: sparseScenes, topic: "hand mass law sparse" });
     eq(JSON.stringify(sparse), JSON.stringify(sparseAgain), "sparse scaffold is deterministic");
     eq(sparse.hand.style, "photo", "the scaffold's style is the photo hand");
-    eq(sparse.hand.scale, 1.8, "the scaffold default is STILL the recorded G2 value (byte-identical legacy contract)");
+    eq(sparse.hand.scale, 1.5, "the sparse scaffold preserves the upstream 469762808 production default");
 
     const richScenes = Array.from({ length: 5 }, (_, i) => ({
       index: i + 1,
@@ -222,7 +223,7 @@ async function main(): Promise<void> {
       ][i],
     }));
     const rich = scaffoldWhiteboardProject({ scenes: richScenes, topic: "hand mass law dense" });
-    eq(rich.hand.scale, 1.8, "the dense scaffold ALSO still rides 1.8 — the flip is gated on the acceptance evidence");
+    eq(rich.hand.scale, 1.5, "the dense scaffold preserves the upstream production default, without activating the candidate law");
     // The flip's ready value, computed for both fixtures (what the ONE-LINE
     // diff will emit when the acceptance evidence lands) — each fixture's
     // value follows ITS OWN placement count through the same law:
