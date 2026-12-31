@@ -351,11 +351,80 @@ const v8SourceLineage={
     ]
   }
 } as const;
-export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string){
+// V9 role admission changes only the two previously pinned source files.
+// Reverse exact reviewed V9 changes to the V8 bytes, then run the unchanged V8
+// and original source hash checks. No source path is exempt from validation.
+const v9SourceLineage={
+  "src/lib/ibismuh/authored-slides-source.ts": {
+    "predecessorSha256": "230fe99c566a74ce4d0277cd66d5e852688093891d032e302a3c460678b34919",
+    "predecessorGitBlob": "55db5382bfe1862dfbbb3788881272f963f241eb",
+    "currentSha256": "2e37f98bacb065058810995da547b92b2d5ccaa987eb7909409ff60af43e37bb",
+    "currentGitBlob": "0a49deaec86241fb50dc18d3f85360551d793eb1",
+    "changes": [
+      {
+        "original": "import { diagramFocusEligible } from \"./authored-slides-contract\";\nimport type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding } from \"./authored-slides-contract\";\n",
+        "reviewed": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck } from \"./authored-slides-contract\";\nimport type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding,AuthoredPhotoEditorialRole } from \"./authored-slides-contract\";\n"
+      },
+      {
+        "original": "",
+        "reviewed": " const editorialScenes=new Map<string,AuthoredPhotoEditorialRole>();\n"
+      },
+      {
+        "original": "     if(r.presentation!==\"diagram-focus-v1\"||!image||!diagramFocusEligible({aspect:input.aspect===\"16:9\"?\"16:9\":\"9:16\",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse(\"Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format\");\n     focusScenes.add(sceneRef);\n",
+        "reviewed": "     if(r.presentation===\"diagram-focus-v1\"){\n       if(!image||!diagramFocusEligible({aspect:input.aspect===\"16:9\"?\"16:9\":\"9:16\",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse(\"Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format\");\n       focusScenes.add(sceneRef);\n     }else{\n       if(!isAuthoredPhotoEditorialRole(r.presentation)||!image||!photoEditorialEligible(r.presentation,{aspect:input.aspect===\"16:9\"?\"16:9\":\"9:16\",narrated,captions:input.captions===true,music:!!controls,layout:String(layout),headline,fit:image.fit,image}))return refuse(\"Photo editorial presentation requires an eligible contained photo, concise title, landscape output, and silent or captioned local narration without music\");\n       editorialScenes.set(sceneRef,r.presentation);\n     }\n"
+      },
+      {
+        "original": "",
+        "reviewed": " if(editorialScenes.size){\n   if(focusScenes.size)return refuse(\"Diagram focus and editorial photo roles cannot share a deck; explicitly reset one recipe\");\n   const editorialRows=rows.map(r=>({...r,...(editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));\n   if(narrated){\n     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n     return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};\n   }\n   const body={version:9 as const,audioMode:\"silent\" as const,aspect:\"16:9\" as const,rows:editorialRows};\n   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};\n }\n"
+      },
+      {
+        "original": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)||(deck.version===2||deck.version===8)&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n",
+        "reviewed": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)||(deck.version===2||deck.version===8||deck.version===9)&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n"
+      },
+      {
+        "original": " if(Object.keys(deck).some(k=>!(deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n",
+        "reviewed": " if(deck.version===9&&deck.audioMode!==\"silent\"&&deck.audioMode!==\"narrated-captioned\")return refuse(\"Invalid editorial audio mode\",409);\n if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n"
+      },
+      {
+        "original": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)return refuse(\"Legacy deck cannot carry an image\",409);\n",
+        "reviewed": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return refuse(\"Legacy deck cannot carry an image\",409);\n"
+      },
+      {
+        "original": "   if(r.presentation!==undefined&&deck.version!==8)return refuse(\"Historical deck cannot carry diagram focus\",409);\n",
+        "reviewed": "   if(r.presentation!==undefined&&(deck.version===8?r.presentation!==\"diagram-focus-v1\":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse(\"Historical or mismatched deck cannot carry a photo presentation\",409);\n"
+      },
+      {
+        "original": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(deck.version===4||deck.version===5||deck.version===6?{voice:deck.voice}:{}) ,...(deck.version===5||deck.version===6&&deck.captionMode===\"burned\"?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n",
+        "reviewed": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n"
+      }
+    ]
+  },
+  "src/lib/ibismuh/authored-slide-assets.ts": {
+    "predecessorSha256": "657f18bd2aeaef7ac85f7f675c0300be30a2a3ac8961646c5f06ac0d5b14e83a",
+    "predecessorGitBlob": "224fb89bc05793f030e0ddfa389f522aeb88704c",
+    "currentSha256": "17d1ab82edd2bf8293643d1458538ab9d24a11ac063ab169afcb52e9768b47fe",
+    "currentGitBlob": "2f7230651c298f582ee3a6782b4df51d0473da1f",
+    "changes": [
+      {
+        "original": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)return result;\n",
+        "reviewed": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return result;\n"
+      }
+    ]
+  }
+} as const;
+export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ const v9=v9SourceLineage[path];
+ if(currentSha256===v9.currentSha256){
+  assert.equal(currentGitBlob,v9.currentGitBlob,"Reviewed V9 source blob changed");
+  const prior=reverseExact(current,v9.changes);
+  assert.equal(sha(prior),v9.predecessorSha256,"V9 source must reverse to exact V8 SHA");assert.equal(blob(prior),v9.predecessorGitBlob,"V9 source must reverse to exact V8 Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,"V8-diagram-focus-reversible");
+  return {kind:"V9-photo-editorial-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  if(currentSha256===pinned.originalSha256){
   assert.equal(currentGitBlob,pinned.originalGitBlob,"Original frozen V8 predecessor blob changed");
   return {kind:"original",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};

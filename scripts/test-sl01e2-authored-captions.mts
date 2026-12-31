@@ -5,12 +5,14 @@ import { randomBytes,createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { NextRequest } from "next/server";
 const mark="sl01e2"+randomBytes(4).toString("hex"),secret=randomBytes(32).toString("hex"),root=await fs.mkdtemp(path.join(os.tmpdir(),"sl01e2-fixture-"));
 process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=root;process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";process.env.IBISMUH_STUDIO_ENQUEUE_ONLY="1";
 delete process.env.IBISMUH_LOCAL_TTS_PYTHON;delete process.env.IBISMUH_LOCAL_TTS_MODEL_DIR;
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
 const {signToken}=await import("../src/lib/ibismuh/auth-token");
+const {POST:uploadPhoto}=await import("../src/app/api/videos/authored-slide-assets/route");
 const {POST:create}=await import("../src/app/api/videos/authored-slides/route");
 const {POST:save}=await import("../src/app/api/videos/[id]/authored-slides/revisions/route");
 const {GET:state,POST:action}=await import("../src/app/api/videos/[id]/authored-slides/narration/route");
@@ -114,11 +116,38 @@ try{
  const oldApproved=JSON.parse(approved.authoredSlideNarrationJson??"");await db.video.update({where:{id},data:{authoredSlideNarrationJson:JSON.stringify({...oldApproved,approval:null})}});assert.equal((await newState()).status,409);await db.video.update({where:{id},data:{authoredSlideNarrationJson:approved.authoredSlideNarrationJson}});
  const {fingerprint:unused,...refBody}=ref;assert.equal(unused,ref.fingerprint);
  const unrelated=await db.video.create({data:{organizationId:foreign.ctx.organizationId,topic:"Foreign take",niche:"fixture"}});const fake={...refBody,sourceVideoId:unrelated.id};await db.video.update({where:{id:newId},data:{authoredSlideNarrationJson:JSON.stringify({...fake,fingerprint:sha(canonicalStringify(fake))})}});assert.equal((await newState()).status,409);await db.video.update({where:{id:newId},data:{authoredSlideNarrationJson:newRow.authoredSlideNarrationJson}});
+ // Explicit V9 captioned photo revision uses the same real auth/rights path
+ // and the exact existing fictional approved non-speech source (no TTS).
+ const photoBytes=await sharp({create:{width:480,height:640,channels:3,background:"#3764aa"}}).png().toBuffer();
+ const form=new FormData();form.append("file",new File([new Uint8Array(photoBytes)],"fictional-v9.png",{type:"image/png"}));form.append("rights","owned");form.append("attested","true");form.append("creator","Fictional V9 test author");
+ const uploaded=await uploadPhoto(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+owner.token},body:form}));assert.equal(uploaded.status,201,await uploaded.clone().text());
+ const asset=(await uploaded.json()).asset;
+ const v9Input={...source,captions:true,expectedFingerprint:newFp,rows:source.rows.map((r,i)=>i===1?{...r,layout:"photo",image:{assetId:asset.assetId,fit:"contain"},presentation:"portrait-detail-v1"}:r)};
+ const voiceJobs=await db.job.count({where:{kind:"voiceover",organizationId:owner.ctx.organizationId}});
+ assert.equal((await save(req(base(newId)+"/authored-slides/revisions",foreign.token,v9Input),scope(newId))).status,404);
+ const v9Response=await save(req(base(newId)+"/authored-slides/revisions",owner.token,v9Input),scope(newId));assert.equal(v9Response.status,201,await v9Response.clone().text());
+ const v9=(await v9Response.json()).video,v9Id=String(v9.id),v9Fp=String(v9.authoredSlideDeck.fingerprint);
+ assert.equal(v9.authoredSlideDeck.version,9);assert.equal(v9.authoredSlideDeck.audioMode,"narrated-captioned");assert.equal(v9.authoredSlideDeck.rows[1].presentation,"portrait-detail-v1");
+ assert.equal((await save(req(base(newId)+"/authored-slides/revisions",owner.token,v9Input),scope(newId))).status,409);
+ const v9Status=await state(req(nurl(v9Id),owner.token),scope(v9Id));assert.equal(v9Status.status,200);const v9Narration=await v9Status.json();
+ assert.equal(v9Narration.narration.approved,true);assert.equal(v9Narration.narration.receipt.sourceHash,assembled.receipt.sourceHash);assert.deepEqual(v9Narration.captions.cues,v5.captions.cues);
+ assert.equal(await db.job.count({where:{kind:"voiceover",organizationId:owner.ctx.organizationId}}),voiceJobs);
+ assert.equal((await preview(req(base(v9Id)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:newFp}),scope(v9Id))).status,409);
+ assert.equal((await preview(req(base(v9Id)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:v9Fp}),scope(v9Id))).status,202);
+ let v9Job=await db.job.findFirstOrThrow({where:{entityId:v9Id,status:"pending"}});assert.deepEqual(JSON.parse(v9Job.payload??""),{authoredSlides:{fingerprint:v9Fp,sceneRef:"s2",narrationFingerprint:v9Narration.narration.fingerprint,captionFingerprint:v9Narration.captions.fingerprint}});
+ assert.equal((await cancel(req(base(v9Id)+"/cancel",owner.token,{}),scope(v9Id))).status,200);
+ assert.equal((await render(req(base(v9Id)+"/render",owner.token,{...finalV5,expectedFingerprint:v9Fp}),scope(v9Id))).status,202);
+ v9Job=await db.job.findFirstOrThrow({where:{entityId:v9Id,status:"pending"}});assert.deepEqual(JSON.parse(v9Job.payload??""),{authoredSlides:{fingerprint:v9Fp,sceneRef:null,narrationFingerprint:v9Narration.narration.fingerprint,captionFingerprint:v9Narration.captions.fingerprint}});
+ assert.equal((await cancel(req(base(v9Id)+"/cancel",owner.token,{}),scope(v9Id))).status,200);
+ await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"restricted"}});assert.equal((await render(req(base(v9Id)+"/render",owner.token,{...finalV5,expectedFingerprint:v9Fp}),scope(v9Id))).status,409);
+ // Explicit reset removes the photo role and returns exact historical V5
+ // content while preserving both old immutable revisions.
+ const reset=await save(req(base(v9Id)+"/authored-slides/revisions",owner.token,{...source,captions:true,expectedFingerprint:v9Fp}),scope(v9Id));assert.equal(reset.status,201,await reset.clone().text());const resetVideo=(await reset.json()).video,resetId=String(resetVideo.id);assert.equal(resetVideo.authoredSlideDeck.version,5);assert.equal(resetVideo.authoredSlideDeck.fingerprint,newFp);
  // A changed text/clock receives no reused approval; V5 previews and final
  // refuse until newly measured & approved via the normal voice path.
  const edit={...source,captions:true,expectedFingerprint:newFp,rows:source.rows.map((r,i)=>i===0?{...r,narration:"Changed sentence."}:r)};
- const altered=await save(req(base(newId)+"/authored-slides/revisions",owner.token,edit),scope(newId));assert.equal(altered.status,201,await altered.clone().text());const alteredVideo=(await altered.json()).video,alteredId=String(alteredVideo.id);const fresh=await db.video.findUniqueOrThrow({where:{id:alteredId}});assert.equal(fresh.hasVoiceover,false);assert.equal(fresh.authoredSlideNarrationJson,null);assert.equal((await preview(req(base(alteredId)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:alteredVideo.authoredSlideDeck.fingerprint}),scope(alteredId))).status,409);assert.equal((await render(req(base(alteredId)+"/render",owner.token,{...finalV5,expectedFingerprint:alteredVideo.authoredSlideDeck.fingerprint}),scope(alteredId))).status,409);
+ const altered=await save(req(base(resetId)+"/authored-slides/revisions",owner.token,edit),scope(resetId));assert.equal(altered.status,201,await altered.clone().text());const alteredVideo=(await altered.json()).video,alteredId=String(alteredVideo.id);const fresh=await db.video.findUniqueOrThrow({where:{id:alteredId}});assert.equal(fresh.hasVoiceover,false);assert.equal(fresh.authoredSlideNarrationJson,null);assert.equal((await preview(req(base(alteredId)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:alteredVideo.authoredSlideDeck.fingerprint}),scope(alteredId))).status,409);assert.equal((await render(req(base(alteredId)+"/render",owner.token,{...finalV5,expectedFingerprint:alteredVideo.authoredSlideDeck.fingerprint}),scope(alteredId))).status,409);
  assert.equal((await newState()).status,200);assert.equal((await audio(req(nurl(id)+"/audio",owner.token),scope(id))).status,200);
  assert.equal(networkCalls,0);assert.equal(await db.usageRecord.count({where:{organizationId:owner.ctx.organizationId}}),0);
- console.log("PASS SL01E2 canonical V5 exact retained measured caption windows, same-lineage immutable approval, no new voice job, exact SRT/queue, foreign/tamper/refusal, source edit invalidation; synthetic PCM only");
+ console.log("PASS SL01E2 canonical V5/V9 exact retained measured caption windows, same-lineage immutable approval, no new voice job, exact SRT/queue, foreign/tamper/refusal, source edit invalidation; synthetic PCM only");
 }finally{globalThis.fetch=before;for(const id of orgs)await db.organization.delete({where:{id}}).catch(()=>undefined);for(const id of users)await db.user.delete({where:{id}}).catch(()=>undefined);await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

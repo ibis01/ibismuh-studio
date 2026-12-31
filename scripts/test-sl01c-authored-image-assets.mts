@@ -20,6 +20,8 @@ const {signToken,createSignedToken,SESSION_COOKIE}=await import("../src/lib/ibis
 const {POST:upload,GET:list}=await import("../src/app/api/videos/authored-slide-assets/route");
 const {GET:image}=await import("../src/app/api/media-assets/[id]/route");
 const {POST:create}=await import("../src/app/api/videos/authored-slides/route");
+const {POST:saveRevision}=await import("../src/app/api/videos/[id]/authored-slides/revisions/route");
+const {POST:render}=await import("../src/app/api/videos/[id]/render/route");
 const {GET:state,POST:preview}=await import("../src/app/api/videos/[id]/authored-slides/route");
 const {POST:cancel}=await import("../src/app/api/videos/[id]/cancel/route");
 const {GET:mp4}=await import("../src/app/api/videos/[id]/mp4/route");
@@ -113,6 +115,46 @@ try{
  assert.throws(()=>readAuthoredSlidesDeck(JSON.stringify({...deck,rows:deck.rows.map((r:{image?:unknown},i:number)=>i===0?{...r,image:{...deck.rows[0].image,fit:"cover"}}:r)})));
  const landscape=await create(request(sourceUrl,owner.token,{...base,aspect:"16:9"}));assert.equal(landscape.status,201);
  const l=(await landscape.json()).video.authoredSlideDeck;assert.equal(l.aspect,"16:9");assert.notEqual(l.fingerprint,deck.fingerprint);
+ // V9 ordinary authenticated create, revision and queue admission. Only the
+ // owner-selected role is persisted; worker resolves the exact bound bytes.
+ const editorialInput={...base,aspect:"16:9",rows:[{...base.rows[0],image:{assetId:cc0.assetId,fit:"contain"},presentation:"landscape-detail-v1"},...base.rows.slice(1)]};
+ assert.equal((await create(request(sourceUrl,owner.token,{...editorialInput,rows:[{...editorialInput.rows[0],image:{assetId:other.assetId,fit:"contain"}},...base.rows.slice(1)]}))).status,404);
+ assert.equal((await create(request(sourceUrl,owner.token,{...editorialInput,photoEditorialProof:{s1:"landscape-detail-v1"}}))).status,400);
+ const editorialCreated=await create(request(sourceUrl,owner.token,editorialInput));assert.equal(editorialCreated.status,201,await editorialCreated.clone().text());
+ const editorialVideo=(await editorialCreated.json()).video,editorialId=String(editorialVideo.id),editorialDeck=editorialVideo.authoredSlideDeck,editorialCtx={params:Promise.resolve({id:editorialId})},editorialPath="/api/videos/"+editorialId;
+ assert.equal(editorialDeck.version,9);assert.equal(editorialDeck.audioMode,"silent");assert.equal(editorialDeck.rows[0].presentation,"landscape-detail-v1");assert.equal(editorialDeck.rows[0].image.contentHash,cc0.contentHash);
+ assert.equal((await preview(request(editorialPath+"/authored-slides",owner.token,{action:"preview",sceneRef:"s1",expectedFingerprint:deck.fingerprint}),editorialCtx)).status,409);
+ assert.equal((await preview(request(editorialPath+"/authored-slides",owner.token,{action:"preview",sceneRef:"s1",expectedFingerprint:editorialDeck.fingerprint}),editorialCtx)).status,202);
+ const v9Job=await db.job.findFirstOrThrow({where:{entityId:editorialId,status:"pending"}}),v9Lease=await claimJob(v9Job.id,"sl01c-v9-fixture");assert.equal(v9Lease.claimed,true);
+ const persistedV9=await db.video.findUniqueOrThrow({where:{id:editorialId}});
+ await db.mediaAsset.update({where:{id:cc0.assetId},data:{rightsStatus:"restricted"}});
+ await withCtx(owner.ctx,async()=>{await assert.rejects(runWithJobLease(v9Job.id,v9Lease.leaseToken,()=>runAuthoredSlidesJob(persistedV9,{fingerprint:editorialDeck.fingerprint,sceneRef:"s1"})),/rights/);});
+ assert.equal((await cancel(request(editorialPath+"/cancel",owner.token,{}),editorialCtx)).status,200);await db.job.update({where:{id:v9Job.id},data:{status:"cancelled",endedAt:new Date()}});
+ await db.mediaAsset.update({where:{id:cc0.assetId},data:{rightsStatus:"approved"}});
+ assert.equal((await render(request(editorialPath+"/render",owner.token,{mode:"slides",expectedFingerprint:editorialDeck.fingerprint,music:false,subtitles:false}),editorialCtx)).status,202);
+ assert.equal((await cancel(request(editorialPath+"/cancel",owner.token,{}),editorialCtx)).status,200);
+ // Transport-only receipt fixture, not native geometry or video evidence.
+ // Ordinary non-role scene in a V9 deck uses an explicitly empty QC receipt.
+ assert.equal((await preview(request(editorialPath+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:editorialDeck.fingerprint}),editorialCtx)).status,202);
+ const standardJob=await db.job.findFirstOrThrow({where:{entityId:editorialId,status:"pending"}}),standardLease=await claimJob(standardJob.id,"sl01c-v9-standard-fixture");assert.equal(standardLease.claimed,true);
+ assert.equal((await cancel(request(editorialPath+"/cancel",owner.token,{}),editorialCtx)).status,200);await db.job.update({where:{id:standardJob.id},data:{status:"cancelled",endedAt:new Date()}});
+ const transport=Buffer.from("synthetic V9 receipt fixture, not a render");
+ const roleKey=`${editorialId}/authored/${editorialDeck.fingerprint}/s1-${v9Job.id}-1.mp4`,standardKey=`${editorialId}/authored/${editorialDeck.fingerprint}/s2-${standardJob.id}-1.mp4`;
+ await fs.mkdir(path.dirname(path.join(root,roleKey)),{recursive:true});await fs.writeFile(path.join(root,roleKey),transport);await fs.writeFile(path.join(root,standardKey),transport);
+ const ratio=editorialDeck.rows[0].image.width/editorialDeck.rows[0].image.height,w=Math.min(1360,864*ratio),area=w*w/ratio;
+ const qc={sceneRef:"s1",role:"landscape-detail-v1",checkedFrames:60,minBitmapArea:area*.94*.94,maxBitmapArea:area,minTitleGap:30,minContrast:15,maxContentBottom:null,settledOpacity:1};
+ const roleReceipt={fingerprint:editorialDeck.fingerprint,sceneRef:"s1",key:roleKey,sha256:sha(transport),bytes:transport.length,frames:60,jobId:v9Job.id,leaseToken:1,version:9,aspect:"16:9",width:1920,height:1080,fps:30,audioStreams:0,blackFrames:0,photoEditorialQc:[qc]};
+ const standardReceipt={...roleReceipt,sceneRef:"s2",key:standardKey,frames:90,jobId:standardJob.id,photoEditorialQc:[]};
+ const setEditorialReceipts=(r:unknown,t:unknown)=>db.video.update({where:{id:editorialId},data:{authoredSlideArtifactsJson:JSON.stringify({s1:r,s2:t})}});
+ const rolePlayback=()=>mp4(request(editorialPath+"/mp4?variant=scene-preview&n=1",owner.token),editorialCtx),standardPlayback=()=>mp4(request(editorialPath+"/mp4?variant=scene-preview&n=2",owner.token),editorialCtx);
+ await setEditorialReceipts(roleReceipt,standardReceipt);assert.equal((await rolePlayback()).status,200);assert.equal((await standardPlayback()).status,200);
+ for(const bad of [{...roleReceipt,photoEditorialQc:undefined},{...roleReceipt,version:8},{...roleReceipt,photoEditorialQc:[]},...[{role:"portrait-detail-v1"},{sceneRef:"s2"},{checkedFrames:59},{minBitmapArea:1},{maxBitmapArea:area*2},{minTitleGap:11},{minContrast:4.49},{maxContentBottom:792},{settledOpacity:.99}].map(change=>({...roleReceipt,photoEditorialQc:[{...qc,...change}]}))]){
+   await setEditorialReceipts(bad,standardReceipt);assert.equal((await rolePlayback()).status,409);
+ }
+ await setEditorialReceipts(roleReceipt,{...standardReceipt,photoEditorialQc:[qc]});assert.equal((await standardPlayback()).status,409);
+ await setEditorialReceipts(roleReceipt,standardReceipt);
+ const reset=await saveRevision(request(editorialPath+"/authored-slides/revisions",owner.token,{...editorialInput,expectedFingerprint:editorialDeck.fingerprint,rows:[{...editorialInput.rows[0],presentation:undefined},...base.rows.slice(1)]}),editorialCtx);
+ assert.equal(reset.status,201,await reset.clone().text());const resetDeck=(await reset.json()).video.authoredSlideDeck;assert.equal(resetDeck.version,3);assert.equal(resetDeck.rows[0].presentation,undefined);assert.equal(readAuthoredSlidesDeck(persistedV9.authoredSlideDeckJson??"").fingerprint,editorialDeck.fingerprint);
  const materialized=await fs.mkdtemp(path.join(root,"attempt-"));
  await withCtx(owner.ctx,async()=>{const copies=await verifyAuthoredDeckImages(readAuthoredSlidesDeck(JSON.stringify(deck)),true,undefined,materialized);assert.equal(copies.size,3);const b=copies.get("s1");assert.ok(b);assert.equal(sha(await fs.readFile(b.path)),row.contentHash);assert.equal(b.width,97);});
  const statePath=`/api/videos/${videoId}/authored-slides`,mp4Path=`/api/videos/${videoId}/mp4?variant=scene-preview&n=2`;
