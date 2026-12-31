@@ -273,6 +273,17 @@ jobs:
       - name: Whiteboard profiles + subject benchmark battery (P5)
         run: npm run test:whiteboard-profiles
 
+      # M2 A1 — the whole-asset hand visual-mass law battery: the measured
+      # painted-extent model, the law arithmetic, the cap recomputed, the
+      # calibration band, the dense boundary, the additive-absent scaffold
+      # pins, the profile precedence seam, the lens declaration, and the
+      # declared gate-interpretation discrepancy. Pure + deterministic
+      # (arithmetic only). Widened into CI on 2026-12-14 by recorded
+      # decision (the uncompensable critical gate; the registration table
+      # and PR #104 carry the record).
+      - name: Whiteboard hand-mass law battery (M2 A1)
+        run: npm run test:whiteboard-hand-mass-law
+
       # W9 — the preview clock battery: the injected-timing pins for the
       # wall-clock pacing law (60/120/144 Hz identical rates, dropped-frame
       # consistency, hidden-tab no-leap, pause/resume/seek semantics, end

@@ -1,3 +1,4 @@
+import { measureHandFrame, type HandFrameMeasurement } from "./hand-occlusion";
 // S64 — the Whiteboard Engine: the renderer. chromium rasterizes, FFmpeg
 // assembles — and every frame's state comes from the PURE frame plan
 // (timing.ts), never from CSS animation (the determinism law).
@@ -252,6 +253,8 @@ export async function buildSceneSfxFile(
 export const WHITEBOARD_SCENE_CUT_THRESHOLD = 0.025;
 
 export interface RenderWhiteboardOptions {
+  /** Opt-in M2 evidence only. Default rendering and project settings are unchanged. */
+  measureHand?: boolean;
   outDir: string;
   /** Real narration audio per scene id (absolute or cwd-relative path). */
   voFiles?: Map<string, string>;
@@ -300,6 +303,7 @@ export interface SceneRenderResult {
  * (plan ≡ delivered frames) is enforced below, and slices 4–5 consume
  * these (the legacy collapse + the acceptance battery). */
 export interface WhiteboardRenderResult {
+  handMeasurements?: HandFrameMeasurement[];
   scenes: SceneRenderResult[];
   file: string;
   /** MD-1 — the shared assembly's audio receipt: what the final actually
@@ -780,6 +784,7 @@ export async function renderWhiteboard(
   const { browser } = await launchRenderBrowser("whiteboard");
 
   const sceneFiles: SceneRenderResult[] = [];
+  const handMeasurements: HandFrameMeasurement[] = [];
   // W7 — the per-scene schedules (the SFX cue planner reads them after the
   // loop; the frame plan itself is untouched — SFX never affects frames).
   const eventsByScene: AnimationEvent[][] = [];
@@ -944,6 +949,11 @@ export async function renderWhiteboard(
           { engine: "whiteboard", gate: "apply", detail: frameDetail },
           () => apply(frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles, camKeys)),
         );
+        if (opts.measureHand) {
+          const state = frameAt(project, scene, events, geometry, tMs, carryPlan, assetRoles, camKeys);
+          const drawing = events.some(e => e.type === "draw_path" && tMs >= e.startMs && tMs < e.startMs + e.durationMs);
+          handMeasurements.push(await measureHandFrame(page, state, scene.id, f, drawing));
+        }
         await withRenderGate(
           { engine: "whiteboard", gate: "screenshot", detail: frameDetail },
           () =>
@@ -1137,6 +1147,7 @@ export async function renderWhiteboard(
     });
     const captionValidation = validateCaptionCues(captionCues, { durationSec: totalSec });
     return {
+      ...(opts.measureHand ? { handMeasurements } : {}),
       scenes: sceneFiles,
       file: finalFile,
       tracks,

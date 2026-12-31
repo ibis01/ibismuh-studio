@@ -29,6 +29,7 @@
  */
 
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 import { pcmToWav } from "../src/lib/ibismuh/wav";
@@ -156,7 +157,7 @@ function GEOMETRY() {
 }
 
 /** The synthetic narration slot (the S76/E10 precedent — receipted). */
-function syntheticSlotWav(narration: string, outPath: string): Buffer {
+export function syntheticSlotWav(narration: string, outPath: string): Buffer {
   const ms = estimateNarrationMs(narration);
   const sampleRate = 48000;
   const samples = Math.round((ms / 1000) * sampleRate);
@@ -172,6 +173,18 @@ function syntheticSlotWav(narration: string, outPath: string): Buffer {
   const wav = pcmToWav(pcm, sampleRate, 1, 16);
   fs.writeFileSync(outPath, wav);
   return wav;
+}
+
+/** Reuse the fixed WB-G corpus without duplicating its narrations/recipes. */
+export function buildWbGProjects(): { id: string; title: string; project: WhiteboardProject }[] {
+  const lib = loadLibrary();
+  _geo = buildGeometry([...lib.extracted.values()].map(ex => ({ id: ex.asset.id, paths: ex.paths })));
+  return PROJECTS.map(proj => {
+    const composed = proj.build(scaffoldWhiteboardProject({ scenes: proj.scenes, topic: proj.title, fitSceneClockToInk: true, geometry: GEOMETRY() }));
+    const { project, errors } = validateWhiteboardProject(JSON.parse(JSON.stringify(composed)), lib.libraryIndex);
+    if (!project || errors.length) throw new Error(`${proj.id}: ${errors.join("; ")}`);
+    return { id: proj.id, title: proj.title, project };
+  });
 }
 
 async function main(): Promise<void> {
@@ -346,7 +359,7 @@ async function main(): Promise<void> {
   console.log("WB-G: GATE GREEN — five fixed projects from the real system, rendered and receipted.");
 }
 
-main()
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main()
   .catch((e) => {
     console.error("WB-G crashed:", e);
     process.exit(1);

@@ -63,6 +63,8 @@ export const QC_POLICY_VERSION = "s53-v2";
  * cite the calibration history that motivated each check.
  */
 export const QC_ENFORCEMENT_MATRIX: Record<string, QcPolicyEntry> = {
+  "hand-footprint": { severity: "block", why: "opt-in Whiteboard evidence: the unclipped transformed painted hand must fit the literal 22% gate" },
+  "hand-ink-occlusion": { severity: "block", why: "opt-in Whiteboard evidence: completed ink must meet the paired occlusion target; absent measurement cannot pass" },
   playable: {
     severity: "block",
     why: "no H.264+AAC stream is not a video — nothing downstream can repair it",

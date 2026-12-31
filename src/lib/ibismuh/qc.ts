@@ -381,6 +381,12 @@ const ASPECT_TARGET: Record<QcAspect, { w: number; h: number; label: string }> =
  * (slides mode ships 9:16). Never throws — a crashed check reports as failed.
  */
 export async function runQcReport(opts: {
+  /** M2 opt-in Whiteboard silhouette evidence. Absent on every other lane
+   * and existing render. A requested but missing measurement is unmeasured. */
+  whiteboardHandScan?: {
+    footprint: { status: QcStatus; value: string; detail?: string };
+    occlusion: { status: QcStatus; value: string; detail?: string };
+  };
   mp4Path: string;
   videoDuration: number;
   narrationSec: number | null;
@@ -456,6 +462,12 @@ export async function runQcReport(opts: {
     opts.expectedAspect === "9:16" ? "9:16" : opts.expectedAspect === "1:1" ? "1:1" : "16:9";
   const aspectSpec = ASPECT_TARGET[aspect];
   const checks: QcCheck[] = [];
+  if (opts.whiteboardHandScan) {
+    const { footprint, occlusion } = opts.whiteboardHandScan;
+    checks.push(check("hand-footprint", "Whole painted hand extent ≤22% of frame minimum dimension", footprint.status, footprint.value, footprint.detail));
+    checks.push(check("hand-ink-occlusion", "Hand overlap with completed ink meets the paired acceptance target", occlusion.status, occlusion.value, occlusion.detail));
+  }
+
   // W-receipt — the cut lens's structured evidence, filled where the check
   // itself measures (see CutAlignmentEvidence).
   let cutsEvidence: CutAlignmentEvidence | null = null;
