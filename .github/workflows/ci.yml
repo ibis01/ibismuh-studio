@@ -1464,7 +1464,6 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-24.04
-    needs: check
     # S33: run on PRs AND on pushes to main (was PR-only — never fired,
     # because this repository has no pull-request history).
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
