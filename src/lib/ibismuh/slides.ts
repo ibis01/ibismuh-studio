@@ -934,6 +934,27 @@ body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-diagram-
 export function assertDiagramFocusProof(profile:DiagramFocusProof,spec:SlideSpec,aspect:AuthoredSlideAspect,image?:AuthoredSlideImagePresentation,captions=false,brand?:SlideBrand|null):void {
   if(profile!==DIAGRAM_FOCUS_PROOF||aspect!=="16:9"||spec.layout!=="photo"||!spec.useImage||!image||image.fit!=="contain"||!Number.isInteger(image.width)||!Number.isInteger(image.height)||image.width<1||image.height<1||captions||brand||spec.headline.length>44||spec.badge||spec.footer||spec.source||spec.accentWord||spec.highlight||spec.strike)throw new Error("Diagram focus proof requires a concise clean verified landscape contain-photo");
 }
+/** Explicit private editorial-photo proof roles; not persisted or supplied by routes. */
+export type PhotoEditorialProof="portrait-detail-v1"|"landscape-detail-v1";
+const PHOTO_EDITORIAL_CSS=`
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial] { background:#101f38; color:#f1f7ff; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial] .photo-card { margin:0; padding:0; border-radius:0; box-shadow:none; background:transparent; min-width:0; flex:none; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial] .headline { color:#f1f7ff; line-height:1.08; overflow-wrap:normal; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="portrait-detail-v1"] .stage { display:grid; grid-template-columns:710px minmax(0,1fr); grid-template-rows:924px; gap:64px; padding:42px 100px; align-content:center; align-items:center; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="portrait-detail-v1"] .photo-card { grid-column:1; grid-row:1; width:710px; max-width:710px; height:924px; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="portrait-detail-v1"] .image-intro { grid-column:2; grid-row:1; width:100%; align-items:flex-start; justify-content:center; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="portrait-detail-v1"] .headline { font-size:80px !important; max-width:900px; text-align:left; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .stage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px 80px; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .image-intro { width:100%; max-width:100%; height:112px; flex:0 0 auto; align-items:center; justify-content:center; gap:0; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .headline { font-size:76px !important; max-width:1440px; text-align:center; white-space:nowrap; text-wrap:nowrap; }
+body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .photo-card { width:1360px; max-width:1360px; height:864px; }
+`;
+export function assertPhotoEditorialProof(role:PhotoEditorialProof,spec:SlideSpec,aspect:AuthoredSlideAspect,image?:AuthoredSlideImagePresentation,captions=false,brand?:SlideBrand|null){
+ if(!image||!["portrait-detail-v1","landscape-detail-v1"].includes(role))throw Error("Unknown editorial photo role");
+ assertDiagramFocusProof("diagram-focus-v1",spec,aspect,image,captions,brand);
+ const ratio=image.width/image.height;
+ if(role==="portrait-detail-v1"?(ratio<0.70||ratio>0.80):(ratio<1.4||ratio>1.8))throw Error("Photo aspect outside reviewed editorial role");
+}
 export function slideHtml(
   spec: SlideSpec,
   imageUrl: string | null = null,
@@ -942,8 +963,10 @@ export function slideHtml(
   aspect: AuthoredSlideAspect = "9:16",
   authoredImage?: AuthoredSlideImagePresentation,
   authoredCaptions=false,
-  diagramFocus?:DiagramFocusProof
+  diagramFocus?:DiagramFocusProof,
+  photoEditorial?:PhotoEditorialProof
 ): string {
+  if(photoEditorial!==undefined){if(diagramFocus!==undefined)throw Error("Conflicting photo proof roles");assertPhotoEditorialProof(photoEditorial,spec,aspect,authoredImage,authoredCaptions,brand);}
   if(diagramFocus!==undefined)assertDiagramFocusProof(diagramFocus,spec,aspect,authoredImage,authoredCaptions,brand);
   authoredSlideGeometry(aspect);
   const landscape = aspect === "16:9";
@@ -1016,8 +1039,8 @@ export function slideHtml(
     const photo = `<div class="photo-card" data-fit="${authoredImage.fit}"${containHeight === null ? "" : ` style="height:${containHeight}px"`}${ka("focal")}><img src="${esc(imageUrl ?? "")}" alt=""/></div>`;
     const composition = spec.layout === "steps" ? `${photo}<div class="image-steps-text">${badge}${headline}${focal}${footer}</div>` : landscape ? `<div class="image-intro">${badge}${headline}${footer}</div>${photo}` : `${badge}${headline}${photo}${footer}`;
     return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}${diagramFocus?DIAGRAM_FOCUS_CSS:""}</style>${kineticCss}</head>
-<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}${diagramFocus?` data-diagram-focus="${diagramFocus}"`:""}><div class="stage">${composition}</div>${source}</body></html>`;
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}${diagramFocus?DIAGRAM_FOCUS_CSS:""}${photoEditorial?PHOTO_EDITORIAL_CSS:""}</style>${kineticCss}</head>
+<body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}${diagramFocus?` data-diagram-focus="${diagramFocus}"`:""}${photoEditorial?` data-photo-editorial="${photoEditorial}"`:""}><div class="stage">${composition}</div>${source}</body></html>`;
   }
   if (landscape) {
     const composition = effective === "statement" ? `${badge}${headline}${footer}` : `<div class="landscape-intro">${badge}${headline}${effective === "bars" ? landscapeNumber : ""}${footer}</div>${effective === "bars" ? landscapeBars : focal}`;

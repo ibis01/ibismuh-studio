@@ -7,7 +7,7 @@ import path from "node:path";
 import {spawnSync} from "node:child_process";
 import {NextRequest} from "next/server";
 import sharp from "sharp";
-import type {DiagramGeometryFrame} from "../src/lib/ibismuh/slides-kinetic";
+import type {DiagramGeometryFrame,PhotoEditorialGeometryFrame} from "../src/lib/ibismuh/slides-kinetic";
 
 assert.notEqual(process.env.NODE_ENV,"production","Refuse production");
 for(const key of ["VERCEL","VERCEL_ENV","FLY_MACHINE_ID","FLY_ALLOC_ID","FLY_APP_NAME"])assert.ok(!process.env[key],"Refuse deployed environment");
@@ -20,7 +20,10 @@ const diagramProof=process.env.STUDIO_SLIDES_DIAGRAM_FOCUS_PROOF==="1";
 assert.ok(process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF===undefined||process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="0"||process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="1");
 const productionFocus=process.env.STUDIO_SLIDES_DIAGRAM_PRODUCTION_PROOF==="1";assert.ok(!productionFocus||!diagramProof);
 assert.ok(process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF===undefined||process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="0"||process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="1");
-const realPhotos=process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="1";assert.ok(!realPhotos||!diagramProof&&!productionFocus);
+assert.ok(process.env.STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF===undefined||process.env.STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF==="0"||process.env.STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF==="1");
+const photoEditorial=process.env.STUDIO_SLIDES_PHOTO_EDITORIAL_PROOF==="1";
+const realPhotos=process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF==="1"||photoEditorial;assert.ok(!realPhotos||!diagramProof&&!productionFocus);
+assert.ok(!photoEditorial||process.env.STUDIO_SLIDES_REAL_PHOTO_PROOF!=="1","Separate explicit proof profiles");
 const photoSources=[
   {
     "file": "cpu.jpg",
@@ -224,7 +227,60 @@ const command=(args:string[])=>{
   }
   assert.equal(new Set(photoEvidence.map(p=>p.normalizedSha256)).size,4);
  }
- if(diagramProof){
+ if(photoEditorial){
+  // This is an authenticated source/rights proof and direct native renderer
+  // comparison, NOT a new persisted deck layout or editor export.
+  const {requireUser}=await import("../src/lib/ibismuh/tenant");const {readAuthoredSlidesDeck}=await import("../src/lib/ibismuh/authored-slides-source");const {verifyAuthoredDeckImages}=await import("../src/lib/ibismuh/authored-slide-assets");const {renderAuthoredSlides}=await import("../src/lib/ibismuh/authored-slide-renderer");
+  const {slideHtml,assertPhotoEditorialProof}=await import("../src/lib/ibismuh/slides");const {kineticClipHash}=await import("../src/lib/ibismuh/slides-kinetic");
+  const auth=await requireUser(req("/api/videos/"+id+"/authored-slides"));assert.ok(auth.ok);assert.equal(auth.ctx.organizationId,organization.id);assert.equal(auth.ctx.userId,actor.id);auth.enter();
+  const persisted=await db.video.findUniqueOrThrow({where:{id,organizationId:organization.id}});assert.ok(persisted.authoredSlideDeckJson);const exact=readAuthoredSlidesDeck(persisted.authoredSlideDeckJson);assert.equal(exact.version,3);assert.equal(exact.fingerprint,fp);
+  const scratch=path.join(root,"photo-editorial-native");await fs.mkdir(scratch,{mode:0o700});
+  const images=await verifyAuthoredDeckImages(exact,true,undefined,scratch);assert.equal(images.size,5);
+  const slides=exact.rows.map(row=>({sceneRef:row.sceneRef,spec:row.spec,frames:row.durationMs*30/1000,...(images.has(row.sceneRef)?{image:images.get(row.sceneRef)}:{})}));
+  const common={videoId:id,slides,brand:null,outputDir:scratch,aspect:"16:9" as const,imageContract:"authored-slide-image-v3" as const};
+  const roles={s2:"portrait-detail-v1",s3:"landscape-detail-v1",s4:"landscape-detail-v1",s5:"portrait-detail-v1"} as const;
+  const baselineSettled:Record<string,DiagramGeometryFrame>={};const baselineFrames:DiagramGeometryFrame[]=[];
+  const proofFrames:PhotoEditorialGeometryFrame[]=[];
+  const opts={outDir:scratch,brand:null,motion:null,fps:30,strictAuthored:true,aspect:"16:9" as const};
+  for(const [ref,role] of Object.entries(roles)){
+   const row=slides.find(r=>r.sceneRef===ref);assert.ok(row?.image);const image=row.image;assertPhotoEditorialProof(role,row.spec,"16:9",image);
+   assert.throws(()=>assertPhotoEditorialProof(role,row.spec,"9:16",image));
+   assert.throws(()=>assertPhotoEditorialProof(role,row.spec,"16:9",{...image,fit:"cover"}));
+   assert.throws(()=>assertPhotoEditorialProof(role,row.spec,"16:9",image,true));
+   const uri="data:image/webp;base64,"+(await fs.readFile(row.image.path)).toString("base64");
+   assert.equal(slideHtml(row.spec,uri,null,true,"16:9",row.image),slideHtml(row.spec,uri,null,true,"16:9",row.image,false,undefined,undefined));
+   const html=slideHtml(row.spec,uri,null,true,"16:9",row.image,false,undefined,role);assert.ok(html.includes('data-photo-editorial="'+role+'"'));
+   const item={scene:{index:Number(ref.slice(1)),rehook:false},spec:row.spec,durationMs:5000,imageUrl:row.image.path,authoredImage:row.image};
+   assert.notEqual(kineticClipHash(item,opts),kineticClipHash({...item,photoEditorial:role},opts));
+   const baseline=await renderAuthoredSlides({...common,selectedSceneRef:ref,rasterDiagnostics:{onDiagramGeometry:r=>baselineFrames.push(r)}});
+   assert.equal(baseline.frames,150);const frames=baselineFrames.filter(r=>r.sceneIndex===Number(ref.slice(1)));assert.equal(frames.length,150);const settled=frames[149];assert.ok(settled.contained&&settled.opacity===1);baselineSettled[ref]=settled;
+  }
+  const full=await renderAuthoredSlides({...common,photoEditorialProof:roles,rasterDiagnostics:{onPhotoEditorialGeometry:r=>proofFrames.push(r)}});assert.equal(full.frames,900);
+  const fullPath=path.join(out,"photo-editorial-30s.mp4");await fs.copyFile(full.outputPath,fullPath,fs.constants.COPYFILE_EXCL);
+  const measurements=[];
+  for(const [ref,role] of Object.entries(roles)){
+   const frames=proofFrames.filter(r=>r.sceneIndex===Number(ref.slice(1)));assert.equal(frames.length,150);
+   const base=baselineSettled[ref],first=frames[0],last=frames[149];
+   assert.ok(frames.every((r,i)=>r.frame===i&&r.role===role&&r.contained&&r.titleGap>=12&&r.contrast>=4.5&&r.opacity===1&&r.bitmapArea/base.bitmapArea>=1.5&&JSON.stringify(r.titleRect)===JSON.stringify(first.titleRect)&&(i===0||r.scale+0.000001>=frames[i-1].scale)));
+   assert.ok(first.scale<0.95&&last.scale===1&&last.bitmapArea>first.bitmapArea);
+   measurements.push({sceneRef:ref,role,baselineArea:base.bitmapArea,minAreaRatio:Math.min(...frames.map(r=>r.bitmapArea/base.bitmapArea)),settledRatio:last.bitmapArea/base.bitmapArea,minTitleGap:Math.min(...frames.map(r=>r.titleGap)),contrast:first.contrast,frames:150,first,last});
+  }
+  const parity=[];for(const index of [2,3]){
+   const previewGeometry:PhotoEditorialGeometryFrame[]=[];
+   const previewResult=await renderAuthoredSlides({...common,photoEditorialProof:roles,selectedSceneRef:"s"+index,rasterDiagnostics:{onPhotoEditorialGeometry:r=>previewGeometry.push(r)}});assert.equal(previewResult.frames,150);assert.deepEqual(previewGeometry,proofFrames.filter(r=>r.sceneIndex===index));
+   const file=path.join(out,"photo-editorial-preview-"+index+".mp4");await fs.copyFile(previewResult.outputPath,file,fs.constants.COPYFILE_EXCL);
+   const start=(index-1)*150,stats=path.join(out,"photo-editorial-parity-"+index+".txt");
+   command(["-i",fullPath,"-i",file,"-lavfi","[0:v]trim=start_frame="+start+":end_frame="+(start+150)+",setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]psnr=stats_file="+stats,"-an","-f","null","-"]);
+   const lines=(await fs.readFile(stats,"utf8")).trim().split(/\r?\n/);assert.equal(lines.length,150);
+   const values=lines.map(line=>{const m=line.match(/psnr_avg:(inf|[\d.]+)/);assert.ok(m);return m[1]==="inf"?Infinity:Number(m[1]);});const minimum=Math.min(...values);assert.ok(minimum>=40);parity.push({sceneRef:"s"+index,frames:150,minPsnrDb:Number.isFinite(minimum)?minimum:"inf",sha256:previewResult.sha256});
+  }
+  const cards=[];for(let i=0;i<6;i++)cards.push(command(["-i",fullPath,"-vf","select=eq(n\\,"+(i*150+125)+"),scale=640:360","-frames:v","1","-f","image2pipe","-vcodec","png","-"]));
+  await sharp({create:{width:1920,height:720,channels:3,background:"#101f38"}}).composite(cards.map((input,i)=>({input,left:(i%3)*640,top:Math.floor(i/3)*360}))).png().toFile(path.join(out,"photo-editorial-contact.png"));
+  await verifyAuthoredDeckImages(exact,true);
+  assert.equal(await db.job.count(),0);assert.equal(await db.providerCredential.count(),0);assert.equal(await db.usageRecord.count(),0);assert.equal(attemptedFetch,0);assert.equal(attemptedSafeFetch,0);
+  await fs.writeFile(path.join(out,"photo-editorial-geometry.json"),JSON.stringify({baselineFrames,proofFrames},null,2)+"\n",{flag:"wx"});
+  acceptanceReceipt={ok:true,method:"authenticated-native-source-and-private-renderer-proof-not-editor-export",version:3,deckFingerprint:fp,sourceHashes,photoEvidence,roles,measurements,parity,full:{sha256:full.sha256,frames:full.frames},audioStreams:0,blackFrames:0,providerUsageRecords:0,attemptedGlobalFetch:0,attemptedNetGuardTransport:0,actualSpeech:false,editorialReview:"pending-human-review"};
+ }else if(diagramProof){
   // This special proof creates/approves source via normal authenticated routes,
   // then invokes the private existing native renderer. No durable render job,
   // public artifact pointer, or product authoring layout is created by it.

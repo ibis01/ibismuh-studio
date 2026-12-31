@@ -7,8 +7,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 
-import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame } from "./slides-kinetic";
-import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec, assertDiagramFocusProof, type DiagramFocusProof } from "./slides";
+import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame, type PhotoEditorialGeometryFrame } from "./slides-kinetic";
+import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec, assertDiagramFocusProof, assertPhotoEditorialProof, type PhotoEditorialProof, type DiagramFocusProof } from "./slides";
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
@@ -50,11 +50,13 @@ export interface AuthoredSlideRenderInput {
   selectedSceneRef?: string;
   checkCancelled?: () => Promise<void>;
   /** Internal fixture diagnostics only (never persisted or exposed by route). */
-  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt?:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void;onDiagramGeometry?:(receipt:DiagramGeometryFrame)=>void};
+  rasterDiagnostics?:{disableExactReuse?:boolean;onReceipt?:(receipt:AuthoredRasterReceipt)=>void;onQc?:(elapsedMs:number)=>void;onDiagramGeometry?:(receipt:DiagramGeometryFrame)=>void;onPhotoEditorialGeometry?:(receipt:PhotoEditorialGeometryFrame)=>void};
   /** Explicit private renderer proof only; not accepted by persisted routes. */
   diagramFocusProof?:{sceneRef:string;recipe:DiagramFocusProof};
   /** Server-derived from the immutable V8 deck, never a route payload. */
   diagramFocusScenes?:readonly string[];
+  /** Private six-scene photographic proof only; not a persisted authoring contract. */
+  photoEditorialProof?:Readonly<Record<string,PhotoEditorialProof>>;
   onProgress?: (done: number,total: number,label: string) => void;
 }
 export interface AuthoredDiagramQc {sceneRef:string;recipe:"diagram-focus-v1";checkedFrames:number;minBitmapArea:number;minTitleGap:number;settledOpacity:1;}
@@ -149,6 +151,11 @@ function validate(input: AuthoredSlideRenderInput): void {
     if(input.diagramFocusProof||narrated||captioned||scored||!imageV3||input.reusePicture||input.brand||input.aspect!=="16:9"||!input.diagramFocusScenes.length||new Set(input.diagramFocusScenes).size!==input.diagramFocusScenes.length)throw Error("Invalid V8 diagram focus scene map");
     for(const ref of input.diagramFocusScenes){const row=input.slides.find(r=>r.sceneRef===ref);if(!row?.image||!diagramFocusEligible({aspect:input.aspect,narrated:false,layout:row.spec.layout,headline:row.spec.headline,fit:row.image.fit,image:row.image}))throw Error("Ineligible V8 diagram focus scene");assertDiagramFocusProof("diagram-focus-v1",row.spec,input.aspect,row.image);}
   }
+  if(input.photoEditorialProof!==undefined){
+    const roles=input.photoEditorialProof;
+    if(input.diagramFocusProof||input.diagramFocusScenes||narrated||captioned||scored||!imageV3||input.reusePicture||input.brand||input.aspect!=="16:9"||input.slides.length!==6||input.slides.some((r,i)=>r.sceneRef!=="s"+(i+1)||r.frames!==150)||Object.keys(roles).sort().join(",")!=="s2,s3,s4,s5"||roles.s2!=="portrait-detail-v1"||roles.s3!=="landscape-detail-v1"||roles.s4!=="landscape-detail-v1"||roles.s5!=="portrait-detail-v1")throw Error("Unknown private photo editorial proof");
+    for(const row of input.slides){const role=roles[row.sceneRef];if(role)assertPhotoEditorialProof(role,row.spec,input.aspect,row.image);}
+  }
   if(input.reusePicture)validateAuthoredPictureReuse(input.reusePicture,totalFrames,input.captions?.length??0);
 }
 
@@ -208,10 +215,10 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         await input.checkCancelled?.();
         const row=input.slides[i];
         const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
-        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{})});
+        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{}),...(input.photoEditorialProof?.[row.sceneRef]?{photoEditorial:input.photoEditorialProof[row.sceneRef]}:{})});
       }
       const clips=await renderKineticSlideClips(dir,items,{
-        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,onPhotoEditorialGeometry:input.rasterDiagnostics?.onPhotoEditorialGeometry,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
       });
       if(input.diagramFocusScenes)diagramFocusQc=selected.filter(i=>input.diagramFocusScenes?.includes(input.slides[i].sceneRef)).map(i=>{
         const row=input.slides[i],frames=diagramGeometry.get(i+1)??[];
