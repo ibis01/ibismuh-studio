@@ -11,11 +11,24 @@ export interface AuthoredSlideInput {
   narration?:string;
 }
 export type AuthoredSlideAspect="9:16"|"16:9";
-export type AuthoredSlidePresentation="diagram-focus-v1";
+export type AuthoredPhotoEditorialRole="portrait-detail-v1"|"landscape-detail-v1";
+export type AuthoredSlidePresentation="diagram-focus-v1"|AuthoredPhotoEditorialRole;
+export function isAuthoredPhotoEditorialRole(v:unknown):v is AuthoredPhotoEditorialRole{return v==="portrait-detail-v1"||v==="landscape-detail-v1";}
+export function photoEditorialEligible(role:AuthoredPhotoEditorialRole,input:{aspect:AuthoredSlideAspect;narrated:boolean;captions:boolean;music:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
+ const ratio=input.image?input.image.width/input.image.height:0;
+ return input.aspect==="16:9"&&(!input.narrated||input.captions)&&!input.music&&input.layout==="photo"&&input.fit==="contain"&&input.headline.trim().length>0&&input.headline.trim().length<=44&&Number.isFinite(ratio)&&(role==="portrait-detail-v1"?ratio>=.70&&ratio<=.80:role==="landscape-detail-v1"&&ratio>=1.4&&ratio<=1.8);
+}
 /** Initial explicit recipe is limited to near-landscape educational images. */
 export function diagramFocusEligible(input:{aspect:AuthoredSlideAspect;narrated:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
  const ratio=input.image?input.image.width/input.image.height:0;
  return input.aspect==="16:9"&&!input.narrated&&input.layout==="photo"&&input.fit==="contain"&&input.headline.trim().length>0&&input.headline.trim().length<=44&&Number.isFinite(ratio)&&ratio>=1.4&&ratio<=1.8;
+}
+/** Exact 16:9 photo-only canvas bounds; renderer verifies actual per-frame geometry. */
+export function photoEditorialBitmapBounds(role:AuthoredPhotoEditorialRole,captioned:boolean,image:{width:number;height:number}){
+ const portrait=role==="portrait-detail-v1",ratio=image.width/image.height;
+ const boxW=portrait?(captioned?600:710):(captioned?1200:1360),boxH=portrait?(captioned?700:924):(captioned?640:864);
+ const w=Math.min(boxW,boxH*ratio),area=w*w/ratio;
+ return {minArea:area*.94*.94,maxArea:area};
 }
 export type AuthoredSlideImageFit="contain"|"cover";
 export interface AuthoredSlideImageRequest {assetId:string;fit:AuthoredSlideImageFit;}
@@ -38,10 +51,13 @@ export interface AuthoredSlidesDeckV2 {
 export interface AuthoredSlidesDeckV3 {
   version:3;aspect:AuthoredSlideAspect;fingerprint:string;rows:AuthoredSlideImageRow[];
 }
-export type AuthoredSlideFocusRow=Omit<AuthoredSlideImageRow,"presentation">&{presentation?:AuthoredSlidePresentation};
+export type AuthoredSlideFocusRow=Omit<AuthoredSlideImageRow,"presentation">&{presentation?:"diagram-focus-v1"};
 /** Explicit silent focus recipe; V7 reserved for the separately reviewed collection contract. */
 export interface AuthoredSlidesDeckV8 {version:8;aspect:"16:9";fingerprint:string;rows:AuthoredSlideFocusRow[];}
 export type AuthoredSlideVoice=DirectStockVoiceId;
+export type AuthoredSlideEditorialRow=Omit<AuthoredSlideImageRow,"presentation">&{presentation?:AuthoredPhotoEditorialRole};
+export interface AuthoredSilentDeckV9 {version:9;audioMode:"silent";aspect:"16:9";fingerprint:string;rows:AuthoredSlideEditorialRow[];}
+export interface AuthoredCaptionedDeckV9 {version:9;audioMode:"narrated-captioned";aspect:"16:9";voice:AuthoredSlideVoice;captionMode:"burned";fingerprint:string;rows:(AuthoredSlideEditorialRow&{narration:string})[];}
 export interface AuthoredSlidesDeckV4 {
   version:4;aspect:AuthoredSlideAspect;voice:AuthoredSlideVoice;fingerprint:string;rows:(AuthoredSlideImageRow&{narration:string})[];
 }
@@ -52,13 +68,13 @@ export interface AuthoredSlideMusicControls {trackId:string;gain:number;fadeInSe
 export interface AuthoredSlideMusicTrackBinding {trackId:string;trackHash:string;rightsFingerprint:string;name:string;licenseType:string;licenseUrl:string|null;attributionText:string|null;sourceSamples:number;}
 export interface AuthoredSlideMusicBinding extends AuthoredSlideMusicControls {serverBoundTrack:AuthoredSlideMusicTrackBinding;}
 export interface AuthoredSlidesDeckV6 extends Omit<AuthoredSlidesDeckV4,"version"> {version:6;captionMode:"clean"|"burned";music:AuthoredSlideMusicBinding;}
-export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{captionMode:"burned"});
-export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6;
+export type AuthoredCaptionedDeck=AuthoredSlidesDeckV5|(AuthoredSlidesDeckV6&{captionMode:"burned"})|AuthoredCaptionedDeckV9;
+export type AuthoredNarratedDeck=AuthoredSlidesDeckV4|AuthoredSlidesDeckV5|AuthoredSlidesDeckV6|AuthoredCaptionedDeckV9;
 export interface AuthoredSlideMusicTrackDTO {id:string;name:string;durationSec:number;licenseType:string;attributionText:string|null;previewUrl:string;}
 export interface AuthoredSlideMusicState {mix:{fingerprint:string;approved:boolean;audioUrl:string;trackName:string;qc:{integratedLUFS:number;truePeakDBTP:number;sourceSamples:number;audioSamples:number;decodedSamples:number;primingSamples:number;paddingSamples:number;sourceSha256:string}}|null;job:{status:string;error:string|null;progress:number|null;label:string|null}|null;}
-export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck|AuthoredSlidesDeckV8;
-export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6;}
-export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned";}
+export type AuthoredSlidesDeck=AuthoredSlidesDeckV1|AuthoredSlidesDeckV2|AuthoredSlidesDeckV3|AuthoredNarratedDeck|AuthoredSlidesDeckV8|AuthoredSilentDeckV9;
+export function isAuthoredNarratedDeck(deck:AuthoredSlidesDeck):deck is AuthoredNarratedDeck{return deck.version===4||deck.version===5||deck.version===6||deck.version===9&&deck.audioMode==="narrated-captioned";}
+export function isAuthoredCaptionedDeck(deck:AuthoredSlidesDeck):deck is AuthoredCaptionedDeck{return deck.version===5||deck.version===6&&deck.captionMode==="burned"||deck.version===9&&deck.audioMode==="narrated-captioned";}
 export interface AuthoredSlideCaptionCue {sceneRef:string;text:string;startMs:number;endMs:number;contract:"authored-slide-captions-v5";timingSource:"sentence-timestamps/proportional-words";}
 export interface AuthoredSlideCaptionDTO {fingerprint:string;timingSource:"sentence-timestamps/proportional-words";cues:AuthoredSlideCaptionCue[];srtUrl:string;}
 export interface AuthoredNarrationRow {sceneRef:string;startSample:number;speechSamples:number;paddedSamples:number;endSample:number;sentenceSamples:{sourceSamples:number;sampleCount:number}[];}

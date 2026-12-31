@@ -3,8 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import { sanitizeSlideSpec } from "./slides";
 import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
-import { diagramFocusEligible } from "./authored-slides-contract";
-import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding } from "./authored-slides-contract";
+import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck } from "./authored-slides-contract";
+import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding,AuthoredPhotoEditorialRole } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
 export const refuse=(message:string,status=400):never=>{throw new AuthoredSlidesError(status,message);};
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -72,6 +72,7 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
  if(!Array.isArray(data)||data.length<(narrated?8:3)||data.length>(narrated?10:7))return refuse(narrated?"Author 8–10 narrated slides":"Author 3–7 slides");
  let total=0,images=0;
  const focusScenes=new Set<string>();
+ const editorialScenes=new Map<string,AuthoredPhotoEditorialRole>();
  const rows:(AuthoredSlideImageRow&{narration?:string})[]=data.map((entry,i)=>{
    const r=obj(entry);exact(r,["durationMs","layout","headline","steps","bars","source","image","presentation",...(narrated?["narration"]:[])]);
    const durationMs=r.durationMs,layout=r.layout;
@@ -92,8 +93,13 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
    if(bindings.has(sceneRef)!==!!image)return refuse("Unexpected authored image binding",409);
    const headline=txt(r.headline,80,"Headline");
    if(r.presentation!==undefined){
-     if(r.presentation!=="diagram-focus-v1"||!image||!diagramFocusEligible({aspect:input.aspect==="16:9"?"16:9":"9:16",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse("Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format");
-     focusScenes.add(sceneRef);
+     if(r.presentation==="diagram-focus-v1"){
+       if(!image||!diagramFocusEligible({aspect:input.aspect==="16:9"?"16:9":"9:16",narrated,layout:String(layout),headline,fit:image.fit,image}))return refuse("Diagram focus requires a silent landscape photo, contain fit, near-landscape verified image and concise title; turn it off explicitly to change format");
+       focusScenes.add(sceneRef);
+     }else{
+       if(!isAuthoredPhotoEditorialRole(r.presentation)||!image||!photoEditorialEligible(r.presentation,{aspect:input.aspect==="16:9"?"16:9":"9:16",narrated,captions:input.captions===true,music:!!controls,layout:String(layout),headline,fit:image.fit,image}))return refuse("Photo editorial presentation requires an eligible contained photo, concise title, landscape output, and silent or captioned local narration without music");
+       editorialScenes.set(sceneRef,r.presentation);
+     }
    }
    const specRaw:Record<string,unknown>={layout,headline,accent:"blue",useImage:!!image};
    if(layout==="steps"){
@@ -113,6 +119,16 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
  });
  if(narrated?(total<60_000||total>90_000):total>30_000)return refuse(narrated?"Narrated deck duration must be 60–90 seconds":"Deck duration exceeds 30 seconds");
  if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
+ if(editorialScenes.size){
+   if(focusScenes.size)return refuse("Diagram focus and editorial photo roles cannot share a deck; explicitly reset one recipe");
+   const editorialRows=rows.map(r=>({...r,...(editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));
+   if(narrated){
+     const body={version:9 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,rows:editorialRows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
+     return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+   }
+   const body={version:9 as const,audioMode:"silent" as const,aspect:"16:9" as const,rows:editorialRows};
+   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
+ }
  if(narrated&&controls&&musicBinding){
    const track=validateAuthoredMusicTrackBinding(musicBinding);
    if(track.trackId!==controls.trackId||track.sourceSamples<total*48)return refuse("Approved V3 music is shorter than the authored program or mismatched",409);
@@ -146,19 +162,20 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
 }
 export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  let deck:AuthoredSlidesDeck;try{deck=JSON.parse(raw);}catch{return refuse("Corrupt authored deck",409);}
- if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)||(deck.version===2||deck.version===8)&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
+ if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)||(deck.version===2||deck.version===8||deck.version===9)&&deck.aspect!=="16:9"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!=="16:9"&&deck.aspect!=="9:16"||!Array.isArray(deck.rows)||typeof deck.fingerprint!=="string"||!hex.test(deck.fingerprint))return refuse("Corrupt authored deck",409);
  // Exact version shape: version 1 must never acquire a canvas key.
- if(Object.keys(deck).some(k=>!(deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(deck.version===9&&deck.audioMode!=="silent"&&deck.audioMode!=="narrated-captioned")return refuse("Invalid editorial audio mode",409);
+ if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode==="silent"?["version","audioMode","aspect","rows","fingerprint"]:["version","audioMode","aspect","voice","captionMode","rows","fingerprint"]):deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
    const s=r.spec;
    if(!s||!["statement","steps","bars","photo"].includes(s.layout))return refuse("Invalid deck layout",409);
    if(r.image!==undefined){
-     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8)return refuse("Legacy deck cannot carry an image",409);
+     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return refuse("Legacy deck cannot carry an image",409);
      bindings.set(r.sceneRef,validateAuthoredImageBinding(r.image));
    }
-   if(r.presentation!==undefined&&deck.version!==8)return refuse("Historical deck cannot carry diagram focus",409);
+   if(r.presentation!==undefined&&(deck.version===8?r.presentation!=="diagram-focus-v1":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse("Historical or mismatched deck cannot carry a photo presentation",409);
    return {durationMs:r.durationMs,layout:s.layout as AuthoredSlideInput["layout"],headline:s.headline,
     ...(r.presentation!==undefined?{presentation:r.presentation}:{}),
     ...(r.image?{image:{assetId:r.image.assetId,fit:r.image.fit}}:{}),
@@ -166,7 +183,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(deck.version===4||deck.version===5||deck.version===6?{voice:deck.voice}:{}) ,...(deck.version===5||deck.version===6&&deck.captionMode==="burned"?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }

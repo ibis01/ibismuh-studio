@@ -40,4 +40,22 @@ draft.form.rows=draft.form.rows.map((r,i)=>({...r,layout:chosen.rows[i].layout,h
 const restored=parsePersonalCreationInput(JSON.parse(JSON.stringify(draft)));assert.equal(restored.form.rows[0].presentation,"diagram-focus-v1");assert(!("presentation" in restored.form.rows[1]));assert.equal(restored.form.rows[2].presentation,"diagram-focus-v1");assert.deepEqual(restored,draft);assert(matchesAuthoredSubmission(chosen,restored.form));assert(!matchesAuthoredSubmission(raw,restored.form));
 const seq:AuthoredSequenceRow[]=restored.form.rows.map((r,i)=>({...r,imageBusy:false,image:i===0?{...img,previewUrl:"/fixture"}:i===2?{...img2,previewUrl:"/fixture"}:null}));
 const copied=duplicateSequenceRow(seq,seq[0].key,99,false);assert.ok(copied);assert.equal(copied[1].presentation,"diagram-focus-v1");assert.equal(copied[1].image?.assetId,img.assetId);
+
+const v9Input=structuredClone(raw);v9Input.rows[0].presentation="landscape-detail-v1";v9Input.rows[2].presentation="landscape-detail-v1";
+const v9=authorSlides(v9Input,bindings).deck;assert.equal(v9.version,9);assert.equal(v9.audioMode,"silent");assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(v9)),v9);assert.notEqual(v9.fingerprint,deck.fingerprint);assert.deepEqual(authorSlides(raw,bindings).deck,oldDeck);
+bad(()=>authorSlides({...v9Input,aspect:"9:16"},bindings));
+bad(()=>{const d=structuredClone(v9Input);d.rows[2].presentation="diagram-focus-v1";authorSlides(d,bindings)});
+bad(()=>{const d=structuredClone(v9Input);d.rows[0].presentation="portrait-detail-v1";authorSlides(d,bindings)});
+bad(()=>readAuthoredSlidesDeck(JSON.stringify({...v9,version:8})));
+bad(()=>readAuthoredSlidesDeck(JSON.stringify({...v9,version:7})));
+bad(()=>readAuthoredSlidesDeck(JSON.stringify({...v9,audioMode:"narrated-captioned"})));
+bad(()=>{const d=structuredClone(v9);delete d.rows[0].presentation;readAuthoredSlidesDeck(JSON.stringify(d));});
+const portrait={...img,width:600,height:800};const mixedBindings=new Map([["s1",portrait],["s3",img2]]);
+const narratedRows=Array.from({length:8},(_,i)=>i<3?{...v9Input.rows[i],durationMs:8000,narration:"Fictional source "+i+".",...(i===0?{presentation:"portrait-detail-v1" as const}:{})}:{layout:"statement" as const,headline:"Fictional scene "+i,durationMs:8000,narration:"Fictional source "+i+"."});
+const narratedInput={topic:raw.topic,aspect:"16:9" as const,voice:"piper:en_US-joe-medium",captions:true,rows:narratedRows};
+const v9Narrated=authorSlides(narratedInput,mixedBindings).deck;assert.equal(v9Narrated.version,9);assert.equal(v9Narrated.audioMode,"narrated-captioned");assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(v9Narrated)),v9Narrated);
+bad(()=>authorSlides({...narratedInput,captions:false},mixedBindings));
+bad(()=>authorSlides({...narratedInput,rows:narratedRows.slice(0,7)},mixedBindings));
+const v9Draft=structuredClone(draft);v9Draft.form.rows[0].presentation="landscape-detail-v1";v9Draft.form.rows[2].presentation="landscape-detail-v1";
+const restoredV9=parsePersonalCreationInput(JSON.parse(JSON.stringify(v9Draft)));assert.deepEqual(restoredV9,v9Draft);assert(matchesAuthoredSubmission(v9Input,restoredV9.form));assert(!matchesAuthoredSubmission(chosen,restoredV9.form));
 console.log(JSON.stringify({version:deck.version,oldFingerprint:oldDeck.fingerprint,focusFingerprint:deck.fingerprint,refusals,scope:"source/contract only; actual native proof separate"}));

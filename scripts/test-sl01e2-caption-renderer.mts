@@ -7,11 +7,12 @@ import os from "node:os";
 import path from "node:path";
 import {createRequire} from "node:module";
 import sharp from "sharp";
+import type {DiagramGeometryFrame,PhotoEditorialGeometryFrame} from "../src/lib/ibismuh/slides-kinetic";
 import type { AuthoredSlideCaptionCue } from "../src/lib/ibismuh/authored-slides-contract";
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),"sl01e2-renderer-"));
 process.env.DATABASE_URL=`file:${path.join(scratch,"fixture.db")}`;process.env.IBISMUH_STUDIO_UPLOAD_ROOT=path.join(scratch,"uploads");process.env.IBISMUH_STUDIO_STORAGE_DRIVER="local";
 const require=createRequire(import.meta.url);const Sqlite=require("better-sqlite3");const sqlite=new Sqlite(path.join(scratch,"fixture.db"));sqlite.exec("CREATE TABLE fixture(id INTEGER PRIMARY KEY)");sqlite.close();
-const {slideHtml,sanitizeSlideSpec}=await import("../src/lib/ibismuh/slides");
+const {slideHtml,sanitizeSlideSpec,assertPhotoEditorialProof}=await import("../src/lib/ibismuh/slides");
 const {slideFrameAt,APPLY_SLIDE_FRAME_FN,slideKineticEncodeArgs,kineticClipHash}=await import("../src/lib/ibismuh/slides-kinetic");
 const {storyCaptionLayout}=await import("../src/lib/ibismuh/story-caption-style");
 const {classicCaptionRunCues}=await import("../src/lib/ibismuh/classic-measured-captions");
@@ -31,6 +32,14 @@ const cues:AuthoredSlideCaptionCue[]=[];let prefix=0;
 for(const r of rows){const start=prefix;const slot=r.frames*1000/30;cues.push({sceneRef:r.sceneRef,text:"This measured sentence\nuses the local cue clock.",startMs:start+500,endMs:start+2500,contract:mark,timingSource:timing},{sceneRef:r.sceneRef,text:"The source stays above it.",startMs:start+3000,endMs:start+slot-700,contract:mark,timingSource:timing});prefix+=slot;}
 const base={videoId:"fictional-sl01e2",slides:rows,brand:null,outputDir:scratch,aspect:"16:9" as const,narrationContract:"authored-slide-narration-v4" as const,captionContract:mark,captions:cues,selectedSceneRef:"s2"};
 try{
+  const editorialSpec=sanitizeSlideSpec({layout:"photo",useImage:true,headline:"Fictional editorial detail"});
+  const portrait={width:480,height:640,fit:"contain" as const},landscape={width:720,height:480,fit:"contain" as const};
+  assertPhotoEditorialProof("portrait-detail-v1",editorialSpec,"16:9",portrait,true);
+  assertPhotoEditorialProof("landscape-detail-v1",editorialSpec,"16:9",landscape,true);
+  assert.throws(()=>assertPhotoEditorialProof("portrait-detail-v1",editorialSpec,"16:9",landscape,true),/aspect/);
+  assert.throws(()=>assertPhotoEditorialProof("landscape-detail-v1",editorialSpec,"16:9",{...landscape,fit:"cover"},true),/contain/);
+  assert.throws(()=>assertPhotoEditorialProof("portrait-detail-v1",editorialSpec,"9:16",portrait,true),/landscape/);
+  assert.throws(()=>assertPhotoEditorialProof("portrait-detail-v1",{...editorialSpec,source:"extra on-frame source"},"16:9",portrait,true),/concise/);
   const enc={framesDir:"/fixture",fps:30,durSec:2,sceneFile:"/fixture/out.mp4",strictAuthored:true};const item={scene:{index:1},spec:bars,durationMs:2000,imageUrl:null},opt={outDir:"/fixture",motion:null,fps:30,strictAuthored:true};
   assert.equal(hash(slideHtml(bars)),"274759712c542c2cbfe6e3830e8c926f09dc9e683952d951c24dc62d4f14cd63");assert.equal(hash(slideHtml(bars,null,null,true)),"6e5b8a1868c9de0c7c99860e8447f3257ea68fe70fb490622f0557c30d606f13");
   assert.equal(hash(slideHtml(bars,null,null,false,"16:9")),"38e01fc907fb1d5f345c431b3acd1cfbd8b90b40fbf6b1bb09064b7adf09b600");assert.equal(hash(slideHtml(bars,null,null,true,"16:9")),"09495230b24dc9c9ae0d98ce5148a81733fa0dd9b912a13c20eedfa225cee1f3");
@@ -70,7 +79,34 @@ try{
       // One real selected scene (8s) on the normal authored adapter. Global
       // s2 starts at frame240: preview must use precisely the shifted cues.
       const result=await renderAuthoredSlides(base);assert.deepEqual([result.width,result.height,result.frames,result.audioStreams,result.blackFrames],[1920,1080,240,0,0]);assert.deepEqual(result.sceneRefs,["s2"]);const qc=result.captionQc;assert.ok(qc);assert.equal(qc.cues,2);assert.equal(qc.frameCount,240);assert.equal(qc.checkedCueFrames,6);assert.ok(qc.checkedClearFrames>=4);assert.ok(qc.minGlyphRecall>=.98&&qc.minPanelRecall>=.95);
-      console.log(JSON.stringify({ok:true,legacyPins:8,geometry,preview:{frames:result.frames,sha256:result.sha256,audioStreams:0,blackFrames:0,captionQc:qc}}));
+      // Fictional raster/cue fixture only: same virtual 60s clock, two selected
+      // 8s silent previews, no TTS, approved narration receipt or full export.
+      const roles={s2:"portrait-detail-v1",s3:"landscape-detail-v1"} as const;
+      const pictures=await Promise.all([portrait,landscape].map(async (dims,i)=>{
+        const bytes=await sharp({create:{width:dims.width,height:dims.height,channels:3,background:{r:35+i*25,g:100,b:170}}}).png().toBuffer();
+        const file=path.join(scratch,"fictional-editorial-"+i+".png");fs.writeFileSync(file,bytes,{flag:"wx"});
+        return {path:file,sha256:hash(bytes),...dims};
+      }));
+      const editorialRows=rows.map((r,i)=>i===1||i===2?{...r,spec:editorialSpec,image:pictures[i-1]}:r);
+      const imageBase={...base,slides:editorialRows,imageContract:"authored-slide-image-v3" as const};
+      const editorial=[];
+      for(const [sceneRef,role] of Object.entries(roles)){
+        const baselineGeometry:DiagramGeometryFrame[]=[],proofGeometry:PhotoEditorialGeometryFrame[]=[];
+        const standard=await renderAuthoredSlides({...imageBase,selectedSceneRef:sceneRef,rasterDiagnostics:{onDiagramGeometry:r=>baselineGeometry.push(r)}});
+        const selected=await renderAuthoredSlides({...imageBase,selectedSceneRef:sceneRef,photoEditorialScenes:roles,rasterDiagnostics:{onPhotoEditorialGeometry:r=>proofGeometry.push(r)}});
+        for(const item of [standard,selected]){
+          assert.deepEqual([item.width,item.height,item.frames,item.audioStreams,item.blackFrames],[1920,1080,240,0,0]);assert.deepEqual(item.sceneRefs,[sceneRef]);
+          const q=item.captionQc;assert.ok(q);assert.equal(q.cues,2);assert.equal(q.frameCount,240);assert.equal(q.checkedCueFrames,6);assert.ok(q.checkedClearFrames>=4&&q.minGlyphRecall>=.98&&q.minPanelRecall>=.95);
+        }
+        assert.equal(baselineGeometry.length,240);assert.equal(proofGeometry.length,240);
+        assert.equal(selected.photoEditorialQc?.length,1);assert.equal(selected.photoEditorialQc?.[0].sceneRef,sceneRef);assert.equal(selected.photoEditorialQc?.[0].role,role);assert.equal(selected.photoEditorialQc?.[0].checkedFrames,240);assert.equal(standard.photoEditorialQc,undefined);
+        const settled=baselineGeometry[239],first=proofGeometry[0],last=proofGeometry[239];
+        assert.ok(settled.contained&&settled.opacity===1);
+        assert.ok(proofGeometry.every((g,i)=>g.frame===i&&g.role===role&&g.contained&&g.captionBandTop===804&&g.maxContentBottom!==undefined&&g.maxContentBottom<=792&&g.titleGap>=12&&g.contrast>=4.5&&g.opacity===1&&g.bitmapArea/settled.bitmapArea>=1.5&&JSON.stringify(g.titleRect)===JSON.stringify(first.titleRect)&&(i===0||g.scale+0.000001>=proofGeometry[i-1].scale)));
+        assert.ok(first.scale<.95&&last.scale===1&&last.bitmapArea>first.bitmapArea);assert.notEqual(selected.sha256,standard.sha256);
+        editorial.push({sceneRef,role,frames:240,minAreaRatio:Math.min(...proofGeometry.map(g=>g.bitmapArea/settled.bitmapArea)),maxContentBottom:Math.max(...proofGeometry.map(g=>{const bottom=g.maxContentBottom;if(typeof bottom!=="number"||!Number.isFinite(bottom))throw Error("Missing or non-finite editorial content bound");return bottom;})),captionQc:selected.captionQc});
+      }
+      console.log(JSON.stringify({ok:true,legacyPins:8,geometry,preview:{frames:result.frames,sha256:result.sha256,audioStreams:0,blackFrames:0,captionQc:qc},photoEditorialFixture:{fictionalCues:true,syntheticRasterOnly:true,actualSpeech:false,fullExport:false,editorial}}));
     }
   }
 }finally{await db.$disconnect();fs.rmSync(scratch,{recursive:true,force:true});}

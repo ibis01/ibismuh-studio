@@ -45,7 +45,7 @@ console.log("SL02E frozen lineage PASS: exact reversible LNT-B3a/private-draft/L
 // current file, its expected original SHA, or a different source must refuse.
 for(const pinned of [{"path":"src/lib/ibismuh/authored-slides-source.ts","sha256":"64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39"},{"path":"src/lib/ibismuh/authored-slide-assets.ts","sha256":"032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4"}] as const){
  const current=readFileSync(pinned.path,"utf8");
- assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,"V8-diagram-focus-reversible");
+ assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,"V9-photo-editorial-reversible");
  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current+"\n// unreviewed",pinned.sha256),/Unreviewed V8 source change/);
  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current,"0".repeat(64)),/Unexpected frozen V8 source lineage/);
 }

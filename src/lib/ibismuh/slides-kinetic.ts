@@ -53,7 +53,7 @@ import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
 import { storyCaptionLayout } from "./story-caption-style";
 import { frameCountOf } from "./anim/clock";
-import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, assertDiagramFocusProof, type DiagramFocusProof, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
+import { authoredSlideGeometry, AUTHORED_LANDSCAPE_LAYOUT_VERSION, AUTHORED_IMAGE_LAYOUT_VERSION, AUTHORED_CAPTION_LAYOUT_VERSION, slideHtml, assertDiagramFocusProof, assertPhotoEditorialProof, type PhotoEditorialProof, type DiagramFocusProof, type AuthoredSlideAspect, type AuthoredSlideImagePresentation, type SlideBrand, type SlideSpec } from "./slides";
 
 // ---------------------------------------------------------------------------
 // The motion model — timings are receipts to tune; the NAMES are the contract.
@@ -377,6 +377,33 @@ export function slideKineticSweepHash(spec: SlideSpec, durationMs: number, camer
 // is computed once per page).
 // ---------------------------------------------------------------------------
 
+// Keep browser-realm functions as literal JavaScript, like APPLY_SLIDE_FRAME_FN.
+// tsx/esbuild keepNames injects module-local __name into nested arrow functions
+// when a TypeScript callback is serialized by Playwright; the page has no such helper.
+export const PHOTO_EDITORIAL_GEOMETRY_FN = `
+function photoEditorialGeometry({width,height,role,captionBandTop}) {
+                const img=document.querySelector(".photo-card img"),card=document.querySelector(".photo-card"),title=document.querySelector(".headline"),stage=document.querySelector(".stage");if(!img||!card||!title||!stage||!img.naturalWidth||!img.naturalHeight)throw Error("Missing editorial visual geometry");
+                const b=img.getBoundingClientRect(),c=card.getBoundingClientRect(),t=title.getBoundingClientRect(),g=stage.getBoundingClientRect(),ratio=img.naturalWidth/img.naturalHeight;
+                const bitmapWidth=Math.min(b.width,b.height*ratio),bitmapHeight=bitmapWidth/ratio,top=b.top+(b.height-bitmapHeight)/2,left=b.left+(b.width-bitmapWidth)/2;
+                const textRange=document.createRange();textRange.selectNodeContents(title);const lines=Array.from(textRange.getClientRects()).filter(r=>r.width>0&&r.height>0);
+                const right=left+bitmapWidth,bottom=top+bitmapHeight,portrait=role==="portrait-detail-v1";
+                const titleGap=portrait?Math.min(t.left,...lines.map(r=>r.left))-right:top-Math.max(t.bottom,...lines.map(r=>r.bottom));
+                const captioned=captionBandTop!=null,visualBottom=captioned?captionBandTop-12:height;
+                const contains=(r)=>r.left>=0&&r.top>=0&&r.right<=width&&r.bottom<=visualBottom;
+                const cs=getComputedStyle(card),bs=getComputedStyle(document.body),ts=getComputedStyle(title),ss=getComputedStyle(stage);
+                const scale=cs.transform==="none"?1:new DOMMatrixReadOnly(cs.transform).a;
+                const expectedBackground=captioned?"rgb(247, 247, 248)":"rgb(16, 31, 56)",expectedInk=captioned?"rgb(16, 31, 56)":"rgb(241, 247, 255)";
+                const applied=(role==="portrait-detail-v1"||role==="landscape-detail-v1")&&document.body.dataset.photoEditorial===role&&document.body.dataset.authoredImage==="v3"&&document.body.dataset.aspect==="16:9"&&document.body.dataset.layout==="photo"&&bs.backgroundColor===expectedBackground&&bs.backgroundImage==="none"&&bs.color===expectedInk&&bs.transform==="none"&&ts.color===expectedInk&&ts.transform==="none"&&(captioned?document.body.dataset.authoredCaptions==="v5":!document.body.dataset.authoredCaptions)&&cs.width===(portrait?(captioned?"600px":"710px"):(captioned?"1200px":"1360px"))&&cs.height===(portrait?(captioned?"700px":"924px"):(captioned?"640px":"864px"))&&ss.display===(portrait?"grid":"flex")&&cs.padding==="0px"&&cs.backgroundColor==="rgba(0, 0, 0, 0)"&&!document.querySelector(".source,.badge,.footer")&&Array.from(title.querySelectorAll("[data-w]")).every(el=>getComputedStyle(el).color===expectedInk&&getComputedStyle(el).transform==="none");
+                const rgbLuma=(r,g,b)=>{const lin=(x)=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;};return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);};
+                const contrast=((captioned?rgbLuma(247,247,248):rgbLuma(241,247,255))+0.05)/(rgbLuma(16,31,56)+0.05);
+                const contained=applied&&getComputedStyle(img).objectFit==="contain"&&getComputedStyle(img).objectPosition==="50% 50%"&&contains({left,right,top,bottom})&&contains(c)&&contains(t)&&lines.length>0&&lines.every(contains)&&left>=c.left-0.1&&right<=c.right+0.1&&top>=c.top-0.1&&bottom<=c.bottom+0.1&&left>=g.left&&right<=g.right&&top>=g.top&&bottom<=g.bottom&&title.scrollWidth<=title.clientWidth+1;
+                return {role,bitmapArea:bitmapWidth*bitmapHeight,bitmapWidth,bitmapHeight,titleGap,contained,titleRect:[t.left,t.top,t.right,t.bottom],scale,opacity:Number(cs.opacity),contrast,...(captioned?{maxContentBottom:Math.max(c.bottom,t.bottom,...lines.map(r=>r.bottom)),captionBandTop}:{})};
+
+}
+`;
+export function photoEditorialGeometryExpression(input:{width:number;height:number;role:PhotoEditorialProof;captionBandTop?:number|null}):string {
+  return `(${PHOTO_EDITORIAL_GEOMETRY_FN})(${JSON.stringify(input)})`;
+}
 export const APPLY_SLIDE_FRAME_FN = `
 function __slideApply(payload) {
   if (!window.__slideNodes) {
@@ -491,6 +518,7 @@ export interface KineticClipItem {
   authoredImage?: AuthoredSlideImagePresentation & {sha256:string};
   /** Internal proof only; no persisted authoring caller. */
   diagramFocus?:DiagramFocusProof;
+  photoEditorial?:PhotoEditorialProof;
 }
 
 /** Internal diagnostics only, not an editor or API setting. Raw hashes are
@@ -533,6 +561,7 @@ function reuseAuthoredRaster(previous:string,next:string):void {
 }
 
 export interface DiagramGeometryFrame {sceneIndex:number;frame:number;bitmapWidth:number;bitmapHeight:number;bitmapArea:number;opacity:number;titleGap:number;contained:boolean;focusRecipeApplied:boolean;}
+export interface PhotoEditorialGeometryFrame {sceneIndex:number;frame:number;role:PhotoEditorialProof;bitmapArea:number;bitmapWidth:number;bitmapHeight:number;titleGap:number;contained:boolean;titleRect:number[];scale:number;opacity:number;contrast:number;maxContentBottom?:number;captionBandTop?:number;}
 export interface RenderKineticClipsOptions {
   outDir: string;
   brand?: SlideBrand | null;
@@ -549,6 +578,7 @@ export interface RenderKineticClipsOptions {
   disableExactAuthoredRasterReuse?: boolean;
   onAuthoredRasterReceipt?: (receipt:AuthoredRasterReceipt)=>void;
   onDiagramGeometry?: (receipt:DiagramGeometryFrame)=>void;
+  onPhotoEditorialGeometry?: (receipt:PhotoEditorialGeometryFrame)=>void;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
@@ -567,6 +597,10 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
   if(item.diagramFocus!==undefined){
     if(!opts.strictAuthored||opts.fps!==30||kineticCameraKind(item.scene,opts.motion)!=="hold"||kineticCameraAmp(opts.motion)!==0||!item.imageUrl)throw new Error("Invalid internal diagram focus clip");
     assertDiagramFocusProof(item.diagramFocus,item.spec,opts.aspect??"9:16",item.authoredImage,!!opts.authoredCaptions,opts.brand);
+  }
+  if(item.photoEditorial!==undefined){
+    if(item.diagramFocus!==undefined||!opts.strictAuthored||opts.fps!==30||kineticCameraKind(item.scene,opts.motion)!=="hold"||kineticCameraAmp(opts.motion)!==0||!item.imageUrl||!Number.isInteger(item.durationMs)||item.durationMs%1000!==0||item.durationMs<(opts.authoredCaptions?6000:2000)||item.durationMs>(opts.authoredCaptions?12000:8000))throw Error("Invalid private editorial photo clip");
+    assertPhotoEditorialProof(item.photoEditorial,item.spec,opts.aspect??"9:16",item.authoredImage,!!opts.authoredCaptions,opts.brand);
   }
   const camera = {
     kind: kineticCameraKind(item.scene, opts.motion),
@@ -588,6 +622,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         ...(item.authoredImage ? {authoredImage:item.authoredImage,authoredImageLayoutVersion:AUTHORED_IMAGE_LAYOUT_VERSION} : {}),
         ...(opts.authoredCaptions?{authoredCaptionLayoutVersion:AUTHORED_CAPTION_LAYOUT_VERSION}:{}),
         ...(item.diagramFocus?{diagramFocus:item.diagramFocus}:{}),
+        ...(item.photoEditorial?{photoEditorial:item.photoEditorial,...(opts.authoredCaptions?{photoEditorialCaptionLayout:"caption-safe-v1"}:{})}:{}),
       })
     )
     .digest("hex");
@@ -680,7 +715,7 @@ export async function renderKineticSlideClips(
         if(item.authoredImage&&!opts.strictAuthored||opts.strictAuthored&&item.spec.useImage&&!item.authoredImage)throw new Error("Invalid authored image renderer binding");
         const imageDataUri = await dataUriFromFile(item.imageUrl);
         if(item.authoredImage&&!imageDataUri)throw new Error("Verified authored image is unavailable");
-        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions,item.diagramFocus);
+        const html = slideHtml(item.spec, imageDataUri, brand ?? null, true, opts.aspect,item.authoredImage,opts.authoredCaptions,item.diagramFocus,item.photoEditorial);
         const context = await browser.newContext({
           viewport: geometry,
           deviceScaleFactor: SLIDE_KINETIC_SCALE,
@@ -717,6 +752,8 @@ export async function renderKineticSlideClips(
             // The complete single bitmap remains fixed and uncropped. Its
             // normal entrance opacity reveals it, without invented component motion.
             if(item.diagramFocus){payload.focalDy=0;payload.focalScale=1;for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
+            // Explicit proof-only image reframing: no crop, global camera, title motion or invented object motion.
+            if(item.photoEditorial){payload.focalDy=0;payload.focalOpacity=1;payload.focalScale=0.94+0.06*clamp01((f-12)/(Math.min(90,frames-1)-12));for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
             const exactState=JSON.stringify(payload);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
             if(item.authoredImage&&item.spec.layout==="photo"&&(item.diagramFocus||opts.onDiagramGeometry)){
@@ -733,6 +770,12 @@ export async function renderKineticSlideClips(
               },geometry);
               if(item.diagramFocus&&(!receipt.focusRecipeApplied||!receipt.contained||receipt.titleGap<12||receipt.bitmapWidth>1344.1||receipt.bitmapHeight>840.1))throw Error("Diagram focus frame exceeds contained visual/title geometry");
               opts.onDiagramGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
+            }
+            if(item.photoEditorial){
+              const receipt=await page.evaluate(photoEditorialGeometryExpression({...geometry,role:item.photoEditorial,captionBandTop})) as Omit<PhotoEditorialGeometryFrame,"sceneIndex"|"frame">;
+
+              if(!receipt.contained||receipt.titleGap<12||receipt.contrast<4.5||receipt.opacity!==1||receipt.scale<0.9399||receipt.scale>1.0001)throw Error("Editorial image/title geometry failed");
+              opts.onPhotoEditorialGeometry?.({sceneIndex:item.scene.index,frame:f,...receipt});
             }
             if(captionBandTop!==null){
               // The entire actual animated composition, including source
@@ -757,7 +800,7 @@ export async function renderKineticSlideClips(
                 const source=document.querySelector(".source")?.getBoundingClientRect();
                 const separated=photo&&text&&(landscape&&!diagramFocus?photo.right<text.left||text.right<photo.left:photo.bottom<text.top||text.bottom<photo.top);
                 return textFits&&separated&&(!source||nodes.filter(el=>el!==document.querySelector(".source")).every(el=>el.getBoundingClientRect().bottom<source.top));
-              },{...geometry,landscape,diagramFocus:!!item.diagramFocus}) : landscape ? await page.evaluate(() => {
+              },{...geometry,landscape,diagramFocus:!!item.diagramFocus||item.photoEditorial==="landscape-detail-v1"}) : landscape ? await page.evaluate(() => {
                 const nodes=Array.from(document.querySelectorAll<HTMLElement>(".headline,.badge,[data-k=focal],[data-k=row],.source,.footer,.landscape-intro,.step-row .label,.step-row .n,.bar-label,.bar-value,[data-w],[data-k=counter-value]"));
                 const textFits=nodes.every(el=>{
                   const box=el.getBoundingClientRect();
