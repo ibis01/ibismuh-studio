@@ -204,7 +204,7 @@ reported=frames+1 if req["texts"][0]=="mismatch" else frames
     orgId=(await db.organization.create({data:{name:mark,slug:mark}})).id;
     userId=(await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional",passwordHash:"fixture"}})).id;
     await db.membership.create({data:{organizationId:orgId,userId,role:"owner"}});
-    const api=await db.apiToken.create({data:{userId,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+    const api=await db.apiToken.create({data:{userId,organizationId:orgId,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
     const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:api.jti,uid:userId},secret);
     const call=(data:unknown)=>POST(new NextRequest("http://localhost/api/voices/library/audition",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(data)}));
     const selected={provider:"kokoro",voiceId:"kokoro:bf_emma",transport:"local-direct"};

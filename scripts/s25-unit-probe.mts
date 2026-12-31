@@ -20,19 +20,28 @@ import { createPrisma } from "../src/lib/ibismuh/prisma-factory.mjs";
 // metadata links the manifest, the Settings page gets the install card.
 // The HTTP half of that law is the route e2e's job; this probe pins the
 // component contract (the exports the layout and the card consume).
-// Run: node --import tsx scripts/s25-unit-probe.mts
+// Run only on a fresh, disposable SQLite schema under /tmp with S25_FIXTURE=1.
+// S25_FIXTURE=1 DATABASE_URL=file:/tmp/s25-fixture.db node --import tsx scripts/s25-unit-probe.mts
 
-process.env.IBISMUH_STUDIO_AUTH_SECRET ??= "probe-secret-0123456789abcdef";
+if(process.env.S25_FIXTURE!=="1"||!process.env.DATABASE_URL?.startsWith("file:/tmp/")||process.env.NODE_ENV==="production")throw Error("S25 requires an explicit fresh disposable SQLite fixture");
+process.env.IBISMUH_STUDIO_AUTH_SECRET="fixture-s25-"+randomBytes(32).toString("hex");
+process.env.IBISMUH_STUDIO_ENCRYPTION_KEY=randomBytes(32).toString("hex");
+process.env.IBISMUH_STUDIO_EMAIL_MODE="console";
 
 import fs from "node:fs";
-import { claimLegacyForOwner, pendingLegacyRows } from "../src/lib/ibismuh/claim";
-import { decryptSecret } from "../src/lib/ibismuh/crypto";
-import { hashPassword } from "../src/lib/ibismuh/tenant";
+import {randomBytes} from "node:crypto";
+import {NextRequest} from "next/server";
+const {pendingLegacyRows}=await import("../src/lib/ibismuh/claim");
+const {POST:register}=await import("../src/app/api/auth/register/route");
+const {decryptSecret}=await import("../src/lib/ibismuh/crypto");
+
 
 const prisma = createPrisma();
-// S28 — the studio has a REAL tenant now (the owner's account lives in
-// this DB): teardown asserts NOTHING-BEHIND against the starting baseline.
+// This legacy claim probe must never run beside an established account.
+// Its disposable baseline has no users or organizations.
 const __BASELINE = { users: await prisma.user.count(), orgs: await prisma.organization.count() };
+if(__BASELINE.users!==0||__BASELINE.orgs!==0||await prisma.video.count()!==0||await prisma.session.count()!==0||await prisma.job.count()!==0)throw Error("S25 fixture must be empty");
+if((await pendingLegacyRows()).total!==0)throw Error("S25 refuses preexisting legacy rows");
 let failures = 0;
 const check = (name: string, ok: boolean, detail?: unknown) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || detail === undefined ? "" : ` — ${JSON.stringify(detail)}`}`);
@@ -72,9 +81,9 @@ const suffix = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 {
   // a legacy install parks its rows in an unmanaged LegacySetting table
   await prisma.$executeRawUnsafe(
-    `CREATE TABLE IF NOT EXISTS "LegacySetting" (key TEXT PRIMARY KEY, value TEXT)`
+    `CREATE TABLE IF NOT EXISTS "LegacySetting" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" DATETIME NOT NULL)`
   );
-  await prisma.$executeRawUnsafe(`DELETE FROM "LegacySetting"`);
+  // The guard above refuses preexisting legacy data; no destructive reset.
   const seed: [string, string][] = [
     ["ttsProvider", "openai"],
     ["ttsBaseUrl", "https://legacy-tts.example.com/v1"],
@@ -86,23 +95,19 @@ const suffix = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   ];
   for (const [k, v] of seed)
     await prisma.$executeRawUnsafe(
-      `INSERT INTO "LegacySetting" (key, value) VALUES ('${k}', '${v}')`
+      `INSERT INTO "LegacySetting" ("key", "value", "updatedAt") VALUES (?, ?, CURRENT_TIMESTAMP)`, k, v
     );
 
   const pending = await pendingLegacyRows();
   check("2.1  the legacy rows are pending", pending.total === seed.length, pending);
 
-  const org = await prisma.organization.create({ data: { name: "S25 Probe Org", slug: `s25-probe-${suffix}` } });
-  const user = await prisma.user.create({
-    data: {
-      email: `s25-probe-${suffix}@probe.local`,
-      passwordHash: await hashPassword("probe-pw-0123456789"),
-      name: "S25 Probe",
-    },
-  });
-  await prisma.membership.create({ data: { userId: user.id, organizationId: org.id, role: "owner" } });
-
-  const result = await claimLegacyForOwner(user.id);
+  const email=`s25-probe-${suffix}@probe.local`;
+  const response=await register(new NextRequest("http://localhost/api/auth/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,name:"S25 Probe",password:randomBytes(24).toString("hex")})}));
+  if(response.status!==201)throw Error("S25 authenticated registration failed");
+  const body=await response.json();
+  const user=await prisma.user.findUniqueOrThrow({where:{email}});
+  const org=await prisma.organization.findUniqueOrThrow({where:{id:body.organization.id}});
+  const result=body.claim;
   check("2.2  the claim lands", result.claimed === true && result.rowsMigrated === seed.length, result);
 
   // the LIVE half: the key reaches the credential vault, encrypted
@@ -166,7 +171,8 @@ const suffix = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 // =====================================================================
 // teardown — the end-state law
 // =====================================================================
-await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "LegacySetting"`).catch(() => {});
+// Successful claim already removes the legacy table transactionally; do not
+// destroy the retained evidence if the fixture claim failed.
 const [ul, ol] = [await prisma.user.count(), await prisma.organization.count()];
 check("teardown  nothing behind (users/orgs back to baseline)", ul === __BASELINE.users && ol === __BASELINE.orgs, { ul, ol, __BASELINE });
 

@@ -29,7 +29,7 @@ try{
   const org=orgId?{id:orgId}:await client.organization.create({data:{name:mark+suffix,slug:mark+suffix}});
   const user=await client.user.create({data:{name:"Fictional fixture",email:mark+suffix+"@fixture.test",passwordHash:"fixture-only"}});
   await client.membership.create({data:{userId:user.id,organizationId:org.id,role}});
-  const key=await client.apiToken.create({data:{userId:user.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+  const key=await client.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:mark+suffix,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
   const claims={s:"api" as const,jti:key.jti,uid:user.id};
   return {org:org.id,token:await signToken({...claims,exp:Math.floor(Date.now()/1000)+3600},secret),expired:await signToken({...claims,exp:Math.floor(Date.now()/1000)-60},secret)};
  }

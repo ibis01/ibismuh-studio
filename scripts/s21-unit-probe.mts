@@ -113,7 +113,7 @@ await prisma.user.update({
   const anon = await verifyPost(reqWith({ method: "POST" }));
   check("2.1  an anonymous resend -> 401", anon.status === 401, anon.status);
 
-  const apiToken = await createApiToken(user.id, "s21 bearer probe");
+  const apiToken = await createApiToken(user.id, org.id, "s21 bearer probe");
   const bearer = await verifyPost(reqWith({ method: "POST", headers: { authorization: `Bearer ${req("s21 bearer token", apiToken)}` } }));
   check("2.2  a bearer resend -> 403 (browser-only account management)", bearer.status === 403, bearer.status);
 

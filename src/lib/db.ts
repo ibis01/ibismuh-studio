@@ -5,13 +5,13 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
-// `query` logging emits every SQL statement (with bound parameters — emails,
-// token hashes, video topics…) into the logs and bloats log volume. Keep it
-// for development only; production logs errors and can opt back in with
-// IBISMUH_STUDIO_LOG_QUERIES=1 when a narrowly-scoped diagnostic is actually
-// needed (pair it with the deployment's redaction/retention policy).
-const logQueries =
-  process.env.NODE_ENV !== 'production' || process.env.IBISMUH_STUDIO_LOG_QUERIES === '1'
+// SQL query logging may expose sensitive statement/parameter details and
+// increases log volume. Keep it off in every environment (including dev,
+// staging and tests) unless an operator explicitly opts into a narrow
+// diagnostic with IBISMUH_STUDIO_LOG_QUERIES=1. Use synthetic data and the
+// deployment's redaction/retention policy; restart to change the setting.
+// Error logging remains enabled independently.
+const logQueries = process.env.IBISMUH_STUDIO_LOG_QUERIES === '1'
 
 // Prisma 7 (P1012): the client takes a DRIVER ADAPTER, not a URL — the
 // factory picks better-sqlite3 (busy timeout 10s) vs pg per DATABASE_URL

@@ -45,7 +45,7 @@ try{
    const org=await db.organization.create({data:{id:"sl02h-"+b.id,name:"Fictional "+b.id,slug:"sl02h-"+b.id}});
    const user=await db.user.create({data:{id:"sl02h-user-"+b.id,name:"Fictional",email:"sl02h-"+b.id+"@fixture.test",passwordHash:"fixture"}});
    await db.membership.create({data:{organizationId:org.id,userId:user.id,role:"owner"}});
-   const t=await db.apiToken.create({data:{userId:user.id,jti:"sl02h-"+b.id,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
+   const t=await db.apiToken.create({data:{userId:user.id,organizationId:org.id,jti:"sl02h-"+b.id,name:"Fixture only",expiresAt:new Date(Date.now()+3600000)}});
    const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:t.jti,uid:user.id},secret);
    for(const c of b.candidateFixtures){
      assert.equal(c.status,"fictional-candidate-only");

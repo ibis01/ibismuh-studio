@@ -53,8 +53,8 @@ for i,text in enumerate(req['texts']):
  await db.membership.create({data:{organizationId:foreignOrg,userId:foreignId,role:"owner"}});
  viewerId=(await db.user.create({data:{email:mark+"viewer@fixture.test",name:"Viewer",passwordHash:"fixture"}})).id;
  await db.membership.create({data:{organizationId:orgId,userId:viewerId,role:"viewer"}});
- async function token(uid:string,jti:string){await db.apiToken.create({data:{userId:uid,jti,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});return signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti,uid},secret);}
- const auth=await token(userId,mark),foreign=await token(foreignId,mark+"foreign"),viewer=await token(viewerId,mark+"viewer");
+ async function token(uid:string,organizationId:string,jti:string){await db.apiToken.create({data:{userId:uid,organizationId,jti,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});return signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti,uid},secret);}
+ const auth=await token(userId,orgId,mark),foreign=await token(foreignId,foreignOrg,mark+"foreign"),viewer=await token(viewerId,orgId,mark+"viewer");
  const ctx={organizationId:orgId,userId,role:"owner"},scoped=<T>(f:()=>Promise<T>)=>withCtx(ctx,f);
  const req=(url:string,body?:unknown,method=body===undefined?"GET":"POST",bearer=auth)=>new NextRequest("http://localhost"+url,{method,headers:{authorization:"Bearer "+bearer,"content-type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const heart="kokoro:af_heart",joe="piper:en_US-joe-medium";

@@ -87,7 +87,7 @@ const user = await db.user.create({ data: { email: `${MARK}@t.test`, passwordHas
 CREATED.user = user.id;
 await db.membership.create({ data: { userId: user.id, organizationId: org.id, role: "owner" } });
 const tokenRow = await db.apiToken.create({
-  data: { userId: user.id, jti: `${MARK}-${crypto.randomBytes(6).toString("hex")}`, name: "R-9 battery", expiresAt: new Date(Date.now() + 3600_000) },
+  data: { userId: user.id, organizationId: org.id, jti: `${MARK}-${crypto.randomBytes(6).toString("hex")}`, name: "R-9 battery", expiresAt: new Date(Date.now() + 3600_000) },
 });
 CREATED.token = tokenRow.id;
 const bearer = await signToken({ s: "api", exp: Math.floor(Date.now() / 1000) + 3600, jti: tokenRow.jti, uid: user.id }, SECRET);

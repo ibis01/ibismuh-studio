@@ -75,7 +75,7 @@ await prisma.membership.create({
 // 1. the mint law
 // =====================================================================
 {
-  const token = await createApiToken(user.id, "probe token");
+  const token = await createApiToken(user.id, org.id, "probe token");
   check("1.1  the mint returns a signed token", typeof token === "string" && token.length > 20);
 
   const rows = await prisma.apiToken.findMany({ where: { userId: user.id } });
@@ -88,7 +88,7 @@ await prisma.membership.create({
   check("1.5  the row expires in ~90 days", skew < 5 * 60 * 1000, skew);
   check("1.6  the row's jti is set (the registry key)", typeof row?.jti === "string" && row.jti.length >= 20);
 
-  const token2 = await createApiToken(user.id);
+  const token2 = await createApiToken(user.id, org.id);
   check("1.7  a second mint also returns a token", typeof token2 === "string" && token2 !== token);
   const rows2 = await prisma.apiToken.findMany({ where: { userId: user.id } });
   check("1.8  two rows, distinct jtis", rows2.length === 2 && new Set(rows2.map((r) => r.jti)).size === 2);
@@ -100,7 +100,7 @@ await prisma.membership.create({
 // =====================================================================
 let liveToken: string | null = null;
 {
-  liveToken = await createApiToken(user.id, "gate probe");
+  liveToken = await createApiToken(user.id, org.id, "gate probe");
   const ctx = await resolveRequestUser(bearerReq(req("live token", liveToken)));
   check("2.1  a registry-backed bearer resolves the caller", ctx?.userId === user.id && ctx?.organizationId === org.id, ctx);
 
@@ -127,7 +127,7 @@ let liveToken: string | null = null;
     (await resolveRequestUser(bearerReq(req("live token", liveToken)))) === null);
 
   // expired row → dead even with a live signature
-  const expToken = await createApiToken(user.id, "expired probe");
+  const expToken = await createApiToken(user.id, org.id, "expired probe");
   const expRow = await prisma.apiToken.findFirst({ where: { userId: user.id, name: "expired probe" } });
   await prisma.apiToken.update({ where: { id: req("expired-probe row", expRow).id }, data: { expiresAt: new Date(Date.now() - 1000) } });
   check("2.5  an EXPIRED row is NULL despite a valid signature",
@@ -138,25 +138,25 @@ let liveToken: string | null = null;
 // 3. the ownership law — revokeApiToken
 // =====================================================================
 {
-  const t = await createApiToken(user.id, "revoke probe");
+  const t = await createApiToken(user.id, org.id, "revoke probe");
   const row = await prisma.apiToken.findFirst({ where: { userId: user.id, name: "revoke probe" } });
   const revokeRowId = req("revoke-probe token row", row).id;
 
-  check("3.1  revoking a live row → true", (await revokeApiToken(user.id, revokeRowId)) === true);
+  check("3.1  revoking a live row → true", (await revokeApiToken(user.id, org.id, revokeRowId)) === true);
   check("3.2  the bearer is dead immediately", (await resolveRequestUser(bearerReq(req("revoke-probe token", t)))) === null);
-  check("3.3  revoking it again → false (already dead)", (await revokeApiToken(user.id, revokeRowId)) === false);
+  check("3.3  revoking it again → false (already dead)", (await revokeApiToken(user.id, org.id, revokeRowId)) === false);
   check("3.4  a foreign user's revoke → false (owner-scoped)",
-    (await revokeApiToken("someone-else", revokeRowId)) === false);
-  check("3.5  revoking a nonexistent id → false", (await revokeApiToken(user.id, "no-such-row")) === false);
+    (await revokeApiToken("someone-else", org.id, revokeRowId)) === false);
+  check("3.5  revoking a nonexistent id → false", (await revokeApiToken(user.id, org.id, "no-such-row")) === false);
 }
 
 // =====================================================================
 // 4. the list law — metadata only, newest first
 // =====================================================================
 {
-  await createApiToken(user.id, "list probe A");
-  await createApiToken(user.id, "list probe B");
-  const list = await listApiTokens(user.id);
+  await createApiToken(user.id, org.id, "list probe A");
+  await createApiToken(user.id, org.id, "list probe B");
+  const list = await listApiTokens(user.id, org.id);
   const names = list.map((r) => r.name);
   check("4.1  the list is newest first (B before A)",
     names.indexOf("list probe B") < names.indexOf("list probe A"), names);
@@ -165,14 +165,14 @@ let liveToken: string | null = null;
     !keys.includes("jti") && !keys.includes("token"), keys);
   const revokedNames = list.filter((r) => r.revokedAt).map((r) => r.name);
   check("4.3  revoked rows stay listed with their revokedAt", revokedNames.includes("revoke probe"), revokedNames);
-  check("4.4  a foreign user's list is empty", (await listApiTokens("someone-else")).length === 0);
+  check("4.4  a foreign user's list is empty", (await listApiTokens("someone-else", org.id)).length === 0);
 }
 
 // =====================================================================
 // 5. the usage law — lastUsedAt stamps, throttled to one write a minute
 // =====================================================================
 {
-  const t = await createApiToken(user.id, "usage probe");
+  const t = await createApiToken(user.id, org.id, "usage probe");
   const before = await prisma.apiToken.findFirst({ where: { userId: user.id, name: "usage probe" } });
   check("5.1  a fresh row has no lastUsedAt", !before?.lastUsedAt);
 

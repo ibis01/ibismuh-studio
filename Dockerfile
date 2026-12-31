@@ -38,6 +38,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# deps intentionally skips npm lifecycle scripts; apply the same pinned repair
+# before tracing the standalone production server.
+RUN node scripts/lib/next-body-replay-fix.mjs
 # Generate the Postgres client (the production schema) before building.
 RUN npx prisma generate --schema prisma/schema.prisma
 RUN npx next build

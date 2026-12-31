@@ -184,6 +184,24 @@ await new Promise((r) => setTimeout(r, 3000));
 process.exit(0);
 `);
 
+// A fresh Prisma client per logging configuration. Use only synthetic data,
+// exercise a successful bound query, and then a deliberately missing table.
+const sqlLogSentinel = "fictional-bound-value-log-contract-71d63b";
+const sqlLogDriver = writeDriver(TMP_ROOT, "driver-sql-log.mts", `
+const { db } = await import(${JSON.stringify(DB_ENTRY)});
+const sentinel = process.env.IBISMUH_STUDIO_SQL_LOG_TEST_VALUE;
+if (!sentinel) throw new Error("missing synthetic bound test value");
+const rows = await db.$queryRaw\`SELECT \${sentinel} AS fixture_value\`;
+if (rows[0]?.fixture_value !== sentinel) throw new Error("bound query did not round trip");
+let refused = false;
+try { await db.$queryRawUnsafe("SELECT * FROM log_contract_missing_table"); }
+catch { refused = true; }
+if (!refused) throw new Error("expected missing-table failure");
+await new Promise((r) => setTimeout(r, 100));
+await db.$disconnect();
+console.log("SQL_LOG_PROBE_OK");
+`);
+
 // Driver C — the stale-hold sweeper against an empty database. The sweep
 // interval rides IBISMUH_STUDIO_STALE_HOLD_SWEEP_MS (child env); the 35s
 // lifetime spans the hard-coded 30s boot sweep AND several intervals, so a
@@ -550,6 +568,36 @@ test("G1 db-push imports datasource-url.mjs and no longer parses .env itself", (
   );
   ok(src.includes("[db-push] DATABASE_URL protocol:"), "the operator-facing protocol line is retained");
 });
+
+// --- H. src/lib/db.ts — explicit SQL logging, error channel retained ------------
+
+suiteStart("H. src/lib/db.ts — opt-in SQL query logging in every environment");
+
+const logCases: { mode: string | undefined; flag: string | undefined; enabled: boolean }[] = [];
+for (const mode of [undefined, "development", "test", "production", "staging"]) {
+  logCases.push({mode, flag:undefined, enabled:false}, {mode, flag:"1", enabled:true});
+}
+for (const flag of ["0", "", "true", " 1"]) logCases.push({mode:"development", flag, enabled:false});
+for (const [index, {mode, flag, enabled}] of logCases.entries()) {
+  test(`H${index+1} NODE_ENV=${mode??"(unset)"} flag=${JSON.stringify(flag)??"(unset)"} → query log ${enabled?"on":"off"}; errors kept`, async () => {
+    const dir = tempDir(`sql-log-${index}`);
+    const dbFile = path.join(dir, "custom.db");
+    const conn = new DatabaseSync(dbFile);
+    conn.exec("CREATE TABLE log_contract_probe (id INTEGER PRIMARY KEY)");
+    conn.close();
+    const out = await runTsxDriver(sqlLogDriver, {cwd:dir, env:{
+      DATABASE_URL:`file:${dbFile}`,
+      NODE_ENV:mode,
+      IBISMUH_STUDIO_LOG_QUERIES:flag,
+      IBISMUH_STUDIO_SQL_LOG_TEST_VALUE:sqlLogSentinel,
+      DEBUG:undefined, // independently enabled Prisma debug output is not this flag
+    }});
+    ok(out.combined.includes("SQL_LOG_PROBE_OK"), "actual shared db entry executed both queries");
+    eq(out.combined.includes("prisma:query"), enabled, "query log strictly opt-in");
+    ok(out.combined.includes("prisma:error"), "Prisma still logs actual database errors");
+    if (!enabled) ok(!out.combined.includes(sqlLogSentinel), "successful bound fixture value absent from default logs");
+  });
+}
 
 // --- run ------------------------------------------------------------------------
 

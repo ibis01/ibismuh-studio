@@ -96,7 +96,7 @@ const command=(args:string[])=>{
  const organization=await db.organization.create({data:{name:mark,slug:mark}});
  const actor=await db.user.create({data:{email:mark+"@fixture.test",name:"Fictional creator",passwordHash:"fixture"}});
  await db.membership.create({data:{userId:actor.id,organizationId:organization.id,role:"owner"}});
- const tokenRow=await db.apiToken.create({data:{userId:actor.id,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+ const tokenRow=await db.apiToken.create({data:{userId:actor.id,organizationId:organization.id,jti:mark,name:"fixture",expiresAt:new Date(Date.now()+3600000)}});
  const token=await signToken({s:"api",exp:Math.floor(Date.now()/1000)+3600,jti:tokenRow.jti,uid:actor.id},secret);
  const req=(url:string,body?:unknown)=>new NextRequest("http://localhost"+url,{method:body===undefined?"GET":"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body!==undefined?{body:JSON.stringify(body)}:{})});
  const planResponse=await direct(req("/api/videos/authored-slides/direction",{action:"direct",topic,script:source,aspect:"16:9",audience:"Beginner computer owners",purpose:"Explain the cooling path of a typical fan-cooled laptop",contentPolicy:"standard"}));

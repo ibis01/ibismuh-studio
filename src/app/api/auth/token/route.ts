@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  currentCtx,
   createApiToken,
   listApiTokens,
   requireUser,
@@ -53,7 +52,7 @@ async function sessionOnlyGate(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const gate = await sessionOnlyGate(req);
   if (gate.error) return gate.error;
-  const tokens = await listApiTokens(gate.auth.ctx.userId);
+  const tokens = await listApiTokens(gate.auth.ctx.userId, gate.auth.ctx.organizationId);
   return NextResponse.json({ tokens });
 }
 
@@ -68,22 +67,22 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
 
-  const token = await createApiToken(gate.auth.ctx.userId, parsed.data.name);
+  const token = await createApiToken(gate.auth.ctx.userId, gate.auth.ctx.organizationId, parsed.data.name);
   if (!token)
     return NextResponse.json(
-      { error: "Auth is disabled: set IBISMUH_STUDIO_AUTH_SECRET in .env first" },
+      { error: "Token could not be minted; sign in to this workspace and try again." },
       { status: 500 }
     );
 
-  const ctx = currentCtx();
+  const ctx = gate.auth.ctx;
   return NextResponse.json(
     {
       token,
       name: parsed.data.name?.trim() || null,
-      note: "Store it safely — it will not be shown again.",
+      note: "Scoped to this workspace. Store it safely — it will not be shown again.",
       expiresInSeconds: API_TOKEN_MAX_AGE_SEC,
       usage: 'curl -H "Authorization: Bearer <token>" .../api/...',
-      scope: ctx ? { userId: ctx.userId, organizationId: ctx.organizationId } : null,
+      scope: { userId: ctx.userId, organizationId: ctx.organizationId },
     },
     { status: 201 }
   );
@@ -97,7 +96,7 @@ export async function DELETE(req: NextRequest) {
   if (!parsed.success)
     return NextResponse.json({ error: "A token id is required" }, { status: 400 });
 
-  const revoked = await revokeApiToken(gate.auth.ctx.userId, parsed.data.id);
+  const revoked = await revokeApiToken(gate.auth.ctx.userId, gate.auth.ctx.organizationId, parsed.data.id);
   if (!revoked)
     return NextResponse.json(
       { error: "No such live token — it may already be revoked" },

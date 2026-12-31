@@ -212,7 +212,7 @@ const reqWith = (opts: RequestInit) => new NextRequest(URL_, { method: "POST", .
   check("4.4  a caller with no session → 401", anon.status === 401, anon.status);
 
   // 4.5 API bearer caller → 403 (a leaked script token may not rotate)
-  const apiToken = await createApiToken(user.id);
+  const apiToken = await createApiToken(user.id, org.id);
   const bearer = await changePassword(reqWith({
     headers: {
       "content-type": "application/json",

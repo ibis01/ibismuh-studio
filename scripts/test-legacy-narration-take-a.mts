@@ -16,6 +16,9 @@ const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),raw=c
 const {db}=await import("../src/lib/ibismuh/tenant-db"),{withCtx}=await import("../src/lib/ibismuh/tenant"),{resolveLegacyNarrationTake}=await import("../src/lib/ibismuh/legacy-narration-take-resolver");
 let calls=0;const origFetch=globalThis.fetch;globalThis.fetch=async()=>{calls++;throw Error("Network forbidden in LNT-A");};
 try{
+ assert.equal((await raw.apiToken.findUniqueOrThrow({where:{id:"auth_old_token"}})).organizationId,null,"Legacy token retains unknown organization");
+ assert.equal((await raw.session.findUniqueOrThrow({where:{id:"auth_old_session"}})).membershipId,null,"Legacy session retains unknown membership identity");
+ assert.equal((await raw.membership.findUniqueOrThrow({where:{id:"auth_old_member"}})).organizationId,"lnt_org_a");
  const old=await raw.video.findUniqueOrThrow({where:{id:"lnt_old_video"}});
  assert.equal(old.topic,"Old project");assert.equal(old.voice,"jam");assert.equal(old.audioDuration,42);assert.equal(old.hasVoiceover,true);assert.equal(old.hasVideo,true);assert.equal(old.currentLegacyNarrationTakeId,null);assert.equal(await raw.legacyNarrationTake.count(),0);
  const orgA=old.organizationId,orgB=(await raw.organization.create({data:{id:"lnt_org_b",name:"B",slug:"lnt_org_b"}})).id;

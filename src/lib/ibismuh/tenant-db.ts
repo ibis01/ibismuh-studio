@@ -64,6 +64,7 @@ export const ORG_SCOPED_MODELS = new Set(
     // Session is only read during auth bootstrap, which has no tenant ctx),
     // but the guard now covers any future request-scoped access.
     "session",
+    "apiToken", // bound auth-bootstrap registry; never generic access
     "spendreservation",
     "storagereservation",
     "storageusage",
@@ -170,7 +171,7 @@ const legacyAdmissionRelationTargets = new Map(
     new Map(model.fields.filter(field=>field.kind==="object").map(field=>[field.name,field.type.toLowerCase()] as const)),
   ] as const)
 );
-function hasImplicitLegacyAdmissionCount(model:string,args:unknown,seen=new WeakMap<object,Set<string>>()):boolean{
+function hasImplicitPrivateCount(model:string,args:unknown,privateModels:readonly string[],seen=new WeakMap<object,Set<string>>()):boolean{
   if(!args||typeof args!=="object"||Array.isArray(args))return false;
   const visited=seen.get(args)??new Set<string>();
   if(visited.has(model))return false;
@@ -179,10 +180,10 @@ function hasImplicitLegacyAdmissionCount(model:string,args:unknown,seen=new Weak
   for(const selection of [query.select,query.include]){
     if(!selection||typeof selection!=="object"||Array.isArray(selection))continue;
     const fields=selection as Record<string,unknown>;
-    if(model==="video"&&fields._count===true)return true;
+    if(privateModels.includes(model)&&fields._count===true)return true;
     for(const [field,value] of Object.entries(fields)){
       const target=legacyAdmissionRelationTargets.get(model)?.get(field);
-      if(target&&hasImplicitLegacyAdmissionCount(target,value,seen))return true;
+      if(target&&hasImplicitPrivateCount(target,value,privateModels,seen))return true;
     }
   }
   return false;
@@ -199,11 +200,12 @@ export const db = rawDb.$extends({
         // PROV02B account-level pseudonymous accounting is operator-only. It
         // deliberately has no org identifier and must never be reachable
         // through the normal request-scoped client, even without a context.
+        if(modelKey==="apitoken"||hasLegacyTakeWrite(args,new WeakSet<object>(),["apiTokens"])||hasImplicitPrivateCount(modelKey,args,["user","membership"]))throw new Error("API token registry is auth-bootstrap only");
         if(modelKey==="providerspendretention"||modelKey==="groqdirectorgrant")throw new Error("Provider spend retention is operator-only");
         // This stage adds metadata only. Generic clients cannot directly access
         // the operation record or traverse its backrelation, even by nested
         // include/select/filter/count under another model.
-        if(modelKey==="legacynarrationadmission"||hasLegacyTakeWrite(args,new WeakSet<object>(),["legacyNarrationAdmissions"])||hasImplicitLegacyAdmissionCount(modelKey,args))throw new Error("Legacy narration admission ledger is not active");
+        if(modelKey==="legacynarrationadmission"||hasLegacyTakeWrite(args,new WeakSet<object>(),["legacyNarrationAdmissions"])||hasImplicitPrivateCount(modelKey,args,["video"]))throw new Error("Legacy narration admission ledger is not active");
         if(modelKey==="legacynarrationtake"&&!ctx)throw new Error("Tenant context required for legacy narration take");
         if(modelKey==="legacynarrationtake"&&["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert","delete","deleteMany"].includes(operation))throw new Error("Legacy narration takes are append-only; Stage A authorizes no runtime writers");
         if(["create","createMany","createManyAndReturn","update","updateMany","updateManyAndReturn","upsert"].includes(operation)){
