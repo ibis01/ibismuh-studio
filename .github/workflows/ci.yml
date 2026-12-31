@@ -356,6 +356,9 @@ jobs:
       - name: Whiteboard profiles + subject benchmark battery (P5)
         run: npm run test:whiteboard-profiles
 
+      - name: Whiteboard hand-mass law battery (M2)
+        run: npm run test:whiteboard-hand-mass-law
+
       # W9 — the preview clock battery: the injected-timing pins for the
       # wall-clock pacing law (60/120/144 Hz identical rates, dropped-frame
       # consistency, hidden-tab no-leap, pause/resume/seek semantics, end
