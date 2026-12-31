@@ -503,3 +503,33 @@ test("authored diagram focus persists, reorders and explicitly returns to split"
   expect(editorial.authoredSlideDeck.version).toBe(9);expect(editorial.authoredSlideDeck.audioMode).toBe("silent");expect(editorial.authoredSlideDeck.rows[1].presentation).toBe("landscape-detail-v1");expect(editorial.authoredSlideDeck.rows[1].image.contentHash).toBe(asset.contentHash);expect(editorial.hasVideo).toBe(false);
   const historicalSplit=await page.request.get(`/api/videos/${revised.id}/authored-slides`);expect(historicalSplit.ok()).toBe(true);expect((await historicalSplit.json()).deck.fingerprint).toBe(revised.authoredSlideDeck.fingerprint);
 });
+
+// Readable pacing is an explicit saved profile, not a global rewrite of
+// historical captions or an automatic voice job.
+test("balanced photo caption pacing survives private draft and immutable edit",async ({page})=>{
+  test.setTimeout(180_000);
+  const cookie=await register(page.request as unknown as APIRequestContext);await signIn(page,cookie);await stubIncidentalMusic(page);await openCreate(page);
+  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();await page.getByLabel("Build authored silent deck").click();
+  await page.getByLabel("Authored deck title").fill(`Balanced captions ${RUN}`);await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
+  await page.getByLabel("Authored deck voice").selectOption("piper:en_US-joe-medium");await page.getByLabel("Burn measured captions").check();
+  for(let i=1;i<=8;i++){await page.getByLabel(`Slide ${i} design`).selectOption("statement");await page.getByLabel(`Slide ${i} headline`).fill(`Fictional idea ${i}`);await page.getByLabel(`Slide ${i} narration`).fill("A metal plate touches the chip and carries heat away, helping the processor stay cool.");}
+  await page.getByLabel("Slide 2 design").selectOption("photo");await page.getByLabel("Choose image for slide 2").click();
+  const sharp=(await import("sharp")).default,bytes=await sharp({create:{width:320,height:200,channels:3,background:"#2456a6"}}).png().toBuffer();
+  await page.getByLabel("Slide 2 photo file").setInputFiles({name:"owned-caption-fixture.png",mimeType:"image/png",buffer:bytes});
+  await page.getByLabel("Slide 2 photo creator").fill("Repository-owned synthetic caption fixture");await page.getByLabel("Slide 2 photo rights attestation").check();
+  const uploaded=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");await page.getByLabel("Upload photo for slide 2").click();const imageResponse=await uploaded;expect(imageResponse.ok()).toBe(true);const {asset}=await imageResponse.json();
+  await page.getByLabel("Slide 2 photo presentation").selectOption("landscape-detail-v1");
+  const profileSaving=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides/creation-draft")&&r.request().method()==="PUT"&&r.request().postDataJSON()?.draft?.form?.captionProfile==="balanced-readable-v1");
+  await page.getByLabel("Balanced caption pacing").check();const profileSaved=await profileSaving;expect(profileSaved.status()).toBe(200);expect((await profileSaved.json()).draft.form.captionProfile).toBe("balanced-readable-v1");
+  const privateDraft=page.getByLabel("Private authored creation draft");await expect(privateDraft).toContainText("Saved to your account",{timeout:30000});
+  const stored=await page.request.get("/api/videos/authored-slides/creation-draft");expect(stored.ok()).toBe(true);expect((await stored.json()).draft.form.captionProfile).toBe("balanced-readable-v1");
+  await page.reload();const resume=page.getByRole("button",{name:"Resume authored Slides draft"}),title=page.getByLabel("Authored deck title");await expect(resume.or(title).first()).toBeVisible({timeout:60000});if(await resume.isVisible())await resume.click();
+  await expect(page.getByLabel("Balanced caption pacing")).toBeChecked();await page.getByLabel("Choose image for slide 2").click();await page.getByLabel(`Select image ${asset.assetId} for slide 2`).click();
+  await expect(privateDraft).toContainText("Saved to your account",{timeout:30000});await expect(page.getByLabel("Create authored narrated deck")).toBeEnabled();
+  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");await page.getByLabel("Create authored narrated deck").click();const created=await creating;expect(created.status()).toBe(201);const {video}=await created.json();
+  expect(video.authoredSlideDeck.version).toBe(9);expect(video.authoredSlideDeck.captionProfile).toBe("balanced-readable-v1");expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+  await expect(page.getByLabel("Generate local narration")).toBeEnabled();await page.getByLabel("Edit current deck").click();await expect(page.getByLabel("Balanced caption pacing")).toBeChecked();await page.getByLabel("Balanced caption pacing").uncheck();
+  const saving=page.waitForResponse(r=>r.url().endsWith(`/api/videos/${video.id}/authored-slides/revisions`)&&r.request().method()==="POST");await page.getByLabel("Save new deck version").click();const saved=await saving;expect(saved.status()).toBe(201);const {video:revised}=await saved.json();
+  expect(revised.authoredSlideDeck.captionProfile).toBeUndefined();expect(revised.authoredSlideDeck.version).toBe(9);expect(revised.authoredSlideDeck.fingerprint).not.toBe(video.authoredSlideDeck.fingerprint);expect(revised.hasVoiceover).toBe(false);
+  const historical=await page.request.get(`/api/videos/${video.id}/authored-slides`);expect(historical.ok()).toBe(true);expect((await historical.json()).deck.fingerprint).toBe(video.authoredSlideDeck.fingerprint);
+});

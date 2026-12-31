@@ -106,6 +106,17 @@ try{
         assert.ok(first.scale<.95&&last.scale===1&&last.bitmapArea>first.bitmapArea);assert.notEqual(selected.sha256,standard.sha256);
         editorial.push({sceneRef,role,frames:240,minAreaRatio:Math.min(...proofGeometry.map(g=>g.bitmapArea/settled.bitmapArea)),maxContentBottom:Math.max(...proofGeometry.map(g=>{const bottom=g.maxContentBottom;if(typeof bottom!=="number"||!Number.isFinite(bottom))throw Error("Missing or non-finite editorial content bound");return bottom;})),captionQc:selected.captionQc});
       }
+      // Reuse the real failed #239 sentence's measured 5.190s span (shifted
+      // to s3 on this fixture clock). Prove decoded caption glyph/panel QC
+      // for the newly balanced text, not just source partition arithmetic.
+      const {balancedMeasuredCaptionWindows}=await import("../src/lib/ibismuh/balanced-approved-caption-windows");
+      const partition=balancedMeasuredCaptionWindows("Many laptops use a sealed heat pipe to carry heat from the chip toward cooling fins.",16000,21190);
+      assert.ok(partition.ok);assert.equal(partition.cues.length,2);assert.ok(partition.cues.every(c=>c.endMs-c.startMs>=1334));
+      const balancedCues:AuthoredSlideCaptionCue[]=[...cues.filter(c=>c.sceneRef!=="s3"),...partition.cues.map(c=>({...c,sceneRef:"s3",contract:mark,timingSource:timing}))].sort((a,b)=>a.startMs-b.startMs);
+      const balancedRender=await renderAuthoredSlides({...imageBase,selectedSceneRef:"s3",photoEditorialScenes:roles,captions:balancedCues});
+      assert.deepEqual([balancedRender.width,balancedRender.height,balancedRender.frames,balancedRender.audioStreams,balancedRender.blackFrames],[1920,1080,240,0,0]);
+      const balancedQc=balancedRender.captionQc;assert.ok(balancedQc);assert.equal(balancedQc.cues,2);assert.equal(balancedQc.frameCount,240);assert.ok(balancedQc.minGlyphRecall>=.98&&balancedQc.minPanelRecall>=.95);
+      console.log(JSON.stringify({balancedCaptionFixture:true,actualSpeech:false,frames:240,captionQc:balancedQc}));
       console.log(JSON.stringify({ok:true,legacyPins:8,geometry,preview:{frames:result.frames,sha256:result.sha256,audioStreams:0,blackFrames:0,captionQc:qc},photoEditorialFixture:{fictionalCues:true,syntheticRasterOnly:true,actualSpeech:false,fullExport:false,editorial}}));
     }
   }

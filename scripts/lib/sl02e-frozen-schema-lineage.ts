@@ -412,11 +412,50 @@ const v9SourceLineage={
     ]
   }
 } as const;
+// Exact explicitly selected V9 caption profile delta. Reverse to the reviewed
+// V9 source before the existing frozen historical ancestry is checked.
+const v9BalancedCaptionSourceLineage={
+  "predecessorSha256": "2e37f98bacb065058810995da547b92b2d5ccaa987eb7909409ff60af43e37bb",
+  "predecessorGitBlob": "0a49deaec86241fb50dc18d3f85360551d793eb1",
+  "currentSha256": "4e4c4d9cf5beb4d42970c2f8b7abb384e3a5e2e7920f1f9a6c3e25c594a41a7b",
+  "currentGitBlob": "fe25995b946da74418bd0d2b7ce91e80e418a858",
+  "changes": [
+    {
+      "original": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\"]);\n",
+      "reviewed": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\",\"captionProfile\"]);\n const captionProfile=input.captionProfile??null;if(captionProfile!==null&&captionProfile!==\"balanced-readable-v1\")return refuse(\"Unknown measured caption pacing profile\");\n"
+    },
+    {
+      "original": "",
+      "reviewed": " if(captionProfile&&(!editorialScenes.size||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls))return refuse(\"Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format\");\n"
+    },
+    {
+      "original": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n",
+      "reviewed": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n"
+    },
+    {
+      "original": " if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n",
+      "reviewed": " if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n"
+    },
+    {
+      "original": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n",
+      "reviewed": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===9&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n"
+    }
+  ]
+} as const;
 export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v9BalancedCaptionSourceLineage.currentSha256){
+  const profile=v9BalancedCaptionSourceLineage;
+  assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed balanced caption source blob changed");
+  const prior=reverseExact(current,profile.changes);
+  assert.equal(sha(prior),profile.predecessorSha256,"Balanced caption source must reverse to exact V9 SHA");
+  assert.equal(blob(prior),profile.predecessorGitBlob,"Balanced caption source must reverse to exact V9 Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,"V9-photo-editorial-reversible");
+  return {kind:"V9-balanced-caption-profile-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  const v9=v9SourceLineage[path];
  if(currentSha256===v9.currentSha256){
   assert.equal(currentGitBlob,v9.currentGitBlob,"Reviewed V9 source blob changed");
