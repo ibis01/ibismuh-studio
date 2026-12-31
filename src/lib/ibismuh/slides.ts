@@ -972,8 +972,9 @@ export function assertPhotoEditorialProof(role:PhotoEditorialProof,spec:SlideSpe
 // Explicit proof recipe: no visual changes to earlier native decks. Horizontal
 // nodes show an ordered relationship, not an unrelated decorative animation.
 export const GUIDED_FLOW_CSS = `
-body[data-guided-flow] { background:#101f38; color:#f1f7ff; }
-body[data-guided-flow][data-authored-captions][data-aspect="16:9"] .stage { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; padding:58px 100px 36px; gap:48px; }
+/* The established caption decoder requires a light, clear lower band in gaps. */
+body[data-guided-flow] { background:#f7f7f8; color:#f1f7ff; }
+body[data-guided-flow][data-authored-captions][data-aspect="16:9"] .stage { background:#101f38; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; padding:58px 100px 36px; gap:48px; }
 body[data-guided-flow] .headline { color:#f1f7ff; font-size:76px !important; line-height:1.09; width:100%; max-width:none; text-align:left; }
 body[data-guided-flow] .headline [data-w] { color:inherit !important; }
 .guided-flow { display:flex; width:100%; gap:24px; align-items:center; height:480px; }
