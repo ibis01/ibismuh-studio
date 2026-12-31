@@ -9,6 +9,7 @@ import type {AuthoredSlideDirectionDraft} from "../src/lib/ibismuh/authored-slid
 const direction="/api/videos/authored-slides/direction",advice=direction+"/advice";
 const script=[
   "The fictional bridge has steel supports beneath a walking path, and the creator describes it in this lesson.",
+  "The steel supports connect the bridge path to its base in this supplied example.",
   "First check the bridge; next mark the supports; finally review the path.",
   "A workshop contains a wooden scale model arranged on a small bench alongside a supplied plan.",
   "The bridge has no steel supports in the alternate fictional example, which is described only for comparison.",
@@ -73,6 +74,12 @@ test("Director visual treatment is explicit metadata advice, never a selected or
     await expect(page.getByText("Suggested treatment: Keep the ordered steps")).toBeVisible();
     await expect(select).toHaveAttribute("aria-pressed","false");
     expect(assetRequests).toBe(0);expect(modelRequests).toBe(0);expect(await counts()).toEqual(before);
+    const repeatedIndex=draft.rows.findIndex((r,i)=>i>0&&r.candidates.length===1&&draft.rows[i-1].candidates.length===1&&r.candidates[0].asset.assetId===draft.rows[i-1].candidates[0].asset.assetId&&overlay.rows[i].recommendation==="review-photo"&&overlay.rows[i-1].recommendation==="review-photo");
+    expect(repeatedIndex).toBeGreaterThan(0);
+    const sequenceCard=page.getByLabel(`Visual advice for scene ${repeatedIndex+1}`),sequenceNote=sequenceCard.getByText("Sequence review:",{exact:true});
+    await expect(sequenceNote).toBeVisible();
+    const sequenceLock=page.getByLabel(`Lock director scene ${repeatedIndex+1}`);await sequenceLock.click();await expect(sequenceNote).toHaveCount(0);await sequenceLock.click();await expect(sequenceNote).toBeVisible();
+    const repeatedSelect=page.getByLabel(`Select director image ${asset.id} for scene ${repeatedIndex+1}`);await expect(repeatedSelect).toHaveAttribute("aria-pressed","false");await repeatedSelect.click();await expect(sequenceNote).toHaveCount(0);await repeatedSelect.click();await expect(sequenceNote).toBeVisible();expect(assetRequests).toBe(0);expect(await counts()).toEqual(before);
     await page.getByLabel(`Inspect director photos for scene ${firstIndex+1}`).click();
     const image=select.getByAltText("Eligible library candidate");
     await expect.poll(()=>image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth)).toBe(97);

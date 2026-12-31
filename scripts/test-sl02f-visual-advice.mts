@@ -4,6 +4,7 @@ import {randomUUID,randomBytes} from "node:crypto";
 import {NextRequest} from "next/server";
 import type {AuthoredSlideDirectionDraft} from "../src/lib/ibismuh/authored-slide-direction-contract";
 import type {AuthoredSlideVisualAdvice} from "../src/lib/ibismuh/authored-slide-visual-advice-contract";
+import {adjacentSolePhotoReviewHints} from "../src/lib/ibismuh/authored-slide-photo-repetition";
 const mark="sl02f-"+randomUUID(),secret=randomBytes(32).toString("hex");
 process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
@@ -22,6 +23,7 @@ async function actor(role:string,suffix:string,orgId?:string){
 const owner=await actor("owner","a"),other=await actor("owner","b"),editor=await actor("editor","e",owner.org),viewer=await actor("viewer","v",owner.org);
 const source=[
  "The fictional bridge has steel supports beneath a walking path, and the creator describes it in this lesson.",
+ "The steel supports connect the bridge path to its base in this supplied example.",
  "First check the bridge; next mark the supports; finally review the path.",
  "A workshop contains a wooden scale model arranged on a small bench alongside a supplied plan.",
  "The bridge has no steel supports in the alternate fictional example, which is described only for comparison.",
@@ -50,6 +52,11 @@ try{
   const candidates=draft.rows.flatMap(r=>r.candidates.map(c=>c.asset.assetId));
   assert.ok(candidates.includes(allowed.id)&&candidates.includes(weak.id));for(const f of [foreign,revoked,unsafe,unknown])assert.ok(!candidates.includes(f.id));
   assert.ok(result.rows.some(r=>r.recommendation==="review-photo"));
+  assert.equal(draft.rows.map(r=>r.narration).join(" "),source);
+  assert.deepEqual(draft.rows.slice(0,2).map(r=>[r.sceneRef,r.layout,r.candidates.map(c=>c.asset.assetId)]),[["s1","statement",[allowed.id]],["s2","statement",[allowed.id]]]);
+  assert.deepEqual([...adjacentSolePhotoReviewHints(draft,result,[],[])],["s2"]);
+  assert.equal(adjacentSolePhotoReviewHints(draft,result,["s2"],[]).size,0);
+  assert.equal(adjacentSolePhotoReviewHints(draft,result,[],["s2"]).size,0);
   assert.ok(result.rows.some(r=>r.recommendation==="ordered-steps"));
   assert.ok(result.rows.some(r=>r.reason==="lexical-negation"));
   assert.ok(result.rows.some(r=>r.reason==="weak-overlap"));
