@@ -3,6 +3,7 @@ import { createHmac,timingSafeEqual } from "node:crypto";
 import { canonicalStringify,sha256Hex } from "./canonical";
 import { atomizeNarration } from "./planners/story";
 import { estimateNarrationMs } from "./planners";
+import { completeDirectionSourceRows, COMPLETE_HEADLINE_REVIEW_PREFIX, selectDirectionHeadline } from "./authored-slide-direction-headline";
 import { exact,obj,refuse,authorSlides } from "./authored-slides-source";
 import { authoredSlideAssetDTO,authoredSlideAssetEligible } from "./authored-slide-assets";
 import { assertCtx } from "./tenant";
@@ -122,21 +123,6 @@ function candidateMatches(narration:string,available:Candidate[]){
     .sort((a,b)=>b.overlap.length-a.overlap.length||a.asset.assetId.localeCompare(b.asset.assetId)).slice(0,3)
     .map(c=>({asset:c.asset,matchReason:"Catalog metadata overlap: "+c.overlap.slice(0,5).join(", ")+" (review actual photo)"}));
 }
-function headline(narration:string,variant:0|1):string{
-  const words=narration.split(" ");
-  // A literal contiguous excerpt, never an invented assertion. For a short
-  // clause keep enough context; for longer text prefer 3–9 words.
-  const limit=Math.min(9,Math.max(3,Math.ceil(words.length*.6)));
-  const selected=variant===0?words:[...words].reverse();
-  const group:string[]=[];
-  for(const word of selected){
-    if([...group,word].join(" ").length>80)break;
-    group.push(word);
-    if(group.length>=limit)break;
-  }
-  if(!group.length)return refuse("A source token is too long for the slide headline");
-  return (variant===0?group:group.reverse()).join(" ");
-}
 export function explicitDirectionSteps(narration:string):string[]|undefined{
   // Only explicit ordering markers justify numbered cards. Keep the literal
   // full short source fragments, including qualifiers, with no invented data.
@@ -153,15 +139,29 @@ export function explicitDirectionSteps(narration:string):string[]|undefined{
   }
   return steps;
 }
-function propose(g:Group,index:number,total:number,input:AuthoredSlideDirectionInput,available:Candidate[],variant:0|1):AuthoredSlideDirectionRow{
+function propose(g:Group,index:number,total:number,input:AuthoredSlideDirectionInput,available:Candidate[],variant:0|1,completeSource:boolean):AuthoredSlideDirectionRow{
  const role=index===0?"opening":index===total-1?"closing":"development";
- const hint=headline(g.narration,variant);
+ const candidates=input.contentPolicy==="standard"?candidateMatches(g.narration,available):[];
+ const choice=selectDirectionHeadline({narration:g.narration,variant,contentPolicy:input.contentPolicy,completeSource,photoCandidate:candidates.length>0});
+ if(!choice)return refuse("A source token is too long for the slide headline");
+ const hint=choice.text;
  const steps=index>0&&variant===0?explicitDirectionSteps(g.narration):undefined;
  const objective=(role==="opening"?"Orient the audience":role==="closing"?"Close the supplied explanation":steps?"Present the supplied ordered actions":"Explain the source point")+" for "+input.audience+" ("+input.purpose+") using this source excerpt: “"+hint+"”.";
- const candidates=input.contentPolicy==="standard"?candidateMatches(g.narration,available):[];
  return {sceneRef:"s"+(index+1),role,objective,headline:hint,layout:steps?"steps":"statement",...(steps?{steps}:{}),...g,
    visualBrief:input.contentPolicy==="sensitive"?"Text-only treatment; avoid depicting people or unreviewed sensitive subjects.":variant===0?"Show the subject described in this exact source excerpt: “"+hint+"”. Review the image before selecting.":"Consider a simple text card or a different literal image for: “"+hint+"”. Review factual and visual context.",
    candidates,timing:"estimated",motionSuggestion:steps?"Use the existing numbered step reveal, preserving the source order.":variant===0?"Use the existing restrained kinetic text reveal and cut.":"Consider the existing simpler text presentation; no new transition is applied.",variant};
+}
+function directionWarnings(input:AuthoredSlideDirectionInput,rows:AuthoredSlideDirectionRow[],completeSource:readonly boolean[]):string[]{
+ const incomplete:string[]=[],cues:string[]=[];
+ for(const [i,row] of rows.entries()){
+  const selected=selectDirectionHeadline({narration:row.narration,variant:row.variant,contentPolicy:input.contentPolicy,completeSource:completeSource[i],photoCandidate:row.candidates.length>0});
+  if(!selected||selected.text!==row.headline||selected.kind==="review-fragment")incomplete.push(row.sceneRef);
+  else if(selected.kind==="topic-cue")cues.push(row.sceneRef);
+ }
+ return ["Rule-based suggestions only; factual source has not been independently checked.","Headlines are source excerpts; review context and complete narration before applying.","Estimated speech must fit actual measured local narration before final approval.","Image candidates reflect metadata, not verified semantic suitability. No image is selected automatically. Music is off.",
+   ...(cues.length?["Review topic cues in "+cues.join(", ")+": exact short source phrases, not standalone factual claims. Check the full narration and actual photo."]:[]),
+   ...(incomplete.length?[COMPLETE_HEADLINE_REVIEW_PREFIX+incomplete.join(", ")+": no complete compact source message or conservative topic cue was chosen. These literal excerpts may not express a complete idea; edit before approval."]:[]),
+   ...(hasMidAtomCuts(input.script,rows)?["No complete-atom arrangement fits the current slide/time limits; some narration splits inside a source sentence or unrecognized boundary. Review before applying."]:[])];
 }
 type DraftBody=Omit<AuthoredSlideDirectionDraft,"draftFingerprint">;
 function seal(body:DraftBody,orgId:string,userId:string,secret:string):AuthoredSlideDirectionDraft{
@@ -193,11 +193,11 @@ export async function directAuthoredSlides(raw:unknown):Promise<AuthoredSlideDir
  if(r.action==="direct"){
    exact(r,["action",...inputKeys]);const input=parseDirectionInput(Object.fromEntries(inputKeys.map(k=>[k,r[k]])));
    const groups=groupDirectionScript(input.script),available=await catalog(input.contentPolicy);
-   const rows=groups.map((g,i)=>propose(g,i,groups.length,input,available,0));
+   const completeSource=completeDirectionSourceRows(input.script,groups,atomizeNarration(input.script));
+   const rows=groups.map((g,i)=>propose(g,i,groups.length,input,available,0,completeSource[i]));
    validateCreatorShape(input,rows);
    return seal({...input,version:1,method:"rule-based",catalogFingerprint:sha256Hex(canonicalStringify(available)),rows,musicSuggestion:"off",
-     warnings:["Rule-based suggestions only; factual source has not been independently checked.","Headlines are source excerpts; review context and complete narration before applying.","Estimated speech must fit actual measured local narration before final approval.","Image candidates reflect metadata, not verified semantic suitability. No image is selected automatically. Music is off.",
-       ...(hasMidAtomCuts(input.script,groups)?["No complete-atom arrangement fits the current slide/time limits; some narration splits inside a source sentence or unrecognized boundary. Review before applying."]:[])]},ctx.organizationId,ctx.userId,secret);
+     warnings:directionWarnings(input,rows,completeSource)},ctx.organizationId,ctx.userId,secret);
  }
  if(r.action!=="regenerate")return refuse("Unsupported direction action");
  exact(r,["action","draft","sceneRef","expectedFingerprint"]);
@@ -212,7 +212,8 @@ export async function directAuthoredSlides(raw:unknown):Promise<AuthoredSlideDir
  const i=draft.rows.findIndex(row=>row.sceneRef===r.sceneRef);
  if(i<0)return refuse("Unknown scene reference",409);
  const selected=draft.rows[i],variant=selected.variant===0?1:0;
- const rows=draft.rows.map((row,index)=>index!==i?row:propose({narration:row.narration,durationMs:row.durationMs,estimatedSpeechMs:row.estimatedSpeechMs},i,draft.rows.length,input,available,variant));
+ const completeSource=completeDirectionSourceRows(input.script,draft.rows,atomizeNarration(input.script));
+ const rows=draft.rows.map((row,index)=>index!==i?row:propose({narration:row.narration,durationMs:row.durationMs,estimatedSpeechMs:row.estimatedSpeechMs},i,draft.rows.length,input,available,variant,completeSource[i]));
  validateCreatorShape(input,rows);
- return seal({...body as unknown as DraftBody,rows},ctx.organizationId,ctx.userId,secret);
+ return seal({...body as unknown as DraftBody,rows,warnings:directionWarnings(input,rows,completeSource)},ctx.organizationId,ctx.userId,secret);
 }
