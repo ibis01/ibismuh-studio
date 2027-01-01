@@ -1031,6 +1031,9 @@ export function scaffoldWhiteboardProject(input: {
    *  contract owns it (spec §7.3). "draft"/"legacy" stamp the intent only
    *  (an explicit non-professional choice records itself too). */
   productionIntent?: WhiteboardProductionIntent;
+  /** Optional source-directed preparation: all scenes must have an admitted
+   * hero and measured library geometry. No positional fallback icons. */
+  sourceVisuals?: ReadonlyMap<number, {assetId:string}>;
 }): WhiteboardProject {
   if (input.scenes.length === 0) {
     throw new Error("whiteboard scaffold needs at least one story scene");
@@ -1166,6 +1169,27 @@ export function scaffoldWhiteboardProject(input: {
     const isFirst = i === 0;
     const isLast = i === input.scenes.length - 1 && input.scenes.length > 1;
     const placements: WhiteboardAssetPlacement[] = [];
+
+    // A source-directed scene is compiled through the existing hero seat,
+    // camera and clock-fit laws, not a second renderer. The authenticated
+    // coordinator admitted the exact source-derived asset to the library.
+    if (input.sourceVisuals) {
+      const selected = input.sourceVisuals.get(s.index);
+      const box = selected ? viewBoxOf(selected.assetId) : null;
+      if (!selected || !box || !fittedGeometry?.has(selected.assetId)) {
+        throw new Error(`Whiteboard scene ${s.index}: source-directed visual is missing from the admitted library.`);
+      }
+      const plan = planHeroComposition({canvasW:width,canvasH:height,assetW:box.w,assetH:box.h});
+      placements.push({assetId:selected.assetId,placement:plan.subject,order:0});
+      const clock = fittedClockMs(placements,s.narration);
+      const hold = readableHoldFor(placements);
+      return {
+        id:`scene-${s.index}`,narration:s.narration,background:"#ffffff",
+        placements,animations:[],camera:[],
+        ...(clock!==undefined ? {durationMs:Math.round(clock+(hold?.extraMs??0))}:{}),
+        ...(hold?{holdMs:hold.holdMs}:{}),
+      };
+    }
 
     // A complete teaching diagram takes the whole subject seat. Do not
     // shrink it into a 120-unit icon slot or add unrelated support icons.
