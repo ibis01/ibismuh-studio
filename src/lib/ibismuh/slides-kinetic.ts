@@ -51,6 +51,8 @@ import path from "node:path";
 
 import { WB_CHROMIUM_LAUNCH_ARGS } from "./render-kernel/chromium";
 import { runProcess } from "./proc";
+import {assertPhotoSignalPlan,photoSignalActive,type PhotoSignalPlan} from "./authored-photo-signal";
+import {photoSignalDomExpression,type PhotoSignalGeometry} from "./authored-photo-signal-dom";
 import {guidedFlowFrameAt,planGuidedFlow,type GuidedFlowPlan,type GuidedFlowFrame} from "./authored-guided-flow-plan";
 import { storyCaptionLayout } from "./story-caption-style";
 import { frameCountOf } from "./anim/clock";
@@ -221,6 +223,7 @@ export interface SlideFrameState {
   footerOpacity: number;
   sourceOpacity: number;
   guidedFlow?:GuidedFlowFrame;
+  photoSignalActive?:boolean;
 }
 
 /** The ONE frame rule: (spec, tMs, scene duration, camera) → frame state.
@@ -547,6 +550,8 @@ export interface KineticClipItem {
   photoEditorial?:PhotoEditorialProof;
   /** Isolated renderer proof. Production callers must derive this from approved samples. */
   guidedFlow?:GuidedFlowPlan;
+  /** Internal opt-in proof, never accepted from a route or legacy deck. */
+  photoSignal?:PhotoSignalPlan;
 }
 
 /** Internal diagnostics only, not an editor or API setting. Raw hashes are
@@ -608,6 +613,7 @@ export interface RenderKineticClipsOptions {
   onDiagramGeometry?: (receipt:DiagramGeometryFrame)=>void;
   onPhotoEditorialGeometry?: (receipt:PhotoEditorialGeometryFrame)=>void;
   onGuidedFlowGeometry?: (sceneIndex:number,frame:number)=>void;
+  onPhotoSignalGeometry?: (sceneIndex:number,frame:number,geometry:PhotoSignalGeometry)=>void;
   checkCancelled?: () => Promise<void>;
   onProgress?: (done: number, total: number, label: string) => void;
 }
@@ -630,6 +636,10 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
   if(item.photoEditorial!==undefined){
     if(item.diagramFocus!==undefined||!opts.strictAuthored||opts.fps!==30||kineticCameraKind(item.scene,opts.motion)!=="hold"||kineticCameraAmp(opts.motion)!==0||!item.imageUrl||!Number.isInteger(item.durationMs)||item.durationMs%1000!==0||item.durationMs<(opts.authoredCaptions?6000:2000)||item.durationMs>(opts.authoredCaptions?12000:8000))throw Error("Invalid private editorial photo clip");
     assertPhotoEditorialProof(item.photoEditorial,item.spec,opts.aspect??"9:16",item.authoredImage,!!opts.authoredCaptions,opts.brand);
+  }
+  if(item.photoSignal){
+    if(!item.authoredImage||item.photoEditorial!=="landscape-detail-v1"||!opts.strictAuthored||!opts.authoredCaptions||opts.aspect!=="16:9"||opts.fps!==30||opts.motion||item.diagramFocus||item.guidedFlow||opts.brand||!opts.force)throw Error("Invalid private source photo signal clip");
+    assertPhotoSignalPlan(item.photoSignal,item.authoredImage.sha256,item.durationMs);
   }
   if(item.guidedFlow){
     const plan=item.guidedFlow;
@@ -659,6 +669,7 @@ export function kineticClipHash(item: KineticClipItem, opts: RenderKineticClipsO
         ...(opts.authoredCaptions?{authoredCaptionLayoutVersion:AUTHORED_CAPTION_LAYOUT_VERSION}:{}),
         ...(item.diagramFocus?{diagramFocus:item.diagramFocus}:{}),
         ...(item.guidedFlow?{guidedFlow:item.guidedFlow,recipe:"guided-flow-v1"}:{}),
+        ...(item.photoSignal?{photoSignal:item.photoSignal}:{}),
         ...(item.photoEditorial?{photoEditorial:item.photoEditorial,...(opts.authoredCaptions?{photoEditorialCaptionLayout:"caption-safe-v1"}:{})}:{}),
       })
     )
@@ -792,8 +803,14 @@ export async function renderKineticSlideClips(
             // Explicit proof-only image reframing: no crop, global camera, title motion or invented object motion.
             if(item.photoEditorial){payload.focalDy=0;payload.focalOpacity=1;payload.focalScale=0.94+0.06*clamp01((f-12)/(Math.min(90,frames-1)-12));for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}}
             if(item.guidedFlow){payload.cameraScale=1;for(const word of payload.words){word.opacity=1;word.dy=0;word.scale=1;}payload.guidedFlow=guidedFlowFrameAt(item.guidedFlow,tMs);}
+            if(item.photoSignal)payload.photoSignalActive=photoSignalActive(item.photoSignal,tMs);
             const exactState=JSON.stringify(payload);
             await page.evaluate(`(${APPLY_SLIDE_FRAME_FN})(${exactState})`);
+            if(item.photoSignal){
+              const result=await page.evaluate(photoSignalDomExpression(item.photoSignal,!!payload.photoSignalActive,captionBandTop)) as PhotoSignalGeometry|false;
+              if(!result||result.active!==payload.photoSignalActive||!result.contained)throw Error("Photo signal visual state or bitmap geometry failed");
+              opts.onPhotoSignalGeometry?.(item.scene.index,f,result);
+            }
             if(item.authoredImage&&item.spec.layout==="photo"&&(item.diagramFocus||opts.onDiagramGeometry)){
               const receipt=await page.evaluate(({width,height})=>{
                 const img=document.querySelector<HTMLImageElement>(".photo-card img"),card=document.querySelector<HTMLElement>(".photo-card"),title=document.querySelector<HTMLElement>(".headline");if(!img||!card||!title||!img.naturalWidth||!img.naturalHeight)throw Error("Missing diagram geometry");

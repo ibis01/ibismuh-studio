@@ -1,5 +1,6 @@
 // Draft-only sequence utilities. No API, asset authorization, render or
 // narration artifacts: the existing server remains the authority on saving.
+import type {PhotoSignalSelection} from "./authored-photo-signal";
 import type { AuthoredSlideAssetDTO } from "./authored-slides-contract";
 
 export interface AuthoredSequenceRow {
@@ -14,6 +15,7 @@ export interface AuthoredSequenceRow {
   image: AuthoredSlideAssetDTO | null;
   imageBusy: boolean;
   fit: "contain" | "cover";
+  photoSignal?:PhotoSignalSelection;
   presentation?:"guided-flow-v1"|"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1";
 }
 
@@ -62,7 +64,7 @@ export function duplicateSequenceRow(rows: readonly AuthoredSequenceRow[], key: 
       licenseLabel: source.image.licenseLabel, licenseUrl: source.image.licenseUrl,
       sourcePageUrl: source.image.sourcePageUrl, attributionText: source.image.attributionText,
       previewUrl: source.image.previewUrl,
-    } : null, imageBusy: false, fit: source.fit,...(source.presentation?{presentation:source.presentation}:{}),
+    } : null, imageBusy: false, fit: source.fit,...(source.presentation?{presentation:source.presentation}:{}),...(source.photoSignal?{photoSignal:{...source.photoSignal,region:{...source.photoSignal.region}}}:{}),
   };
   return [...rows.slice(0, index + 1), duplicate, ...rows.slice(index + 1)];
 }
