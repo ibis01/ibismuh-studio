@@ -1,0 +1,78 @@
+{
+  "query": "laptop heat pipe",
+  "scope": "public factual query, no private data, no paid calls, source candidate only",
+  "apiSearchResults": [
+    {
+      "title": "File:Heatpipe cpu thermal unit cross section.jpg",
+      "id": 7464389,
+      "result": "refused",
+      "reason": "Not reviewed CC0 own-work metadata or source restrictions unknown"
+    },
+    {
+      "title": "File:Laptop Heat Pipe.JPG",
+      "id": 13144188,
+      "result": "refused",
+      "reason": "Not reviewed CC0 own-work metadata or source restrictions unknown"
+    },
+    {
+      "title": "File:Laptop CPU Heat Pipe Cross Section.jpg",
+      "id": 24241257,
+      "result": "review-candidate",
+      "license": "CC0-1.0"
+    },
+    {
+      "title": "File:Cooling (40130138952).jpg",
+      "id": 105211911,
+      "result": "refused",
+      "reason": "Not reviewed CC0 own-work metadata or source restrictions unknown"
+    },
+    {
+      "title": "File:Internal components of a Dell Latitude D830 laptop.jpg",
+      "id": 177561411,
+      "result": "refused",
+      "reason": "Not reviewed CC0 own-work metadata or source restrictions unknown"
+    },
+    {
+      "title": "File:বাংলাদেশ গেজেট, সাপ্তাহিক, ৩য় সপ্তাহ, আগস্ট ২০২১ - খণ্ড ৪ (পেটেন্ট অফিসের প্রজ্ঞাপন).pdf",
+      "id": 189512556,
+      "result": "refused",
+      "reason": "Not reviewed CC0 own-work metadata or source restrictions unknown"
+    }
+  ],
+  "sourceCandidate": {
+    "source": "wikimedia-commons",
+    "pageId": 24241257,
+    "title": "File:Laptop CPU Heat Pipe Cross Section.jpg",
+    "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Laptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Laptop_CPU_Heat_Pipe_Cross_Section.jpg",
+    "sourceSha1": "9aa162847f95d472cf7009ab3e718c1188f13694",
+    "sourceTimestamp": "2023-03-21T13:30:49Z",
+    "sourceBytes": 742119,
+    "width": 1373,
+    "height": 932,
+    "mime": "image/jpeg",
+    "licenseLabel": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "creator": "Epbernard",
+    "credit": "Own work",
+    "description": "Cross section of a heat pipe for cooling the CPU of a laptop computer.  Ruler scale is millimeters.  The computer was made by Hewlett-Packard in 2008.",
+    "sourceCopyrighted": "True",
+    "reviewRequired": true,
+    "faceStatus": "unknown"
+  },
+  "verifiedSourceBytes": {
+    "sourceSha1": "9aa162847f95d472cf7009ab3e718c1188f13694",
+    "contentHash": "1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8",
+    "bytes": 742119,
+    "width": 1373,
+    "height": 932,
+    "format": "jpeg",
+    "decodedSingleImage": true,
+    "reviewRequired": true
+  },
+  "limitations": [
+    "No tenant catalog storage or approval",
+    "No semantic verification or face-status inference",
+    "No automatic Director source selection or export"
+  ]
+}
