@@ -6,7 +6,7 @@ import { inspectGuidedFlowSource } from "./authored-guided-flow-plan";
 import { classicLocalSentences } from "./native-classic-contract";
 import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
-import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from "./authored-slides-contract";
+import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from "./authored-slides-contract";
 import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding,AuthoredPhotoEditorialRole } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
 export const refuse=(message:string,status=400):never=>{throw new AuthoredSlidesError(status,message);};
@@ -131,7 +131,7 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
      if(!guided.ok)return refuse(sceneRef+": "+guided.reason);
    }
    if(r.photoSignal!==undefined){
-     if(!narration||!image||!narrated||input.captions!==true||input.aspect!=="16:9"||controls||r.presentation!=="landscape-detail-v1"||!validPhotoSignalSelection(r.photoSignal))return refuse("A reviewed photo highlight requires a captioned landscape editorial photo and local narration");
+     if(!narration||!image||!narrated||input.captions!==true||input.aspect!=="16:9"||controls||!isLandscapePhotoSignalRole(r.presentation)||!validPhotoSignalSelection(r.photoSignal))return refuse("A reviewed photo highlight requires a captioned landscape editorial photo and local narration");
      const review=inspectPhotoSignalSource(r.photoSignal,image.contentHash,narration);if(!review.ok)return refuse(sceneRef+": "+review.reason);
      photoSignals.set(sceneRef,{assetSha256:r.photoSignal.assetSha256,label:r.photoSignal.label,sentenceIndex:r.photoSignal.sentenceIndex,region:{...r.photoSignal.region}});
    }

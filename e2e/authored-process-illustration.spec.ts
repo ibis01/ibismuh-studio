@@ -17,6 +17,9 @@ test("review original schematic and save a source-timed focus in the normal crea
  const upload=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");
  await use.click();const up=await upload;expect(up.status()).toBe(201);const {asset}=await up.json();
  expect([asset.width,asset.height]).toEqual([1600,1000]);await expect(page.getByLabel("Slide 3 design")).toHaveValue("photo");await expect(page.getByLabel("Slide 3 photo presentation")).toHaveValue("landscape-detail-v1");await expect(page.getByLabel("Slide 3 narration")).toHaveValue(text);
+ // The opt-in wider feature choice keeps the original image and source cue.
+ await page.getByLabel("Slide 3 photo presentation").selectOption("landscape-feature-v2");
+ await expect(page.getByLabel("Slide 3 narration")).toHaveValue(text);
  // The POST response alone does not mean the browser has consumed it and
  // completed the new workspace transition. Track real video API requests
  // through teardown instead of closing the page mid-read or draft commit.
@@ -25,7 +28,7 @@ test("review original schematic and save a source-timed focus in the normal crea
  page.on("requestfinished",r=>inFlight.delete(r));page.on("requestfailed",r=>{if(inFlight.delete(r)&&!["GET","HEAD"].includes(r.method()))failedWrites.push(r.method()+" "+new URL(r.url()).pathname);});
  const pending=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
  await page.getByLabel("Create authored narrated deck").click();const response=await pending;expect(response.status()).toBe(201);
- const {video}=await response.json(),deck=video.authoredSlideDeck;expect(deck.version).toBe(11);expect(deck.rows[2].image.assetId).toBe(asset.assetId);expect(deck.rows[2].photoSignal).toMatchObject({assetSha256:asset.contentHash,label:"plate",sentenceIndex:1});expect(deck.rows[2].narration).toBe(text);
+ const {video}=await response.json(),deck=video.authoredSlideDeck;expect(deck.version).toBe(11);expect(deck.rows[2].image.assetId).toBe(asset.assetId);expect(deck.rows[2].presentation).toBe("landscape-feature-v2");expect(deck.rows[2].photoSignal).toMatchObject({assetSha256:asset.contentHash,label:"plate",sentenceIndex:1});expect(deck.rows[2].narration).toBe(text);
  expect(deck.rows.reduce((n:number,r:{durationMs:number})=>n+r.durationMs,0)).toBe(64000);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible();
  await expect(page.getByLabel("Select authored slide 3")).toContainText("Heat follows a path");

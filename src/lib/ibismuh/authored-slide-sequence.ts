@@ -16,7 +16,7 @@ export interface AuthoredSequenceRow {
   imageBusy: boolean;
   fit: "contain" | "cover";
   photoSignal?:PhotoSignalSelection;
-  presentation?:"guided-flow-v1"|"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1";
+  presentation?:"guided-flow-v1"|"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1"|"portrait-feature-v2"|"landscape-feature-v2";
 }
 
 export function sequenceLimits(narrated: boolean, shortDuration=false) {

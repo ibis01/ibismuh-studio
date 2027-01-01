@@ -1,4 +1,4 @@
-import {expect,test} from "@playwright/test";
+import {expect,test,type Request} from "@playwright/test";
 import {randomUUID} from "node:crypto";
 import sharp from "sharp";
 
@@ -30,6 +30,9 @@ test("creator reviews a source-photo highlight and saves immutable V11",async({p
  await page.getByLabel("Upload photo for slide 3").click();
  const up=await upload;expect(up.status()).toBe(201);const {asset}=await up.json();
  await page.getByLabel("Use recommended photo layout for slide 3").click();
+ await expect(page.getByLabel("Slide 3 photo presentation")).toHaveValue("landscape-feature-v2");
+ // Retain coverage for the original explicit composition as well as the new advice.
+ await page.getByLabel("Slide 3 photo presentation").selectOption("landscape-detail-v1");
  await expect(page.getByLabel("Slide 3 photo presentation")).toHaveValue("landscape-detail-v1");
  await page.getByRole("button",{name:"Add photo highlight"}).click();
  const use=page.getByRole("button",{name:"Use reviewed highlight"});await expect(use).toBeDisabled();
@@ -47,9 +50,19 @@ test("creator reviews a source-photo highlight and saves immutable V11",async({p
  await page.getByLabel("Slide 3 narration").fill("An unrelated sentence.");
  await expect(create).toBeDisabled();
  await page.getByLabel("Slide 3 narration").fill(narration);
+ const inFlight=new Set<Request>(),failedWrites:string[]=[];
+ page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/videos/"))inFlight.add(r);});
+ page.on("requestfinished",r=>inFlight.delete(r));page.on("requestfailed",r=>{if(inFlight.delete(r)&&!["GET","HEAD"].includes(r.method()))failedWrites.push(r.method()+" "+new URL(r.url()).pathname);});
  const pending=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
  await create.click();const saved=await pending;expect(saved.status()).toBe(201);
  const {video}=await saved.json();expect(video.authoredSlideDeck.version).toBe(11);
  expect(video.authoredSlideDeck.rows[2].photoSignal).toEqual({assetSha256:asset.contentHash,label:"metal opening",sentenceIndex:1,region:{x:250,y:310,width:450,height:310}});
+ expect(video.authoredSlideDeck.rows[2].presentation).toBe("landscape-detail-v1");
  expect(video.authoredSlideDeck.rows[2].narration).toBe(narration);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+ await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible();
+ await expect(page.getByLabel("Select authored slide 3")).toContainText("Look inside the metal opening");
+ await expect(page.getByLabel("Deck version")).toBeVisible({timeout:15_000});
+ await expect(page.getByLabel("Generate local narration")).toBeEnabled({timeout:15_000});
+ await expect.poll(()=>inFlight.size,{message:"Wait for the actual authored workspace API requests to settle",timeout:15_000}).toBe(0);
+ expect(failedWrites).toEqual([]);
 });

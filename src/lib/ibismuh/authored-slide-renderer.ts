@@ -16,7 +16,7 @@ import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type Aut
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
-import {diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,photoEditorialBitmapBounds,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_SHORT_NARRATED_MIN_MS,AUTHORED_NARRATED_MIN_MS,type AuthoredDurationProfile,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
+import {diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,photoEditorialBitmapBounds,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_SHORT_NARRATED_MIN_MS,AUTHORED_NARRATED_MIN_MS,type AuthoredDurationProfile,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
 import { materializeApprovedAuthoredMusic, materializeApprovedAuthoredPicture, validateAuthoredMusicMixBinding, validateAuthoredPictureReuse, verifyAuthoredMusicMuxIdentity, type AuthoredSlideMusicMixInput, type AuthoredSlidePictureReuse, type AuthoredSlideMusicQc } from "./authored-slide-music";
 import { prepareAuthoredSlideNarration, materializeAuthoredSlideNarrationSource, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
@@ -201,7 +201,7 @@ function validate(input: AuthoredSlideRenderInput): void {
     if(input.photoSignalProof||input.photoEditorialProof||input.diagramFocusProof||input.diagramFocusScenes||!narrated||!captioned||scored||input.brand||input.reusePicture||input.aspect!=="16:9"||!Object.keys(input.photoSignalScenes).length)throw Error("Invalid V11 source photo signal map");
     for(const [sceneRef,plan] of Object.entries(input.photoSignalScenes)){
       const row=input.slides.find(r=>r.sceneRef===sceneRef);
-      if(!row?.image||input.photoEditorialScenes?.[sceneRef]!=="landscape-detail-v1"||input.guidedFlowScenes?.[sceneRef])throw Error("Invalid V11 source photo signal scene");
+      if(!row?.image||!isLandscapePhotoSignalRole(input.photoEditorialScenes?.[sceneRef])||input.guidedFlowScenes?.[sceneRef])throw Error("Invalid V11 source photo signal scene");
       assertPhotoSignalPlan(plan,row.image.sha256,row.frames*1000/AUTHORED_SLIDE_FPS);
     }
   }

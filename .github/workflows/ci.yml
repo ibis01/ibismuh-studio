@@ -318,7 +318,16 @@ jobs:
       - name: SL01E1 measured local Slides narration (durable approval and exact mux)
         run: npm run test:sl01e1-authored-narration
       - name: SL01E2 measured authored captions (lineage, exact SRT, safe band and decoded QC)
+        env:
+          STUDIO_FEATURE_EVIDENCE: "1"
         run: npm run test:sl01e2-authored-captions
+      - name: Upload premium Slides public fixture frames
+        uses: actions/upload-artifact@v7
+        with:
+          name: slides-premium-feature-frames
+          path: out/slides-premium-feature-evidence/
+          if-no-files-found: error
+          retention-days: 3
       - name: SL01E3 approved original music (exact mix and verified picture reuse)
         run: npm run test:sl01e3-authored-music
       - name: SL02A rule-based Creative Director (exact source and draft authority)
@@ -1679,6 +1688,7 @@ jobs:
           path: |
             test-results/log-classification.json
             test-results/e2e-server.log
+            test-results/http-transport.jsonl
           if-no-files-found: ignore
 
       # Phase 1 (master plan after 941a6ee): a red browser test must be

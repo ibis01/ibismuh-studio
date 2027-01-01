@@ -615,11 +615,37 @@ const v11ShortDurationSourceLineage={
     }
   ]
 } as const;
+// Exact additive feature-role admission; preserve all prior source hashes.
+const v11PremiumPhotoSourceLineage={
+  "predecessorSha256": "e29018a7326cd326431f21b80db4e77669dbbad00289f7ad03a00b34b01a3ce3",
+  "predecessorGitBlob": "098787c4d1d718453c4415143aa5c84087a4a63c",
+  "currentSha256": "cb0094c1e58bd03e3bcb60b3b00874a17a2c989a9d302d4fa74ebae16cc24f70",
+  "currentGitBlob": "b5d6ff392a2cc2d5a87ca7ed76acba7d22580390",
+  "changes": [
+    {
+      "original": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from \"./authored-slides-contract\";\n",
+      "reviewed": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from \"./authored-slides-contract\";\n"
+    },
+    {
+      "original": "     if(!narration||!image||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls||r.presentation!==\"landscape-detail-v1\"||!validPhotoSignalSelection(r.photoSignal))return refuse(\"A reviewed photo highlight requires a captioned landscape editorial photo and local narration\");\n",
+      "reviewed": "     if(!narration||!image||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls||!isLandscapePhotoSignalRole(r.presentation)||!validPhotoSignalSelection(r.photoSignal))return refuse(\"A reviewed photo highlight requires a captioned landscape editorial photo and local narration\");\n"
+    }
+  ]
+} as const;
 export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v11PremiumPhotoSourceLineage.currentSha256){
+  const profile=v11PremiumPhotoSourceLineage;
+  assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed premium photo source blob changed");
+  const prior=reverseExact(current,profile.changes);
+  assert.equal(sha(prior),profile.predecessorSha256,"Premium photo source must reverse to exact short-duration SHA");
+  assert.equal(blob(prior),profile.predecessorGitBlob,"Premium photo source must reverse to exact short-duration Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,"V11-short-duration-profile-reversible");
+  return {kind:"V11-premium-photo-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v11ShortDurationSourceLineage.currentSha256){
   const profile=v11ShortDurationSourceLineage;
   assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed short duration source blob changed");
