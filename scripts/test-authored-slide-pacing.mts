@@ -56,3 +56,25 @@ test("no changes when already at supported minimum, no overrun",()=>{
  const nextRows=take.rows.map((r,i)=>{const endSample=startSample+revised.rows[i].durationMs*48;const v={...r,startSample,endSample,paddedSamples:endSample-startSample-r.speechSamples};startSample=endSample;return v;});
  assert.equal(proposeMeasuredPacing(revised,{...take,receipt:{...take.receipt,durationMs:60000},rows:nextRows},"fixture"),null);
 });
+
+test("short format is an explicit, immutable captioned landscape choice",()=>{
+ const p=proposeMeasuredPacing(deck,take,"fixture",true);assert.ok(p);
+ assert.equal(p.durationProfile,"short-narrated-v1");assert.equal(p.proposedMs,56000);
+ assert.deepEqual(p.rows.map(r=>r.proposedMs),[7000,7000,8000,7000,6000,7000,6000,8000]);
+ assert.equal(p.originalPaddingSamples-p.proposedPaddingSamples,384000);
+ const shorter={...input,rows:input.rows.map((r,i)=>({...r,durationMs:p.rows[i].proposedMs}))};
+ assert.throws(()=>authorSlides(shorter),/60–90/);
+ const short=authorSlides({...shorter,durationProfile:p.durationProfile}).deck;
+ assert.equal(short.version,5);assert.ok("durationProfile" in short);assert.equal(short.durationProfile,"short-narrated-v1");
+ assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(short)),short);
+ assert.throws(()=>readAuthoredSlidesDeck(JSON.stringify({...short,durationProfile:undefined})));
+ for(const change of [{aspect:"9:16"},{captions:false},{voice:undefined},{durationProfile:"unknown"}]){
+  assert.throws(()=>authorSlides({...shorter,durationProfile:p.durationProfile,...change}));
+ }
+ assert.throws(()=>authorSlides({...shorter,durationProfile:p.durationProfile,rows:shorter.rows.map((r,i)=>i===0?{...r,durationMs:5000}:r)}),/6–12/);
+ const longStandard=authorSlides(input).deck,longOptional=authorSlides({...input,durationProfile:p.durationProfile}).deck;
+ assert.notEqual(longStandard.fingerprint,longOptional.fingerprint);
+ // Version 10 source-guided steps preserve the profile and literal source.
+ const guided=authorSlides({...shorter,durationProfile:p.durationProfile,rows:shorter.rows.map((r,i)=>i===2?{...r,layout:"steps",presentation:"guided-flow-v1",steps:["the chip gets hot","the plate carries heat","the fan moves air"]}:r)}).deck;
+ assert.equal(guided.version,10);assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(guided)),guided);
+});

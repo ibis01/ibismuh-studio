@@ -34,8 +34,8 @@ function positiveDecimal(value: string) {
 }
 const comparableHeadline = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 
-export function reviewDraftSlides(topic: string, rows: readonly AuthoredSequenceRow[], narrated: boolean): DraftDeckReview {
-  const limits = sequenceLimits(narrated);
+export function reviewDraftSlides(topic: string, rows: readonly AuthoredSequenceRow[], narrated: boolean, shortDuration=false): DraftDeckReview {
+  const limits = sequenceLimits(narrated,shortDuration);
   const titleInvalid = !validText(topic, 120);
   const total = rows.reduce((sum, row) => sum + row.durationMs, 0);
   const deckMessages: string[] = [];
@@ -119,9 +119,9 @@ const programText = (rows: DraftNarrationSnapshot["rows"]) => rows.map(row => na
  * Measured narration fit, rights and semantic accuracy remain unverified
  * here; the existing server validation remains authoritative. */
 export function reviewDraftEdits(topic: string, rows: readonly AuthoredSequenceRow[], narrated: boolean,
-  revision: string, baseline?: DraftNarrationSnapshot) {
+  revision: string, baseline?: DraftNarrationSnapshot, shortDuration=false) {
   if (!revision.trim() || !distinctSceneKeys(rows)) throw new Error("Review requires a current editor revision and distinct slide keys.");
-  const structural = reviewDraftSlides(topic, rows, narrated);
+  const structural = reviewDraftSlides(topic, rows, narrated,shortDuration);
   const findings: DraftEditFinding[] = [];
   if (structural.titleInvalid) findings.push({severity:"BLOCK",sceneKey:null,evidence:"structural",code:"title",message:"Enter a valid deck title.",field:null});
   structural.deckMessages.forEach(message => findings.push({severity:"BLOCK",sceneKey:null,evidence:"structural",code:"deck",message,field:null}));

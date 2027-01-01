@@ -10,9 +10,10 @@ const time = (ms: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDuplicate, notice, review, editReview, onCorrect, onTitle }: {
+export function AuthoredSlidesSequence({ rows, narrated, shortDuration=false, disabled, onJump, onDuplicate, notice, review, editReview, onCorrect, onTitle }: {
   rows: readonly AuthoredSequenceRow[];
   narrated: boolean;
+  shortDuration?: boolean;
   disabled?: boolean;
   onJump: (key: number) => void;
   onDuplicate: (key: number) => void;
@@ -23,7 +24,7 @@ export function AuthoredSlidesSequence({ rows, narrated, disabled, onJump, onDup
   onTitle: () => void;
 }) {
   const { entries, totalMs } = sequenceTiming(rows);
-  const limits = sequenceLimits(narrated);
+  const limits = sequenceLimits(narrated,shortDuration);
   const overMs = Math.max(0, totalMs - limits.maxMs);
   const underMs = Math.max(0, limits.minMs - totalMs);
   const warnings = editReview.findings.filter(f => f.severity === "WARNING");
