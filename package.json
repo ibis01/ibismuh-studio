@@ -217,7 +217,7 @@
     "test:sl02g-editorial-alternate": "node --import tsx scripts/test-sl02g-editorial-alternate.mts",
     "test:sl02e-visual-treatment": "node --import tsx scripts/test-sl02e-visual-treatment.mts && node --import tsx scripts/test-sl02e-schema-lineage.mts && node --import tsx scripts/sl02e-tuning-projection.mts",
     "test:sl02d-editorial-review": "node --import tsx scripts/test-sl02d-editorial-review.mts && node --import tsx scripts/sl02d-tuning-baseline.mts",
-    "test:sl03c-draft-review": "node --import tsx scripts/test-sl03c-draft-review.mts && node --import tsx scripts/test-authored-slide-bookends.mts && node --import tsx scripts/test-authored-slide-pacing.mts",
+    "test:sl03c-draft-review": "node --import tsx scripts/test-sl03c-draft-review.mts && node --import tsx scripts/test-authored-slide-bookends.mts && node --import tsx scripts/test-authored-slide-pacing.mts && node --import tsx scripts/test-authored-process-illustration.mts",
     "test:sl02i-groq-hermetic": "node --import tsx scripts/test-sl02i-groq-hermetic.mts",
     "test:sl02j-groq-grant": "node --import tsx scripts/test-sl02j-groq-grant.mts",
     "test:sl02j-groq-grant-pg": "node --import tsx scripts/test-sl02j-groq-grant-pg.mts",
