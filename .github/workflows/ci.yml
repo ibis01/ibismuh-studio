@@ -1688,6 +1688,7 @@ jobs:
           path: |
             test-results/log-classification.json
             test-results/e2e-server.log
+            test-results/http-transport.jsonl
           if-no-files-found: ignore
 
       # Phase 1 (master plan after 941a6ee): a red browser test must be

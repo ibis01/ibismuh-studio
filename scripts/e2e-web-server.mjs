@@ -11,8 +11,9 @@
 // cross-platform, forwards termination signals to the child, and keeps
 // the child's output visible on the console for start-failure debugging.
 import { spawn } from "node:child_process";
-import { mkdirSync, createWriteStream } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync, createWriteStream, writeFileSync, appendFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const LOG = process.env.E2E_SERVER_LOG || "test-results/e2e-server.log";
 mkdirSync(dirname(LOG), { recursive: true });
@@ -21,17 +22,33 @@ mkdirSync(dirname(LOG), { recursive: true });
 // contract verdict for THIS run.
 const stream = createWriteStream(LOG, { flags: "w" });
 
+// Preload only into the harness server process tree. Keep the evidence
+// separate from the strict classifier and start fresh for this invocation.
+const transportLog = resolve(dirname(LOG), "http-transport.jsonl");
+writeFileSync(transportLog,"");
+const observer = pathToFileURL(resolve("scripts/lib/e2e-http-transport-observer.mjs")).href;
+const nodeOptions = [process.env.NODE_OPTIONS, "--import="+observer].filter(Boolean).join(" ");
 const child = spawn("npm", ["run", "dev"], {
   shell: process.platform === "win32",
-  env: process.env,
+  env: {...process.env,NODE_OPTIONS:nodeOptions,E2E_HTTP_TRANSPORT_LOG:transportLog},
   stdio: ["ignore", "pipe", "pipe"],
 });
 
+let abortMarkers=0;
 const tee = (src) => {
   src.setEncoding("utf8");
+  let tail="";
   src.on("data", (chunk) => {
     stream.write(chunk);
     process.stdout.write(chunk);
+    // Correlate the existing framework message with the independent socket
+    // evidence; never log the original request content or change the gate.
+    const lines=(tail+chunk).split("\n");
+    tail=(lines.pop()??"").slice(-256);
+    for(const line of lines)if(abortMarkers<100&&line.includes("Error: aborted")){
+      abortMarkers++;
+      appendFileSync(transportLog,JSON.stringify({at:Date.now(),event:"framework-abort-line"})+"\n");
+    }
   });
 };
 tee(child.stdout);
