@@ -41,8 +41,8 @@ const rows=Array.from({length:8},(_,i)=>i===1?{layout:"steps",headline:"Heat tra
 const body={topic:"Fictional guided process",voice:"piper:en_US-joe-medium",aspect:"16:9",captions:true,rows};
 const pcm=(ms:number)=>{const rate=22050,samples=Math.round(rate*ms/1000),out=Buffer.alloc(samples*2);for(let n=0;n<samples;n++)out.writeInt16LE(n%2?500:-500,n*2);return {wav:pcmToWav(out,rate,1,16),sampleRate:rate,channels:1,durationMs:ms};};
 const beforeFetch=globalThis.fetch;let network=0;globalThis.fetch=async()=>{network++;throw Error("Network forbidden in guided test");};
-async function makeMeasured(ms:number){
- const result=await create(req("/api/videos/authored-slides",owner.token,body));assert.equal(result.status,201,await result.clone().text());
+async function makeMeasured(ms:number,source:Record<string,unknown>=body){
+ const result=await create(req("/api/videos/authored-slides",owner.token,source));assert.equal(result.status,201,await result.clone().text());
  const video=(await result.json()).video,id=String(video.id),deck=readAuthoredSlidesDeck((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideDeckJson??"");
  assert.equal(deck.version,10);assert.ok(isAuthoredNarratedDeck(deck));
  assert.equal((await action(req(base(id)+"/authored-slides/narration",owner.token,{action:"generate",expectedFingerprint:deck.fingerprint}),scope(id))).status,202);
@@ -94,6 +94,30 @@ try{
  assert.match(await badResult.text(),/too short/);
  const revised=await revision(req(base(id)+"/authored-slides/revisions",owner.token,{...body,expectedFingerprint:fp,rows:rows.map((r,i)=>i===1?{...r,presentation:undefined}:r)}),scope(id));
  assert.equal(revised.status,201,await revised.clone().text());const revisedVideo=(await revised.json()).video;assert.equal(revisedVideo.authoredSlideDeck.version,5);
+ // Explicit 56s native guided route, same source wording, 7s/scene.
+ const shortened={...body,durationProfile:"short-narrated-v1",rows:rows.map(r=>({...r,durationMs:7000}))};
+ assert.throws(()=>authorSlides({...shortened,durationProfile:undefined}),/60–90/);
+ const shorter=await makeMeasured(2000,shortened),shortFp=shorter.deck.fingerprint;
+ assert.equal(shorter.measured.receipt.durationMs,56000);
+ assert.equal((await action(req(base(shorter.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:shortFp,expectedNarrationFingerprint:shorter.fingerprint}),scope(shorter.id))).status,200);
+ const shortApproved=await withCtx(owner.ctx,()=>db.video.findUniqueOrThrow({where:{id:shorter.id}}).then(getApprovedAuthoredNarration));
+ assert.equal(shortApproved.source.samples,2688000);
+ assert.equal((await preview(req(base(shorter.id)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:shortFp}),scope(shorter.id))).status,202);
+ const shortJob=await db.job.findFirstOrThrow({where:{entityId:shorter.id,kind:"render",status:"pending"}});
+ if(process.argv.includes("--native")){
+   const lease=await claimJob(shortJob.id,"short-guided-native-fixture");assert.equal(lease.claimed,true);
+   const video=await db.video.findUniqueOrThrow({where:{id:shorter.id}}),payload=JSON.parse(shortJob.payload??"").authoredSlides;
+   await withCtx(owner.ctx,()=>runWithJobLease(shortJob.id,lease.leaseToken,()=>runAuthoredSlidesJob(video,payload)));
+   const published=await db.video.findUniqueOrThrow({where:{id:shorter.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"").s2;
+   assert.equal(receipt.version,10);assert.equal(receipt.frames,210);assert.equal(receipt.audioStreams,0);assert.equal(receipt.guidedFlowQc[0].checkedFrames,210);assert.equal(receipt.captionQc.cues,3);
+   const playable=await mp4(new NextRequest("http://localhost"+base(shorter.id)+"/mp4?variant=scene-preview&n=2",{headers:{authorization:"Bearer "+owner.token}}),scope(shorter.id));
+   assert.equal(playable.status,200);assert.equal(sha(Buffer.from(await playable.arrayBuffer())),receipt.sha256);
+   await db.job.update({where:{id:shortJob.id},data:{status:"done",endedAt:new Date()}});
+   console.log("PASS short 56s profile native worker published exact 210-frame guided preview.");
+ }else assert.equal((await cancel(req(base(shorter.id)+"/cancel",owner.token,{}),scope(shorter.id))).status,200);
+ assert.equal((await render(req(base(shorter.id)+"/render",owner.token,{mode:"slides",expectedFingerprint:shortFp,music:false,subtitles:true}),scope(shorter.id))).status,202);
+ assert.equal((await cancel(req(base(shorter.id)+"/cancel",owner.token,{}),scope(shorter.id))).status,200);
+ console.log("PASS short 56s profile authenticated approval, preview and final queue admission, exact measured sample clock.");
  assert.equal(network,0);
  console.log("PASS V10 normal authenticated create, exact approval, one shared preview/export plan seal, short timing refusal, tenant isolation, V5 revision and zero network; no actual speech or render.");
 }finally{globalThis.fetch=beforeFetch;for(const {org,user} of ids){await db.organization.delete({where:{id:org}});await db.user.delete({where:{id:user}});}await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

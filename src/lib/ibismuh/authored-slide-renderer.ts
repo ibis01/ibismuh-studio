@@ -16,7 +16,7 @@ import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type Aut
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
-import {diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,photoEditorialBitmapBounds,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
+import {diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,photoEditorialBitmapBounds,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_SHORT_NARRATED_MIN_MS,AUTHORED_NARRATED_MIN_MS,type AuthoredDurationProfile,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
 import { materializeApprovedAuthoredMusic, materializeApprovedAuthoredPicture, validateAuthoredMusicMixBinding, validateAuthoredPictureReuse, verifyAuthoredMusicMuxIdentity, type AuthoredSlideMusicMixInput, type AuthoredSlidePictureReuse, type AuthoredSlideMusicQc } from "./authored-slide-music";
 import { prepareAuthoredSlideNarration, materializeAuthoredSlideNarrationSource, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
@@ -45,6 +45,8 @@ export interface AuthoredSlideRenderInput {
   aspect?: AuthoredSlideAspect;
   imageContract?:"authored-slide-image-v3";
   narrationContract?:"authored-slide-narration-v4";
+  /** Server-derived immutable duration profile; never an unchecked route field. */
+  durationProfile?:AuthoredDurationProfile;
   narration?:AuthoredSlideNarrationInput;
   captionContract?:"authored-slide-captions-v5";
   captions?:AuthoredSlideCaptionCue[];
@@ -150,7 +152,9 @@ function validate(input: AuthoredSlideRenderInput): void {
     if (spec.layout === "bars") authoredBarWeights(spec);
   }
   const totalFrames=input.slides.reduce((sum,row)=>sum+row.frames,0);
-  if(narrated?(totalFrames<60*AUTHORED_SLIDE_FPS||totalFrames>90*AUTHORED_SLIDE_FPS):totalFrames>30*AUTHORED_SLIDE_FPS)throw new Error(narrated?"Narrated authored deck duration outside 60–90 seconds":"Authored deck exceeds 30 seconds");
+  if(input.durationProfile!==undefined&&(input.durationProfile!==SHORT_NARRATED_DURATION_PROFILE||!narrated||input.aspect!=="16:9"||input.captionContract!=="authored-slide-captions-v5"||input.musicContract!==undefined))throw new Error("Invalid short narrated timing profile");
+  const minimumSeconds=(input.durationProfile?AUTHORED_SHORT_NARRATED_MIN_MS:AUTHORED_NARRATED_MIN_MS)/1000;
+  if(narrated?(totalFrames<minimumSeconds*AUTHORED_SLIDE_FPS||totalFrames>90*AUTHORED_SLIDE_FPS):totalFrames>30*AUTHORED_SLIDE_FPS)throw new Error(narrated?`Narrated authored deck duration outside ${minimumSeconds}–90 seconds`:"Authored deck exceeds 30 seconds");
   if (input.selectedSceneRef !== undefined && !refs.has(input.selectedSceneRef)) throw new Error("Selected authored scene is absent");
   if(input.narration){
     validateAuthoredSlideNarrationBinding(input.narration,totalFrames);

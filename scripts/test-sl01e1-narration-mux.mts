@@ -47,6 +47,17 @@ try {
   const stop=async()=>{throw new Error("fixture pre-render stop");};
   await assert.rejects(renderAuthoredSlides({...base,selectedSceneRef:"s1",checkCancelled:stop}),/pre-render stop/);
   await assert.rejects(renderAuthoredSlides({...base,narration:sampleBinding,checkCancelled:stop}),/pre-render stop/);
+  // Explicit short profile only, exact captions and full/selected clocks.
+  const shortSlides=slides.map(r=>({...r,frames:210})),shortFrames=1680;
+  const shortCaptions=shortSlides.map((r,i)=>({sceneRef:r.sceneRef,text:"Synthetic fixture",startMs:i*7000,endMs:i*7000+3000,contract:"authored-slide-captions-v5" as const,timingSource:"sentence-timestamps/proportional-words" as const}));
+  const shortBase={...base,slides:shortSlides,durationProfile:"short-narrated-v1" as const,captionContract:"authored-slide-captions-v5" as const,captions:shortCaptions};
+  await assert.rejects(renderAuthoredSlides({...shortBase,selectedSceneRef:"s1",checkCancelled:stop}),/pre-render stop/);
+  await assert.rejects(renderAuthoredSlides({...shortBase,narration:{...sampleBinding,samples:authoredSlideNarrationSamples(shortFrames)},checkCancelled:stop}),/pre-render stop/);
+  await assert.rejects(renderAuthoredSlides({...shortBase,durationProfile:undefined,selectedSceneRef:"s1"}),/60–90/);
+  await assert.rejects(renderAuthoredSlides({...shortBase,aspect:"9:16",selectedSceneRef:"s1"}),/Invalid short narrated timing profile/);
+  await assert.rejects(renderAuthoredSlides({...shortBase,captionContract:undefined,captions:undefined,selectedSceneRef:"s1"}),/Invalid short narrated timing profile/);
+  await assert.rejects(renderAuthoredSlides({...shortBase,musicContract:"authored-slide-music-v6",selectedSceneRef:"s1"}),/Invalid short narrated timing profile/);
+
   if(process.argv.includes("--pure-only")){console.log(JSON.stringify({ok:true,pureOnly:true,legacyHtmlPins:2,v4Admission:true,sourceClock:[2880000,4320000]}));}
   else {
     const frames=90,samples=authoredSlideNarrationSamples(frames),source=path.join(scratch,"fixture.wav"),sourceBytes=wav(samples,2);fs.writeFileSync(source,sourceBytes);

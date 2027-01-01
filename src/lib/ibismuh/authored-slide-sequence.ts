@@ -1,7 +1,7 @@
 // Draft-only sequence utilities. No API, asset authorization, render or
 // narration artifacts: the existing server remains the authority on saving.
 import type {PhotoSignalSelection} from "./authored-photo-signal";
-import type { AuthoredSlideAssetDTO } from "./authored-slides-contract";
+import {AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS,type AuthoredSlideAssetDTO } from "./authored-slides-contract";
 
 export interface AuthoredSequenceRow {
   key: number;
@@ -19,8 +19,8 @@ export interface AuthoredSequenceRow {
   presentation?:"guided-flow-v1"|"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1";
 }
 
-export function sequenceLimits(narrated: boolean) {
-  return narrated ? { minRows: 8, maxRows: 10, minMs: 60_000, maxMs: 90_000, minSlideMs: 6000, maxSlideMs: 12000 }
+export function sequenceLimits(narrated: boolean, shortDuration=false) {
+  return narrated ? { minRows: 8, maxRows: 10, minMs: shortDuration?AUTHORED_SHORT_NARRATED_MIN_MS:AUTHORED_NARRATED_MIN_MS, maxMs: 90_000, minSlideMs: 6000, maxSlideMs: 12000 }
     : { minRows: 3, maxRows: 7, minMs: 0, maxMs: 30_000, minSlideMs: 2000, maxSlideMs: 8000 };
 }
 
