@@ -29,7 +29,7 @@ const {compileGuidedDeckPlans}=await import("../src/lib/ibismuh/authored-guided-
 const {canonicalStringify}=await import("../src/lib/ibismuh/canonical");
 const {pcmToWav}=await import("../src/lib/ibismuh/wav");
 const {withCtx}=await import("../src/lib/ibismuh/tenant");
-const {claimJob,runWithJobLease}=await import("../src/lib/ibismuh/queue");
+const {claimJob,runWithJobLease,writeOutcomeIfLeased}=await import("../src/lib/ibismuh/queue");
 const ids:{org:string;user:string}[]=[];
 async function actor(role:string,suffix:string){
  const org=await db.organization.create({data:{name:mark+suffix,slug:mark+suffix}}),user=await db.user.create({data:{email:mark+suffix+"@fixture.test",name:"Fixture",passwordHash:"fixture"}});
@@ -214,7 +214,7 @@ try{
  const {photoEditorialBitmapBounds}=await import("../src/lib/ibismuh/authored-slides-contract");
  for(const index of [1,3]){
    const sceneRef="s"+index;
-   assert.equal((await preview(req(base(feature.id)+"/authored-slides",owner.token,{...pre,sceneRef,expectedFingerprint:featureFp}),scope(feature.id))).status,202);
+   const requested=await preview(req(base(feature.id)+"/authored-slides",owner.token,{...pre,sceneRef,expectedFingerprint:featureFp}),scope(feature.id));assert.equal(requested.status,202,await requested.clone().text());
    if(process.argv.includes("--native")){
      const job=await db.job.findFirstOrThrow({where:{entityId:feature.id,kind:"render",status:"pending"}}),lease=await claimJob(job.id,"photo-feature-fixture");assert.equal(lease.claimed,true);
      const video=await db.video.findUniqueOrThrow({where:{id:feature.id}});await withCtx(owner.ctx,()=>runWithJobLease(job.id,lease.leaseToken,()=>runAuthoredSlidesJob(video,JSON.parse(job.payload??"").authoredSlides)));
@@ -231,6 +231,12 @@ try{
        const sample=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf","select=eq(n\\,120)","-frames:v","1",image],{maxBuffer:1024*1024,timeout:60000});assert.equal(sample.status,0,sample.stderr.toString());
        const meta=await sharp(image).metadata();assert.deepEqual([meta.width,meta.height],[1920,1080]);
      }
+     // runWithJobLease simulates the handler only; the real queue executor
+     // separately persists its fenced terminal outcome. Prove admission still
+     // rejects a second preview until that outcome is committed.
+     const blocked=await preview(req(base(feature.id)+"/authored-slides",owner.token,{...pre,sceneRef:index===1?"s3":"s1",expectedFingerprint:featureFp}),scope(feature.id));assert.equal(blocked.status,409,await blocked.clone().text());assert.match(await blocked.text(),/A deck job is active/);
+     assert.equal(await writeOutcomeIfLeased(job.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+     assert.equal((await db.job.findUniqueOrThrow({where:{id:job.id}})).status,"done");
      console.log("PASS native premium photo feature",sceneRef,JSON.stringify({role:q.role,area:q.maxBitmapArea,contrast:q.minContrast,contentBottom:q.maxContentBottom}));
    }else assert.equal((await cancel(req(base(feature.id)+"/cancel",owner.token,{}),scope(feature.id))).status,200);
  }
