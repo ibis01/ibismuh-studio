@@ -38,14 +38,20 @@ export function validPhotoSignalSelection(raw:unknown):raw is PhotoSignalSelecti
  // or tiny unreadable attention targets. Do not substitute a center box.
  return Number(x)>=30&&Number(y)>=30&&Number(width)>=100&&Number(height)>=100&&Number(width)<=700&&Number(height)<=700&&Number(x)+Number(width)<=970&&Number(y)+Number(height)<=970;
 }
+/** Exact lexical source check independent of synthesis or an image guess. */
+export function inspectPhotoSignalSource(selection:PhotoSignalSelection,actualAssetSha256:string,narration:string):{ok:true;sentence:string}|{ok:false;reason:string}{
+ if(!validPhotoSignalSelection(selection)||selection.assetSha256!==actualAssetSha256)return {ok:false,reason:"Review the exact source image and annotation again."};
+ const sentences=classicLocalSentences(narration),sentence=sentences[selection.sentenceIndex];
+ if(!sentence||occurrences(sentence,selection.label)!==1||sentences.some((s,i)=>i!==selection.sentenceIndex&&occurrences(s,selection.label)>0))return {ok:false,reason:"The label must occur exactly once in its selected source sentence."};
+ return {ok:true,sentence};
+}
 /** Caller has independently verified exact image bytes and approved WAV;
  * this binds the creator's region and literal spoken label to that clock. */
 export function compileApprovedPhotoSignal(input:{selection:PhotoSignalSelection;actualAssetSha256:string;sceneRef:string;narration:string;durationMs:number;sceneStartMs:number;sentenceOffset:number;row:AuthoredNarrationRow;receipt:AudioReceipt}):Result {
  const {selection,actualAssetSha256,sceneRef,narration,durationMs,sceneStartMs,sentenceOffset,row,receipt}=input;
  const fail=(reason:string):Result=>({ok:false,reason});
- if(!validPhotoSignalSelection(selection)||selection.assetSha256!==actualAssetSha256)return fail("Review the exact source image and annotation again.");
- const sentences=classicLocalSentences(narration),sentence=sentences[selection.sentenceIndex];
- if(!sentence||occurrences(sentence,selection.label)!==1||sentences.some((s,i)=>i!==selection.sentenceIndex&&occurrences(s,selection.label)>0))return fail("The label must occur exactly once in its selected source sentence.");
+ const inspected=inspectPhotoSignalSource(selection,actualAssetSha256,narration);if(!inspected.ok)return inspected;
+ const sentences=classicLocalSentences(narration),sentence=inspected.sentence;
  const slot=durationMs*48;
  if(!Number.isSafeInteger(durationMs)||durationMs<6000||durationMs>12000||durationMs%1000||!Number.isSafeInteger(sceneStartMs)||sceneStartMs<0||!Number.isSafeInteger(sentenceOffset)||sentenceOffset<0||receipt.sampleRate!==48000||receipt.channels!==2||!hex.test(receipt.sourceHash)||row.sceneRef!==sceneRef||row.startSample!==sceneStartMs*48||row.endSample!==row.startSample+slot||!Number.isSafeInteger(row.speechSamples)||row.speechSamples<=0||!Number.isSafeInteger(row.paddedSamples)||row.paddedSamples<0||row.speechSamples+row.paddedSamples!==slot||row.endSample>receipt.durationMs*48||row.sentenceSamples.length!==sentences.length)return fail("Approved scene narration clock differs.");
  let cursor=row.startSample,startMs=0,endMs=0;

@@ -16,7 +16,7 @@ export function inspectGuidedDeckSelection(deck:AuthoredSlidesDeck,selected:read
  const fail=(reason:string,sceneRef:string|null=null):GuidedSourceResult=>({ok:false,reason,sceneRef});
  if(!isAuthoredCaptionedDeck(deck)||deck.version===6||deck.aspect!=="16:9")return fail("Guided process requires captioned landscape narration without background music.");
  if(!Array.isArray(selected)||!selected.length||selected.length>deck.rows.length||new Set(selected).size!==selected.length||selected.some(r=>typeof r!=="string"||!deck.rows.some(s=>s.sceneRef===r)))return fail("Select distinct existing process scenes.");
- if(deck.version===10&&canonicalStringify([...selected].sort())!==canonicalStringify(deck.rows.filter(r=>r.presentation==="guided-flow-v1").map(r=>r.sceneRef).sort()))return fail("Explicit selection differs from immutable guided scene intent.");
+ if((deck.version===10||deck.version===11)&&canonicalStringify([...selected].sort())!==canonicalStringify(deck.rows.filter(r=>r.presentation==="guided-flow-v1").map(r=>r.sceneRef).sort()))return fail("Explicit selection differs from immutable guided scene intent.");
  const sceneRefs:string[]=[];
  for(const row of deck.rows){
   if(!selected.includes(row.sceneRef))continue;

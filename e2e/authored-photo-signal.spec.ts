@@ -1,0 +1,55 @@
+import {expect,test} from "@playwright/test";
+import {randomUUID} from "node:crypto";
+import sharp from "sharp";
+
+test("creator reviews a source-photo highlight and saves immutable V11",async({page})=>{
+ test.setTimeout(120_000);
+ const registration=await page.request.post("/api/auth/register",{data:{name:"Source photo highlight fixture",email:`signal-${randomUUID()}@ibismuh.test`,password:randomUUID()+"Aa1!"}});
+ expect(registration.status()).toBe(201);const user=await registration.json();if(user.verification?.url)await page.request.get(user.verification.url);
+ const bytes=await sharp({create:{width:720,height:480,channels:3,background:"#315682"}}).png().toBuffer();
+ await page.route("**/api/music**",route=>route.fulfill({json:{tracks:[]}}));
+ await page.goto("/#/create");
+ await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();
+ await page.getByLabel("Build authored silent deck").click();
+ await page.getByLabel("Authored deck title").fill("Photo highlight fixture");
+ await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
+ await page.getByLabel("Authored deck voice").selectOption("piper:en_US-joe-medium");
+ await page.getByLabel("Burn measured captions").check();
+ for(let i=1;i<=8;i++){
+   await page.getByLabel(`Slide ${i} design`).selectOption(i===3?"photo":"statement");
+   await page.getByLabel(`Slide ${i} headline`).fill(i===3?"Look inside the metal opening":`Fictional sentence ${i}`);
+   await page.getByLabel(`Slide ${i} narration`).fill("A fictional sentence.");
+ }
+ const narration="Look closely at this part. The metal opening is visible.";
+ await page.getByLabel("Slide 3 narration").fill(narration);
+ await page.getByLabel("Choose image for slide 3").click();
+ await page.getByLabel("Slide 3 photo file").setInputFiles({name:"fixture.png",mimeType:"image/png",buffer:bytes});
+ await page.getByLabel("Slide 3 photo creator").fill("Fictional fixture");
+ await page.getByLabel("Slide 3 photo rights attestation").check();
+ const upload=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");
+ await page.getByLabel("Upload photo for slide 3").click();
+ const up=await upload;expect(up.status()).toBe(201);const {asset}=await up.json();
+ await page.getByLabel("Use recommended photo layout for slide 3").click();
+ await expect(page.getByLabel("Slide 3 photo presentation")).toHaveValue("landscape-detail-v1");
+ await page.getByRole("button",{name:"Add photo highlight"}).click();
+ const use=page.getByRole("button",{name:"Use reviewed highlight"});await expect(use).toBeDisabled();
+ await page.getByLabel("Slide 3 highlight x percent").fill("25");
+ await page.getByLabel("Slide 3 highlight y percent").fill("31");
+ await page.getByLabel("Slide 3 highlight width percent").fill("45");
+ await page.getByLabel("Slide 3 highlight height percent").fill("31");
+ await page.getByLabel("Spoken sentence").selectOption("1");
+ await page.getByLabel("Slide 3 highlight label").fill("invented part");
+ await expect(use).toBeDisabled();
+ await page.getByLabel("Slide 3 highlight label").fill("metal opening");
+ await expect(use).toBeEnabled();await use.click();
+ await expect(page.getByText("Reviewed highlight: metal opening.",{exact:false})).toBeVisible();
+ const create=page.getByLabel("Create authored narrated deck");
+ await page.getByLabel("Slide 3 narration").fill("An unrelated sentence.");
+ await expect(create).toBeDisabled();
+ await page.getByLabel("Slide 3 narration").fill(narration);
+ const pending=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
+ await create.click();const saved=await pending;expect(saved.status()).toBe(201);
+ const {video}=await saved.json();expect(video.authoredSlideDeck.version).toBe(11);
+ expect(video.authoredSlideDeck.rows[2].photoSignal).toEqual({assetSha256:asset.contentHash,label:"metal opening",sentenceIndex:1,region:{x:250,y:310,width:450,height:310}});
+ expect(video.authoredSlideDeck.rows[2].narration).toBe(narration);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+});

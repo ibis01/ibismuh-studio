@@ -41,19 +41,19 @@ assert.throws(()=>verifySL02J5LockLineage(lock.replace('"groq-sdk": "1.6.0"','"g
 assert.throws(()=>verifySL02J5LockLineage(lock+"\n",lockSha),/Unreviewed/);
 console.log("SL02E frozen lineage PASS: exact reversible LNT-B3a/private-draft/LNT-A schema, projection, J5 SDK and #206 lock ancestry; all original and dependency tamper refusals retained");
 
-// Reviewed V10 -> V9 -> V8 source ancestry, not a path exemption. Tampering with either
+// Reviewed V11 -> V10 -> V9 -> V8 source ancestry, not a path exemption. Tampering with either
 // current file, its expected original SHA, or a different source must refuse.
 for(const pinned of [{"path":"src/lib/ibismuh/authored-slides-source.ts","sha256":"64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39"},{"path":"src/lib/ibismuh/authored-slide-assets.ts","sha256":"032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4"}] as const){
  const current=readFileSync(pinned.path,"utf8");
- assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,"V10-guided-process-reversible");
+ assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,"V11-photo-signal-reversible");
  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current+"\n// unreviewed",pinned.sha256),/Unreviewed V8 source change/);
- const tampered=current.replace("deck.version!==10","deck.version!==11");
- assert.notEqual(tampered,current,"Expected V10-specific admission guard");
+ const tampered=current.replace("deck.version!==11","deck.version!==12");
+ assert.notEqual(tampered,current,"Expected V11-specific admission guard");
  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,tampered,pinned.sha256),/Unreviewed V8 source change/);
  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,current,"0".repeat(64)),/Unexpected frozen V8 source lineage/);
 }
 assert.throws(()=>verifySL02DV8SourceLineage("src/lib/ibismuh/authored-slide-direction.ts" as never,"","0".repeat(64)),/Unknown V8 source lineage path/);
-console.log("SL02E V10 lineage PASS: both exact source reversals through V9 and V8; unrelated source and tampering refused");
+console.log("SL02E V11 lineage PASS: both exact source reversals through V10, V9 and V8; unrelated source and tampering refused");
 
 const baselineFixture=readFileSync("scripts/sl02d-tuning-baseline.mts","utf8"),baselineFixtureSha="30fcad1d969826394ed78922bbbed77ff961b6d09dedd02f3e2b20e8f4feab93";
 assert.equal(verifySL02DAuthFixtureLineage(baselineFixture,baselineFixtureSha).originalSha256,baselineFixtureSha);
