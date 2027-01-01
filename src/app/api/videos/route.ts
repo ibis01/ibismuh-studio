@@ -14,6 +14,10 @@ import { isDuckIntensity } from "@/lib/ibismuh/audiomix";
 import { isOriginalMusicProvider } from "@/lib/ibismuh/original-music-recipe";
 import { isMusicMoodId } from "@/lib/ibismuh/music";
 import { errorText } from "@/lib/ibismuh/redact";
+import { commitSceneChanges } from "@/lib/ibismuh/scene-revisions";
+import { reviewedWhiteboardPlan, reviewedWhiteboardBinding, reviewedWhiteboardVisualReadiness } from "@/lib/ibismuh/whiteboard/reviewed-topic-plan";
+import { TopicEvidenceError } from "@/lib/ibismuh/topic-evidence";
+import { initialWorkflowState, recordRun, computeDependencyFingerprint, WB_WORKFLOW_STAGES, WB_WORKFLOW_SCHEMA_VERSION, type WbWorkflowStage, type WbRevisionLogEntry } from "@/lib/ibismuh/whiteboard/workflow";
 import { parseJsonBody, videoCreateSchema } from "@/lib/ibismuh/api-schemas";
 
 const TRANSITION_IDS = new Set<string>(TRANSITIONS.map((t) => t.id));
@@ -187,6 +191,18 @@ export async function POST(req: NextRequest) {
         ? "islamic-history"
         : null;
 
+    // Explicit reviewed Whiteboard create. The signed receipt is the sole
+    // narration authority; never let the generic Story AI job rewrite it.
+    const reviewed = body.reviewedEvidence === undefined ? null : (() => {
+      if (format !== "story" || renderMode !== "whiteboard" || lane !== "whiteboard" || contentPolicy !== null ||
+          (body.contentPolicy !== undefined && body.contentPolicy !== "standard") || characterId || customScript)
+        throw new TopicEvidenceError("Reviewed claims currently support standard Whiteboard creation only");
+      const plan = reviewedWhiteboardPlan(body.reviewedEvidence, topic);
+      const unsupported = reviewedWhiteboardVisualReadiness(plan.scenes).find(s => !s.treatment);
+      if (unsupported) throw new TopicEvidenceError("Claim " + unsupported.index + " is not yet drawable by the native planner. Revise the reviewed claim without changing its meaning, then review it again.", 422);
+      return plan;
+    })();
+
     // Stage 5 (module A) — research sources attached at create (the Classic
     // script path from a radar idea). Same validation as the greenlight
     // snapshot: http(s) URLs only, ≤6, field lengths capped.
@@ -268,7 +284,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Character not found" }, { status: 400 });
 
     // Create the video record first (draft)
-    const video = await db.video.create({
+    const createVideoRow = (client: Pick<typeof db, "video">) => client.video.create({
       data: {
         organizationId: auth.ctx.organizationId,
         topic,
@@ -306,6 +322,44 @@ export async function POST(req: NextRequest) {
         character: { select: { name: true, hasPortrait: true } },
       },
     });
+
+    if (reviewed) {
+      // Scene genesis, script and current pre-render reviewed binding land
+      // together. If ANY write fails there is no video, job or partial review.
+      const saved = await db.$transaction(async tx => {
+        const video = await createVideoRow(tx);
+        const committed = await commitSceneChanges({
+          video, beforeScenes: [], beforeDoc: null, afterScenes: reviewed.scenes, afterDoc: null,
+          kind: "epoch", origin: "reviewed-whiteboard-create",
+          rowUpdate: { title: topic.slice(0, 80), script: reviewed.review.script, wordCount: reviewed.review.script.split(" ").length, status: "scripted" },
+        }, tx);
+        const binding = reviewedWhiteboardBinding(reviewed.review, committed.scenes, committed.created);
+        let state = initialWorkflowState("automatic");
+        const at = new Date().toISOString(), by = auth.ctx.userId;
+        const briefJson = JSON.stringify({ subject: topic, audience: niche, tone, format: "Whiteboard" });
+        const outcomes: Array<{stage:WbWorkflowStage; artifacts:Record<string,string>}> = [
+          {stage:"brief", artifacts:{briefJson,briefHash:computeDependencyFingerprint("brief",{brief:briefJson})}},
+          {stage:"script", artifacts:{present:"true",words:String(reviewed.review.script.split(" ").length),paragraphs:"1",...binding}},
+          {stage:"storyboard", artifacts:{scenes:String(committed.scenes.length),narrations:String(committed.scenes.length),reviewedBindingHash:binding.reviewedBindingHash}},
+        ];
+        const log: WbRevisionLogEntry[] = [];
+        for (const outcome of outcomes) {
+          const next = recordRun(state,outcome.stage,{ok:true,outputArtifacts:outcome.artifacts,providerUsed:null,fallbackUsed:false},at,by);
+          state = next.state; log.push(...next.log);
+        }
+        await tx.whiteboardWorkflow.create({data:{
+          organizationId:auth.ctx.organizationId,videoId:video.id,mode:"automatic",schemaVersion:WB_WORKFLOW_SCHEMA_VERSION,revisionLog:log,
+          stages:{create:WB_WORKFLOW_STAGES.map(stage=>{const rt=state.stages[stage];return {
+            stageId:stage,organizationId:auth.ctx.organizationId,status:rt.status,revision:rt.revision,inputArtifacts:rt.inputArtifacts,
+            outputArtifacts:rt.outputArtifacts,providerUsed:rt.providerUsed,fallbackUsed:rt.fallbackUsed,dependencyFingerprint:rt.dependencyFingerprint,
+          };})},
+        }});
+        await tx.activity.create({data:{organizationId:auth.ctx.organizationId,userId:by,videoId:video.id,stage:"create",message:"Created Whiteboard from creator-reviewed claims (not independently fact-verified; pre-render draft)",}});
+        return tx.video.findUniqueOrThrow({where:{id:video.id},include:{channel:{select:{name:true}},character:{select:{name:true,hasPortrait:true}}}});
+      },{timeout:60_000,maxWait:15_000});
+      return NextResponse.json({video:await serializeVideo(saved,saved.channel?.name,{includeScenes:true}), reviewedDraft:true});
+    }
+    const video = await createVideoRow(db);
 
     await db.activity.create({
       data: {
@@ -384,6 +438,7 @@ export async function POST(req: NextRequest) {
       { status: 202 }
     );
   } catch (err) {
+    if(err instanceof TopicEvidenceError)return NextResponse.json({error:err.message},{status:err.status});
     const message = errorText(err, "Invalid request");
     return NextResponse.json({ error: message }, { status: 400 });
   }

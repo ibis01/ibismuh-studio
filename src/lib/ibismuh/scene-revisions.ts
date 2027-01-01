@@ -287,8 +287,15 @@ export interface CommitSceneChangesResult {
   backfills: SceneRevision[];
 }
 
-export async function commitSceneChanges(input: CommitSceneChangesInput): Promise<CommitSceneChangesResult> {
+export async function commitSceneChanges(input: CommitSceneChangesInput, initialEpochTx?: RevisionClient): Promise<CommitSceneChangesResult> {
   const { video, beforeScenes, beforeDoc, afterDoc, origin } = input;
+  // A newly created reviewed project must bind its scene genesis and review
+  // in the same transaction as the new video. Never use this entry to relax
+  // existing optimistic concurrency or mutation behavior.
+  if (initialEpochTx && (input.kind !== "epoch" || beforeScenes.length !== 0 || beforeDoc !== null || input.expectedVersion != null || video.scenes != null)) {
+    throw new Error("Only a fresh empty scene epoch can join its creation transaction");
+  }
+  const reader = initialEpochTx ?? db;
   const createdBy = input.userId ?? currentCtx()?.userId ?? null;
 
   // Identity: epochs mint fresh ids against the FULL historical set (an
@@ -296,7 +303,7 @@ export async function commitSceneChanges(input: CommitSceneChangesInput): Promis
   // carry ids by index.
   let after = input.afterScenes;
   if (input.kind === "epoch") {
-    const historical = await db.sceneRevision.findMany({
+    const historical = await reader.sceneRevision.findMany({
       where: { videoId: video.id },
       select: { sceneId: true },
       distinct: ["sceneId"],
@@ -359,8 +366,7 @@ export async function commitSceneChanges(input: CommitSceneChangesInput): Promis
     // and the downstream "Video has no scenes" refusal. 60s of budget with
     // a 15s acquisition window is still bounded (a wedged lock fails fast
     // into the job's own retry/error path), it just stops lying about 5s.
-    await db.$transaction(
-      async (tx: RevisionClient) => {
+    const writeEpoch = async (tx: RevisionClient) => {
       await tx.video.update({
         where: { id: video.id },
         data: {
@@ -439,7 +445,9 @@ export async function commitSceneChanges(input: CommitSceneChangesInput): Promis
           })
         );
       }
-    }, { timeout: 60_000, maxWait: 15_000 });
+    };
+    if (initialEpochTx) await writeEpoch(initialEpochTx);
+    else await db.$transaction(writeEpoch, { timeout: 60_000, maxWait: 15_000 });
   } catch (err) {
     // The hard floor (law 5): a racing writer minted the same version —
     // surface it as the same conflict the polite gate produces.

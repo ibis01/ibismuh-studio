@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { performance } from "node:perf_hooks";
 import type { AuthoredSlideDirectionDraft } from "../src/lib/ibismuh/authored-slide-direction-contract";
+import {selectDirectionHeadline,completeDirectionSourceRows,COMPLETE_HEADLINE_REVIEW_PREFIX} from "../src/lib/ibismuh/authored-slide-direction-headline";
 const mark="sl02a"+randomBytes(4).toString("hex"),secret=randomBytes(32).toString("hex");
 process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
@@ -41,6 +42,28 @@ async function stock(org:string,id:string,rightsStatus="approved",faceStatus="no
 }
 const before=globalThis.fetch;let networkCalls=0;globalThis.fetch=async()=>{networkCalls++;throw Error("Network forbidden in direction fixture");};
 try{
+ // Same production selector on unrelated subjects, without a topic whitelist.
+ const pick=(narration:string,patch:Partial<Parameters<typeof selectDirectionHeadline>[0]>={})=>selectDirectionHeadline({narration,variant:0,contentPolicy:"standard",completeSource:true,photoCandidate:false,...patch});
+ for(const source of ["Electricity needs a complete path to flow.","Sunlight warms the water.","A repair starts with a visual check.","A chain carries force to the rear wheel."]){
+   assert.deepEqual(pick(source),{text:source,kind:"complete-source"});
+ }
+ const exactRows=[{narration:"Sunlight warms the water."},{narration:"A repair starts with a visual check."}];
+ const exactScript=exactRows.map(r=>r.narration).join(" ");
+ assert.deepEqual(completeDirectionSourceRows(exactScript,exactRows,exactRows.map(r=>({text:r.narration}))),[true,true]);
+ const mixed=[{narration:"Sunlight warms"},{narration:"the water. A repair starts with a visual check."}];
+ assert.deepEqual(completeDirectionSourceRows(exactScript,mixed,exactRows.map(r=>({text:r.narration}))),[false,false]);
+ assert.deepEqual(completeDirectionSourceRows("Rain falls, then water flows.",[{narration:"Rain falls,"},{narration:"then water flows."}],[{text:"Rain falls,"},{text:"then water flows."}]),[false,false]);
+ assert.deepEqual(completeDirectionSourceRows(exactScript,exactRows,[{text:"Changed source."}]),[false,false]);
+ const cueSource="A fictional bridge example opens this source passage with steel supports and a carefully marked walking path.";
+ const cue=pick(cueSource,{photoCandidate:true});assert.ok(cue&&cue.kind==="topic-cue"&&cue.text.length<=40);
+ assert.ok((" "+cueSource+" ").includes(" "+cue.text+" "));
+ for(const patch of [{contentPolicy:"sensitive" as const},{completeSource:false}])assert.notEqual(pick(cueSource,{photoCandidate:true,...patch})?.kind,"topic-cue");
+ const qualified="The small lamp does not emit light in the disconnected fictional example.";
+ assert.notEqual(pick(qualified,{photoCandidate:true})?.kind,"topic-cue");
+ assert.notEqual(pick("The ordinary fictional table contains a paper card and exactly 25 objects.",{variant:1,photoCandidate:true})?.kind,"topic-cue");
+ assert.equal(pick("A fragment with no terminal boundary",{completeSource:false})?.kind,"review-fragment");
+ assert.equal(pick("x".repeat(81)),null);
+
  const asset=await stock(owner.org,"approved"),other=await stock(foreign.org,"foreign"),revoked=await stock(owner.org,"revoked","rejected"),unsafe=await stock(owner.org,"restricted","approved","none",["unsafe"]),unknown=await stock(owner.org,"unknown","approved","unknown");
  assert.equal((await send(body,viewer.token)).status,403);
  assert.equal((await POST(new NextRequest(endpoint,{method:"POST",body:JSON.stringify(body)}))).status,401);
@@ -53,7 +76,7 @@ try{
  assert.ok(first.rows.length>=8&&first.rows.length<=10);assert.equal(first.rows.map(r=>r.narration).join(" "),script);
  const total=first.rows.reduce((sum,r)=>sum+r.durationMs,0);assert.ok(total>=60000&&total<=90000);
  for(const r of first.rows){assert.ok(r.narration.includes(r.headline));assert.ok(r.narration.length<=250&&r.headline.length<=80);assert.equal(r.timing,"estimated");assert.ok(r.estimatedSpeechMs<=r.durationMs);assert.ok(r.candidates.length<=3);assert.ok(r.layout==="statement"||r.layout==="steps");assert.equal("image" in r,false);}
- const candidateIds=first.rows.flatMap(r=>r.candidates.map(c=>c.asset.assetId));assert.ok(candidateIds.includes(asset.id));for(const forbidden of [other,revoked,unsafe,unknown])assert.ok(!candidateIds.includes(forbidden.id));
+ const candidateIds=first.rows.flatMap(r=>r.candidates.map(c=>c.asset.assetId));assert.ok(candidateIds.includes(asset.id));const compactCue=first.rows.find(r=>r.headline==="fictional bridge example"&&r.candidates.some(c=>c.asset.assetId===asset.id));assert.ok(compactCue,"Authenticated director uses an exact compact cue when a verified-catalog photo candidate has a long excerpt");assert.ok(first.warnings.some(w=>w.startsWith("Review topic cues in ")&&w.includes(compactCue.sceneRef)),"A chosen topic cue is explicitly labelled for source/photo review");for(const forbidden of [other,revoked,unsafe,unknown])assert.ok(!candidateIds.includes(forbidden.id));
  // Bounded four-way authenticated handler batches (not production load).
  // Exercise actual DB context/tenant separation while direction is concurrent.
  async function timedDirection(data:unknown,actorToken=owner.token){
@@ -99,10 +122,12 @@ try{
  const circuitDraft=await draftOf({...body,script:circuit});
  assert.deepEqual(circuitDraft.rows.map(r=>r.narration),circuit.match(/[^.]+\./g)?.map(x=>x.trim()),"Prefer feasible nine whole source sentences to mid-sentence balance");
  assert.ok(!circuitDraft.warnings.some(w=>w.includes("splits inside")));
+ assert.equal(circuitDraft.rows[0].headline,"Electricity needs a complete path to flow.","A complete concise source message must replace the old clipped prefix");
  const punctuationFree=Array.from({length:100},(_,i)=>"token"+(i+1)).join(" ");
  const fallback=await draftOf({...body,script:punctuationFree});
  assert.equal(fallback.rows.map(r=>r.narration).join(" "),punctuationFree);
  assert.ok(fallback.warnings.some(w=>w.includes("splits inside")),"Unavoidable fallback split explicitly disclosed");
+ assert.ok(fallback.warnings.some(w=>w.startsWith(COMPLETE_HEADLINE_REVIEW_PREFIX)&&fallback.rows.every(r=>w.includes(r.sceneRef))),"Every unresolved literal fragment must be named for review");
  const difficult=Array.from({length:10},(_,i)=>`Example ${i+1}, never alter the source's exact punctuation, including e.g. 2.5 units, unless the creator changes it.`).join(" ");
  assert.equal(groupDirectionScript(difficult).map(g=>g.narration).join(" "),difficult);
  const worst=Array.from({length:220},(_,i)=>"word"+(i+1)).join(" "),worstStart=performance.now();

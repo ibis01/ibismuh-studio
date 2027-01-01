@@ -1,4 +1,7 @@
 "use client";
+
+import {TopicEvidenceReview} from "@/components/ibismuh/topic-evidence-review";
+import {normalizeEvidenceText,type ReviewedTopicEvidence} from "@/lib/ibismuh/topic-evidence-contract";
 import {draftSubmissionHeaders,type DraftSubmissionProof} from "@/lib/ibismuh/personal-creation-draft-submission-proof";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
@@ -402,6 +405,9 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
   const setters=useMemo(()=>{const field=<K extends keyof CommonCreationInput>(key:K)=>(value:SetStateAction<CommonCreationInput[K]>)=>changeBrief(old=>({...old,[key]:typeof value==="function"?(value as (v:CommonCreationInput[K])=>CommonCreationInput[K])(old[key]):value}));return {setTopic:field("topic"),setNiche:field("niche"),setTone:field("tone"),setLength:field("length"),setVoice:field("voice"),setSpeed:field("speed"),setThumbStyle:field("thumbStyle"),setMusic:field("music"),setMotion:field("motion"),setTransition:field("transition"),setChannelId:field("channelId"),setCharacterId:field("characterId"),setFormat:field("format"),setRenderMode:field("renderMode"),setPickedType:field("pickedType"),setSelectedDirection:field("selectedDirection"),setUseOwnScript:field("useOwnScript"),setCustomScript:field("customScript"),setBatchCount:field("batchCount"),setShowAdvanced:field("showAdvanced"),setStep:field("step"),setCreated:field("created") };},[changeBrief]);
   const {topic,niche,tone,length,voice,speed,thumbStyle,music,motion,transition,channelId,characterId,format,renderMode,pickedType,selectedDirection,useOwnScript,customScript,batchCount,showAdvanced,step}=brief;
   const {setTopic,setNiche,setTone,setLength,setVoice,setSpeed,setThumbStyle,setMusic,setMotion,setTransition,setChannelId,setCharacterId,setFormat,setRenderMode,setPickedType,setSelectedDirection,setUseOwnScript,setCustomScript,setBatchCount,setShowAdvanced,setStep,setCreated}=setters;
+  // This is a current-only reviewed draft, not saved export citation authority.
+  const [reviewedWb,setReviewedWb]=useState<ReviewedTopicEvidence|null>(null);
+  const currentReviewedWb=renderMode==="whiteboard"&&reviewedWb?.snapshot.topic===normalizeEvidenceText(topic)?reviewedWb:null;
   const { toast } = useToast();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
   const setView = useAppStore((s) => s.setView);
@@ -691,6 +697,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
         method: "POST",headers:draftSubmissionHeaders(proof),
         body: JSON.stringify({
           topic,
+          ...(currentReviewedWb ? {reviewedEvidence:currentReviewedWb} : {}),
           // Only send `script` when the user explicitly opted into manual mode
           // AND typed something. Backend uses this to skip AI generation.
           // `approved: true` is the user's signal the analysis verdict was
@@ -749,7 +756,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
         heldSourcesRef.current = null;
         return v;
       }),
-    [topic, useOwnScript, customScript, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, music, motion, transition]
+    [topic, useOwnScript, customScript, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, music, motion, transition,currentReviewedWb]
   );
 
   const startVoiceover = useCallback(
@@ -1026,6 +1033,9 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
   const handleGenerate = useCallback(
     async (autopilot: boolean) => {
       if (!topic.trim() || busy||draftBlocked) return;
+      if(renderMode==="whiteboard"&&reviewedWb&&!currentReviewedWb){
+        toast({title:"Reviewed evidence is stale",description:"Review the changed topic or explicitly clear the review before creating.",variant:"destructive"});return;
+      }
       // When "use my own script" is on, the script itself is the source of
       // truth — block generation until they've pasted something.
       if (useOwnScript && !customScript.trim()) {
@@ -1092,6 +1102,15 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
         if (!v||!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent()) return;
         setCreated(true);
         bumpRefresh();
+
+        if(currentReviewedWb){
+          // Do not let generic autopilot scaffold, thumbnail or paid jobs
+          // replace the reviewed script. Continue in the normal Whiteboard
+          // workflow's source-directed scene builder.
+          useAppStore.getState().setFocusVideoId(v.id);
+          setView("storyboard");
+          return;
+        }
 
         // Campaign and episode plans own their script and graphics document.
         // Hand off before a generic scaffold, voice job or render can run.
@@ -1198,6 +1217,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
       busy,
       isStory,
       renderMode,
+      reviewedWb,currentReviewedWb,
       directionCatalog,
       selectedDirection,
       runStage,
@@ -1268,6 +1288,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
   const handleBatch = useCallback(
     async () => {
       if (!topic.trim() || batchRunning||draftBlocked) return;
+      if(renderMode==="whiteboard"&&reviewedWb){toast({title:"Reviewed Whiteboard draft is for one video",description:"Clear the review before creating an unrelated AI series.",variant:"destructive"});return;}
       const proof=verifyDraft?await verifyDraft():null;
       if(verifyDraft&&!proof){toast({title:"Review and save your draft first",description:"No production was started.",variant:"destructive"});return;}
       if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return;
@@ -1308,7 +1329,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
         setBatchRunning(false);
       }
     },
-    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, toast, bumpRefresh, setView,setCreated,draftBlocked,verifyDraft,isDraftScopeCurrent]
+    [topic, batchRunning, batchCount, niche, tone, length, voice, speed, thumbStyle, channelId, characterId, format, renderMode, pickedType, toast, bumpRefresh, setView,setCreated,draftBlocked,verifyDraft,isDraftScopeCurrent,reviewedWb]
   );
 
   const tags = video?.tags
@@ -1843,6 +1864,15 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
             title="Script & narration"
             hint="What gets written and who reads it"
           />
+          {selectedLane==="whiteboard"&&<div className="space-y-2">
+            <TopicEvidenceReview key={normalizeEvidenceText(topic)} topic={normalizeEvidenceText(topic)} disabled={busy} review={reviewedWb} onReviewed={r=>{if(!alive.current||isDraftScopeCurrent&&!isDraftScopeCurrent())return;setReviewedWb(r);}} onClear={()=>setReviewedWb(null)}/>
+            {reviewedWb&&!currentReviewedWb&&<p role="alert" className="text-xs text-amber-300">The topic changed. Review evidence again or clear the review.</p>}
+            {currentReviewedWb&&<div className="rounded border p-2 text-xs">
+              <p>Reviewed narration becomes one whole claim per native Whiteboard scene. Keep claims concise and drawable. Launch opens the Whiteboard draft; no AI rewrite or render starts automatically. This is current-only creator review, not verified factual truth or export citations.</p>
+              <ol className="list-decimal pl-5">{currentReviewedWb.claims.map(c=><li key={c.id}>{c.text}</li>)}</ol>
+            </div>}
+          </div>}
+
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -2142,7 +2172,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
               ) : (
                 <Zap className="h-4.5 w-4.5" />
               )}
-              {busy ? "Production running…" : studioPlan ? (selectedLane === "podcast" ? "Open episode planner" : "Open campaign planner") : !isStory ? "Prepare narration package" : "Run full production"}
+              {busy ? "Production running…" : currentReviewedWb ? "Open reviewed Whiteboard draft" : studioPlan ? (selectedLane === "podcast" ? "Open episode planner" : "Open campaign planner") : !isStory ? "Prepare narration package" : "Run full production"}
             </Button>
             <Button
               onClick={() => handleGenerate(false)}
@@ -2151,10 +2181,10 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
               className="border-white/15 bg-white/4 hover:bg-white/10 h-10"
             >
               <FileText className="h-4 w-4" />
-              Script Only
+              {currentReviewedWb ? "Open reviewed script and scenes" : "Script Only"}
             </Button>
             <p className="text-xs text-muted-foreground text-center leading-relaxed">
-              {isStory
+              {currentReviewedWb ? "Opens the creator-reviewed pre-render Whiteboard draft. Visuals, audio and export remain separate." : isStory
                 ? `Production runs: scene script → storyboard → ${renderMode === "stock" ? "stock b-roll → " : ""}${autoVoice ? "voiceover → " : ""}${autoThumb ? "thumbnail → " : ""}render ${renderMode === "animated" ? "full AI animation" : "MP4"}`
                 : `Production runs: script → ${autoVoice ? "voiceover → " : ""}${autoThumb ? "thumbnail → " : ""}ready (configure in Settings)`}
             </p>
@@ -2189,7 +2219,7 @@ function CreateViewBody({controller}:{controller:Controller<CommonCreationInput>
             </div>
             <Button
               onClick={handleBatch}
-              disabled={!topic.trim() || batchRunning || busy}
+              disabled={!topic.trim() || batchRunning || busy || (renderMode==="whiteboard"&&!!reviewedWb)}
               variant="outline"
               className="w-full border-white/15 bg-white/4 hover:bg-white/10 h-10"
             >
