@@ -257,6 +257,34 @@ try {
   }
 
   // =========================================================================
+  section("§D2 source-directed normal automatic creation over the API");
+  {
+    const source="First, inspect the port. Then record the fault. Finally, verify the fix.";
+    const testVideo=await rawDb.video.create({data:{organizationId:orgA.id,topic:"Repair workflow",niche:"engineering",format:"story",renderMode:"whiteboard",title:"wfapi-source-directed",
+      script:source,scenes:JSON.stringify([{index:1,title:"Repair",narration:source,visual:"A source-based process diagram",camera:"zoom-in",mood:"clear",caption:"Sequence"}])}});
+    try {
+      await callPost(WF(testVideo.id),{action:"init",mode:"automatic"},tokenA,testVideo.id);
+      const denied=await callPost(WF(testVideo.id),{action:"run-automatic"},tokenB,testVideo.id);
+      ok("source-directed normal route refuses foreign workspace",denied.status===404);
+      const result=await callPost(WF(testVideo.id),{action:"run-automatic"},tokenA,testVideo.id);
+      const row=await rawDb.video.findUnique({where:{id:testVideo.id}});
+      const {parseWhiteboardDoc}=await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+      const doc=parseWhiteboardDoc(row?.whiteboardProject);
+      const actualId=doc?.project.scenes[0]?.placements[0]?.assetId;
+      const uploads=await rawDb.whiteboardAssetUpload.findMany({where:{videoId:testVideo.id}});
+      ok("authenticated automatic creator entry persisted its source process",
+        result.status===200 && !!actualId?.startsWith("wb-flow-") && doc?.project.scenes[0]?.narration===source &&
+        uploads.some(a=>a.assetId===actualId && a.organizationId===orgA.id),JSON.stringify(result.data.automaticRun??result.data));
+      const next=await callPost(WF(testVideo.id),{action:"run-automatic"},tokenA,testVideo.id);
+      const after=await rawDb.video.findUnique({where:{id:testVideo.id}});
+      ok("automatic retry preserves existing source-directed project bytes",next.status===200 && row?.whiteboardProject===after?.whiteboardProject);
+    } finally {
+      await rawDb.whiteboardWorkflow.deleteMany({where:{videoId:testVideo.id}});
+      await rawDb.video.delete({where:{id:testVideo.id}});
+    }
+  }
+
+  // =========================================================================
   section("§E the job-completion seam (server-side outcomes)");
 
   {

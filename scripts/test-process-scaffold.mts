@@ -1,3 +1,5 @@
+import { prepareSourceSceneVisuals, namedLibraryEvidence } from "../src/lib/ibismuh/whiteboard/source-scaffold";
+import { ASSETS } from "../src/lib/ibismuh/whiteboard/assets";
 import { SUBJECTS, rebuildBoard, rebuildGraphics } from "../src/lib/ibismuh/scene-illustration";
 import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/wrist-hand";
 import { writingSequence } from "../src/lib/ibismuh/graphics/writing-art";
@@ -189,3 +191,46 @@ for (const [width, height] of [
   }
 }
 console.log("Process selection, document round trip and three aspect ratios passed");
+
+
+// Source-directed normal coordinator: the same prepared generated paths and
+// admitted library drive the ordinary whiteboard planner and timing kernels.
+{
+  const input={
+    videoId:"source-directed",
+    scenes:[
+      {index:1,title:"Writing",narration:"First, plan the story. Then draft the text. Finally, edit the draft."},
+      {index:2,title:"Botany",narration:"Sow -> Water -> Grow -> Harvest"},
+      {index:3,title:"Workshop",narration:"Inspect -> Record -> Repair -> Verify"},
+      {index:4,title:"Unknown",narration:"Quizzical material can change color."},
+    ],
+    catalog:ASSETS,
+  };
+  const prepared=prepareSourceSceneVisuals(input);
+  assert.deepEqual([...prepared.visuals.values()].map(x=>x.kind),["explicit-process","explicit-process","explicit-process","source-statement"]);
+  assert.equal(prepared.visuals.get(4)?.evidence,input.scenes[3].narration);
+  assert.ok(prepared.assets.every(a=>a.svg.includes("<path") && !a.svg.includes("<text")));
+  assert.deepEqual(prepareSourceSceneVisuals(input),prepared);
+  const lib=loadLibrary(prepared.assets);
+  const geometry=buildGeometry([...lib.extracted].map(([id,ex])=>({id,paths:ex.paths})));
+  const options={...input,topic:"Unrelated source topics",fitSceneClockToInk:true,readabilityHold:true,geometry,viewBoxByAsset:lib.libraryIndex.viewBoxByAsset,sourceVisuals:prepared.visuals};
+  const project=scaffoldWhiteboardProject(options);
+  assert.ok(validateWhiteboardProject(project,lib.libraryIndex).project);
+  for(const [i,scene] of project.scenes.entries()){
+    assert.equal(scene.narration,input.scenes[i].narration);
+    assert.deepEqual(scene.placements.map(p=>p.assetId),[prepared.visuals.get(input.scenes[i].index)?.assetId]);
+    assert.ok(scene.durationMs&&scene.durationMs>0);
+    assert.ok(beatSceneEvents(scene,scene.durationMs,geometry).length>0);
+    assert.equal(scene.camera.length,0);
+  }
+  assert.throws(()=>scaffoldWhiteboardProject({...options,sourceVisuals:new Map()}),/missing from the admitted library/);
+  assert.throws(()=>prepareSourceSceneVisuals({...input,scenes:[{index:1,narration:"漢字だけ"}]}),/no unambiguous drawable/);
+  const sample={id:"lunar-observatory",svg:'<path id="p" d="M0 0 L1 1"/>',tags:["science"],viewBox:{w:100,h:100}};
+  assert.equal(namedLibraryEvidence("The lunar observatory opens.",[sample])?.assetId,sample.id);
+  assert.equal(namedLibraryEvidence("A solar panel captures sunlight.",ASSETS)?.assetId,"wb6-panel");
+  assert.equal(namedLibraryEvidence("A simple electrical circuit.",ASSETS),null);
+  assert.equal(namedLibraryEvidence("The solar panel does not work.",ASSETS),null);
+  assert.equal(namedLibraryEvidence("The lunar observatory is not open.",[sample]),null);
+  assert.equal(namedLibraryEvidence("The lunar observatory opens.",[sample,{...sample,id:"other-observatory",alts:["lunar observatory"]}]),null);
+  console.log("Source-directed scaffold: explicit source, unrelated topics, actual path and clock validation passed");
+}

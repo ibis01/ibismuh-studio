@@ -821,6 +821,36 @@ try {
     ok("the coordinator declares it is NOT complete Automatic production (label)",
       (await import("../src/lib/ibismuh/whiteboard/workflow-coordinator")).WB_COORDINATOR_LABEL.includes("not complete Automatic production"));
 
+    // F1b — the normal workflow route's source-directed option persists
+    // exact generated paths and uses the admitted library, rather than the
+    // generic legacy title/close illustrations. No provider or render call.
+    const sourceVideo=await db.video.create({data:{
+      organizationId:orgA.id, topic:"Unfamiliar source topic", niche:"science",
+      format:"story",renderMode:"whiteboard",title:"wf-source-directed",
+      script:"First, plan the story. Then draft the text. Finally, edit the draft.",
+      scenes:JSON.stringify([{index:1,title:"Sequence",narration:"First, plan the story. Then draft the text. Finally, edit the draft.",visual:"A source-based process diagram",camera:"zoom-in",mood:"clear",caption:"Sequence"}]),
+    }});
+    await ensureWorkflow({id:sourceVideo.id,organizationId:orgA.id},"automatic");
+    const sourceRun=await runApprovalFreeStages(sourceVideo.id,"user-1",{sourceDirected:true});
+    const sourceRow=await rawDb.video.findUnique({where:{id:sourceVideo.id}});
+    const {parseWhiteboardDoc}=await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+    const sourceDoc=parseWhiteboardDoc(sourceRow?.whiteboardProject);
+    ok("source-directed automatic path reached visuals and preserved narration",
+      sourceRun.ran.some(r=>r.stage==="visuals") &&
+      sourceDoc?.project.scenes[0]?.narration==="First, plan the story. Then draft the text. Finally, edit the draft.");
+    const sourceUploads=await rawDb.whiteboardAssetUpload.findMany({where:{videoId:sourceVideo.id}});
+    const sourceAssetId=sourceDoc?.project.scenes[0]?.placements[0]?.assetId;
+    ok("source-directed path has one persisted generated process visual, no arbitrary fallback",
+      sourceDoc?.project.scenes[0]?.placements.length===1 &&
+      !!sourceAssetId?.startsWith("wb-flow-") && sourceUploads.some(a=>a.assetId===sourceAssetId));
+    const {loadVideoLibrary,deleteVideoUpload}=await import("../src/lib/ibismuh/whiteboard/asset-store");
+    const sourceLib=await loadVideoLibrary(sourceVideo.id);
+    ok("source-directed process is reloaded from storage into the actual engine library",
+      !!sourceAssetId && sourceLib.lib.extracted.has(sourceAssetId));
+    for(const a of sourceUploads)await deleteVideoUpload(sourceVideo.id,a.assetId);
+    await rawDb.whiteboardWorkflow.deleteMany({where:{videoId:sourceVideo.id}});
+    await rawDb.video.delete({where:{id:sourceVideo.id}});
+
     // F2 — retry/idempotency: the second run re-records NOTHING.
     const revsBefore = Object.fromEntries(Object.entries((await mustWorkflow(coordVideo.id)).state.stages).map(([k, v]) => [k, v.revision]));
     const run2 = await runApprovalFreeStages(coordVideo.id, "user-1");
