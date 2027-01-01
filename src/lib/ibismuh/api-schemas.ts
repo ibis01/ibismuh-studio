@@ -67,6 +67,7 @@ export const RENDER_MODES_IDS = [
 
 export const videoCreateSchema = z.object({
   topic: boundedText(300),
+  reviewedEvidence: z.unknown().optional(),
   script: z.union([z.string().max(50_000), z.null()]).optional(),
   approved: z.boolean().optional(),
   niche: z.string().trim().max(80).optional(),

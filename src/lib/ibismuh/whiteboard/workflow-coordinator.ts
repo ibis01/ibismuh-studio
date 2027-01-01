@@ -37,6 +37,7 @@ import { loadVideoLibrary, listVideoUploads, saveVideoUpload, uploadCountWalls }
 import { prepareSourceSceneVisuals } from "./source-scaffold";
 import { buildGeometry } from "./timing";
 import { parseScenes } from "@/lib/ibismuh/story";
+import { reviewedWhiteboardPlan, reviewedWhiteboardBinding } from "./reviewed-topic-plan";
 import {
   WorkflowError,
   applyFallbackScript,
@@ -110,6 +111,27 @@ export async function runApprovalFreeStages(
   if (!handle) {
     throw new WorkflowError("wb_workflow_not_initialized", "No workflow exists for this video — initialise it first", 404);
   }
+
+  // Current-only reviewed binding is checked against exact live script,
+  // ordered scene IDs and genesis heads before doing any visual work. The
+  // creator-scoped signature cannot be reused by a different actor.
+  const working = handle.state.stages.script.outputArtifacts;
+  async function verifyWorkingReview(video: CoordinatorVideo, artifacts:Record<string,string>) {
+    if (!working.reviewedReceipt) return;
+    try {
+      if (artifacts.reviewedBindingHash !== working.reviewedBindingHash) throw Error("Review workflow changed");
+      const plan = reviewedWhiteboardPlan(JSON.parse(working.reviewedReceipt),video.topic);
+      const scenes = parseScenes(video.scenes);
+      if (video.script !== plan.review.script || scenes.some(s => !s.id)) throw Error("Review source changed");
+      const heads = await Promise.all(scenes.map(scene=>db.sceneRevision.findFirstOrThrow({where:{videoId,sceneId:scene.id ?? ""},orderBy:{version:"desc"},select:{sceneId:true,version:true}})));
+      const current = reviewedWhiteboardBinding(plan.review,scenes,heads);
+      if (working.reviewedBindingHash!==current.reviewedBindingHash || working.reviewedSceneClaims!==current.reviewedSceneClaims)
+        throw Error("Review scene revisions changed");
+    } catch {
+      throw new WorkflowError("wb_reviewed_source_stale","The creator-reviewed source or scene revision is no longer current. Review again or explicitly record a manual script stage before building visuals.",409);
+    }
+  }
+  if (working.reviewedReceipt) await verifyWorkingReview(await db.video.findUniqueOrThrow({where:{id:videoId}}),working);
 
   const stop = (stage: WbWorkflowStage, code: string, reason: string): void => {
     stopped = { stage, reason, code };
@@ -185,6 +207,7 @@ export async function runApprovalFreeStages(
           break;
         }
         case "visuals": {
+          await verifyWorkingReview(video,handle.state.stages.script.outputArtifacts);
           // The engine's native rule-table planner seam — the SAME deterministic
           // scaffold the Visuals stage endpoint uses ($0, no provider). Reused,
           // not reimplemented; the outcome records with the planner provenance.
@@ -260,10 +283,16 @@ export async function runApprovalFreeStages(
           }
           const doc=serializeWhiteboardDoc({rev:1,project});
           if(admitted){
+            // Recheck exact reviewed scene heads after storage preparation.
+            if (working.reviewedReceipt) {
+              const latest = await loadWorkflow(videoId);
+              if(!latest)throw new WorkflowError("wb_reviewed_source_stale","Reviewed workflow changed",409);
+              await verifyWorkingReview(await db.video.findUniqueOrThrow({where:{id:videoId}}),latest.state.stages.script.outputArtifacts);
+            }
             // Do not replace a creator's newly saved board or changed source
             // that landed while its visual assets were being prepared.
             const written=await db.video.updateMany({
-              where:{id:videoId,whiteboardProject:video.whiteboardProject,scenes:video.scenes},
+              where:{id:videoId,whiteboardProject:video.whiteboardProject,scenes:video.scenes,script:video.script,topic:video.topic},
               data:{whiteboardProject:doc},
             });
             if(written.count!==1)throw new WorkflowError("wb_source_state_changed","The storyboard or existing board changed during preparation. Retry from the current draft.",409);
