@@ -31,7 +31,11 @@
 
 import { db } from "@/lib/ibismuh/tenant-db";
 import { scaffoldWhiteboardProject, serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
-import type { WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
+import { validateWhiteboardProject, WB_BUDGETS, type WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
+import { ASSETS } from "./assets";
+import { loadVideoLibrary, listVideoUploads, saveVideoUpload, uploadCountWalls } from "./asset-store";
+import { prepareSourceSceneVisuals } from "./source-scaffold";
+import { buildGeometry } from "./timing";
 import { parseScenes } from "@/lib/ibismuh/story";
 import {
   WorkflowError,
@@ -45,6 +49,7 @@ import { WB_WORKFLOW_STAGES, deriveOverview, wbStageLabel, type WbWorkflowStage 
 /** The video-row fields the coordinator's executors read (structural — the Prisma row satisfies it). */
 type CoordinatorVideo = {
   id: string;
+  organizationId: string;
   topic: string;
   script: string | null;
   scenes: string | null;
@@ -94,7 +99,7 @@ export const WB_COORDINATOR_LABEL = "approval-free staged execution (safe subset
 export async function runApprovalFreeStages(
   videoId: string,
   by: string | null,
-  opts: { productionIntent?: WhiteboardProductionIntent } = {}
+  opts: { productionIntent?: WhiteboardProductionIntent; sourceDirected?: boolean } = {}
 ): Promise<WbAutomaticRunResult> {
   const ran: WbAutomaticRunResult["ran"] = [];
   const skipped: WbAutomaticRunResult["skipped"] = [];
@@ -197,23 +202,79 @@ export async function runApprovalFreeStages(
             ran.push({ stage, note: null });
             break;
           }
-          const project = scaffoldWhiteboardProject({
-            scenes: scenes.map((s) => ({ index: s.index, title: s.title, narration: s.narration })),
+          const sceneInputs=scenes.map((s)=>({index:s.index,title:s.title,narration:s.narration}));
+          // The normal workflow route opts into the source-directed method.
+          // Explicit legacy callers and existing project choices stay intact.
+          if(scenes.length>WB_BUDGETS.scenesPerProject) {
+            stop("visuals","wb_source_scene_budget","The storyboard exceeds the Whiteboard scene budget. Trim it before generating visuals.");
+            break;
+          }
+          let sourceOptions: Partial<Parameters<typeof scaffoldWhiteboardProject>[0]> = {};
+          let admitted: Awaited<ReturnType<typeof loadVideoLibrary>> | undefined;
+          if(opts.sourceDirected===true && opts.productionIntent!=="legacy"){
+            if(!by){
+              stop("visuals","wb_source_actor_missing","Sign in before creating source-directed assets.");
+              break;
+            }
+            let prepared;
+            try { prepared=prepareSourceSceneVisuals({videoId,scenes:sceneInputs,catalog:ASSETS}); }
+            catch(error){
+              stop("visuals","wb_source_visual_unavailable",error instanceof Error?error.message:"Source-directed visual unavailable.");
+              break;
+            }
+            // Authenticated per-video storage is the same seam as the manual
+            // scaffold route. Prepare ALL scenes before any storage write.
+            const prior = new Set((await listVideoUploads(videoId)).map(a=>a.assetId));
+            const additions=prepared.assets.filter(a=>!prior.has(a.id));
+            const walls=await uploadCountWalls(video.organizationId,videoId);
+            if(walls.videoCount+additions.length>walls.videoCap||walls.orgCount+additions.length>walls.orgCap)
+              throw new WorkflowError("wb_source_asset_quota","Source visual assets would exceed the upload count budget. Reduce the storyboard or review the library.",409);
+            // Reuse content-addressed prior assets only if their exact bytes
+            // verify below. Do not overwrite creator-uploaded artwork.
+            for(const asset of additions)await saveVideoUpload({id:videoId,organizationId:video.organizationId},asset,by);
+            admitted=await loadVideoLibrary(videoId);
+            for(const a of prepared.assets){
+              const loaded=admitted.uploadedAssets.get(a.id);
+              if(!loaded||loaded.svg!==a.svg||loaded.viewBox.w!==a.viewBox.w||loaded.viewBox.h!==a.viewBox.h||!admitted.lib.extracted.has(a.id)){
+                throw new WorkflowError("wb_source_asset_unavailable",`Could not reload the admitted source visual ${a.id}. Retry generation.`,409);
+              }
+            }
+            sourceOptions={
+              generatedAssets:prepared.assets,sourceVisuals:prepared.visuals,
+              geometry:buildGeometry([...admitted.lib.extracted].map(([id,ex])=>({id,paths:ex.paths}))),
+              viewBoxByAsset:admitted.lib.libraryIndex.viewBoxByAsset,readabilityHold:true,
+            };
+          }
+          let project = scaffoldWhiteboardProject({
+            scenes:sceneInputs,
             topic: video.topic,
             fitSceneClockToInk: true,
-            // WB-01 — the explicit experimental intent (absent = the
-            // byte-identical legacy scaffold; never a silent upgrade).
+            // WB-01: no silent change to the user's quality intent.
             ...(opts.productionIntent !== undefined ? { productionIntent: opts.productionIntent } : {}),
+            ...sourceOptions,
           });
-          await db.video.update({
-            where: { id: videoId },
-            data: { whiteboardProject: serializeWhiteboardDoc({ rev: 1, project }) },
-          });
+          if(admitted){
+            const checked=validateWhiteboardProject(project,admitted.lib.libraryIndex);
+            if(!checked.project)throw new WorkflowError("wb_source_visual_invalid",`The source-directed storyboard failed validation: ${checked.errors.join("; ")}`,409);
+            project=checked.project;
+          }
+          const doc=serializeWhiteboardDoc({rev:1,project});
+          if(admitted){
+            // Do not replace a creator's newly saved board or changed source
+            // that landed while its visual assets were being prepared.
+            const written=await db.video.updateMany({
+              where:{id:videoId,whiteboardProject:video.whiteboardProject,scenes:video.scenes},
+              data:{whiteboardProject:doc},
+            });
+            if(written.count!==1)throw new WorkflowError("wb_source_state_changed","The storyboard or existing board changed during preparation. Retry from the current draft.",409);
+          }else{
+            await db.video.update({where:{id:videoId},data:{whiteboardProject:doc}});
+          }
           await recordStageOutcome(videoId, "visuals", {
             by,
-            extraArtifacts: { planner: "native (deterministic rule-table planner)" },
+            extraArtifacts: { planner: admitted?"native (source-directed storyboard)":"native (deterministic rule-table planner)" },
           });
-          ran.push({ stage, note: "scaffolded via the engine's rule-table planner seam" });
+          ran.push({ stage, note: admitted?"scaffolded source-directed verified visuals":"scaffolded via the engine's rule-table planner seam" });
           break;
         }
         case "audio": {

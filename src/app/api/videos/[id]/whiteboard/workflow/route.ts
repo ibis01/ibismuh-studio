@@ -102,7 +102,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         break;
       }
       case "run-automatic": {
-        const run = await runApprovalFreeStages(id, userId);
+        const run = await runApprovalFreeStages(id, userId, { sourceDirected: true });
         result = { automaticRun: run };
         break;
       }
