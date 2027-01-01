@@ -189,6 +189,52 @@ try{
   console.log("PASS native 240-frame original schematic with 75 source-timed focus frames; verified playback bytes and three captions.");
  }else assert.equal((await cancel(req(base(illustrated.id)+"/cancel",owner.token,{}),scope(illustrated.id))).status,200);
  console.log("PASS original process illustration authenticated upload, immutable saved deck, exact measured focus and native queue admission.");
+ // Both new explicit feature treatments preserve the old native admission and
+ // use the same measured narration, source binding, caption decoder and queue.
+ const photoFixtures=[
+   {name:"fan.jpg",sha:"da752ab8647bbb12eb1af5f3952999141ee91af3ffa6e6e6ff9317e61f8c20cd",creator:"Flanoz",url:"https://commons.wikimedia.org/w/index.php?oldid=1199106534&title=File%3ALaptop_fan.jpg",dimensions:[900,1200]},
+   {name:"pipe.jpg",sha:"17d87ab4864391cc2ca2c2f8446b9698ef964697c4e0e1fd5557bd7e21ef07f7",creator:"Epbernard; retouched by Jacek Halicki",url:"https://commons.wikimedia.org/w/index.php?oldid=1049403989&title=File%3ALaptop_CPU_Heat_Pipe_Cross_Section.jpg",dimensions:[1200,815]},
+ ];
+ const featureAssets=[];
+ for(const fixture of photoFixtures){
+   const bytes=await fs.readFile(new URL("./fixtures/slides-feature/"+fixture.name,import.meta.url));assert.equal(sha(bytes),fixture.sha);
+   const form=new FormData();form.append("file",new File([new Uint8Array(bytes)],fixture.name,{type:"image/jpeg"}));form.append("rights","cc0");form.append("attested","true");form.append("creator",fixture.creator);form.append("sourcePageUrl",fixture.url);
+   const response=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+owner.token},body:form}));assert.equal(response.status,201,await response.clone().text());
+   const {asset:checked}=await response.json();assert.deepEqual([checked.width,checked.height],fixture.dimensions);featureAssets.push(checked);
+ }
+ const [portraitAsset,landscapeAsset]=featureAssets;
+ const featureBody={...body,rows:rows.map((r,i)=>i===0?{...r,layout:"photo",headline:"Why does your laptop get warm?",narration:"That warmth is a clue that it is working.",presentation:"portrait-feature-v2",image:{assetId:portraitAsset.assetId,fit:"contain"}}:i===2?{...photo,headline:"Heat travels through a pipe",narration:"Look inside this heat pipe. Its hollow interior is visible.",presentation:"landscape-feature-v2",image:{assetId:landscapeAsset.assetId,fit:"contain"},photoSignal:{assetSha256:landscapeAsset.contentHash,label:"hollow interior",sentenceIndex:1,region:{x:540,y:290,width:225,height:195}}}:r)};
+ for(const invalid of [{...featureBody,captions:false},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,image:{assetId:portraitAsset.assetId,fit:"contain"}}:r)},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,headline:"Thiswordisdeliberatelytooverylong"}:r)}]) {
+   const response=await create(req("/api/videos/authored-slides",owner.token,invalid));assert.ok([400,409].includes(response.status),await response.clone().text());
+ }
+ const feature=await makeMeasured(3000,featureBody),featureFp=feature.deck.fingerprint;
+ assert.equal(feature.deck.rows[0].presentation,"portrait-feature-v2");assert.equal(feature.deck.rows[2].presentation,"landscape-feature-v2");
+ assert.equal(deck.rows[2].presentation,"landscape-detail-v1");assert.notEqual(featureFp,fp);
+ assert.equal((await action(req(base(feature.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:featureFp,expectedNarrationFingerprint:feature.fingerprint}),scope(feature.id))).status,200);
+ const {photoEditorialBitmapBounds}=await import("../src/lib/ibismuh/authored-slides-contract");
+ for(const index of [1,3]){
+   const sceneRef="s"+index;
+   assert.equal((await preview(req(base(feature.id)+"/authored-slides",owner.token,{...pre,sceneRef,expectedFingerprint:featureFp}),scope(feature.id))).status,202);
+   if(process.argv.includes("--native")){
+     const job=await db.job.findFirstOrThrow({where:{entityId:feature.id,kind:"render",status:"pending"}}),lease=await claimJob(job.id,"photo-feature-fixture");assert.equal(lease.claimed,true);
+     const video=await db.video.findUniqueOrThrow({where:{id:feature.id}});await withCtx(owner.ctx,()=>runWithJobLease(job.id,lease.leaseToken,()=>runAuthoredSlidesJob(video,JSON.parse(job.payload??"").authoredSlides)));
+     const published=await db.video.findUniqueOrThrow({where:{id:feature.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"")[sceneRef],row=feature.deck.rows[index-1],q=receipt.photoEditorialQc[0];
+     assert.ok(row.image);const oldRole=index===1?"portrait-detail-v1":"landscape-detail-v1",newRole=index===1?"portrait-feature-v2":"landscape-feature-v2";
+     assert.equal(q.role,newRole);assert.equal(q.checkedFrames,240);assert.ok(q.maxBitmapArea>1.05*photoEditorialBitmapBounds(oldRole,true,row.image).maxArea);assert.ok(q.maxContentBottom<=792&&q.minTitleGap>=12&&q.minContrast>=4.5);
+     assert.equal(receipt.captionQc.frameCount,240);assert.equal(receipt.captionQc.cues,index===1?1:2);assert.deepEqual(receipt.photoSignalQcs.map((x:{activeFrames:number})=>x.activeFrames),index===3?[90]:[]);
+     const playable=await mp4(new NextRequest("http://localhost"+base(feature.id)+"/mp4?variant=scene-preview&n="+index,{headers:{authorization:"Bearer "+owner.token}}),scope(feature.id));assert.equal(playable.status,200);const actual=Buffer.from(await playable.arrayBuffer());assert.equal(sha(actual),receipt.sha256);
+     // Save only these public fictional fixture frames in CI, not customer data.
+     if(process.env.STUDIO_FEATURE_EVIDENCE==="1"){
+       const dir=path.resolve("out/slides-premium-feature-evidence");await fs.mkdir(dir,{recursive:true});
+       const clip=path.join(root,"feature-"+index+".mp4");await fs.writeFile(clip,actual,{flag:"wx"});
+       const image=path.join(dir,newRole+".png");
+       const sample=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf","select=eq(n\\,120)","-frames:v","1",image],{maxBuffer:1024*1024,timeout:60000});assert.equal(sample.status,0,sample.stderr.toString());
+       const meta=await sharp(image).metadata();assert.deepEqual([meta.width,meta.height],[1920,1080]);
+     }
+     console.log("PASS native premium photo feature",sceneRef,JSON.stringify({role:q.role,area:q.maxBitmapArea,contrast:q.minContrast,contentBottom:q.maxContentBottom}));
+   }else assert.equal((await cancel(req(base(feature.id)+"/cancel",owner.token,{}),scope(feature.id))).status,200);
+ }
+ console.log("PASS premium photo feature request, immutable deck, measured narration approval, source cue, queue and refusal gates.");
  assert.equal(network,0);
  console.log("PASS V11 normal authenticated source and draft selection, exact approval, shared preview/export plan seal, short timing refusal, tenant and rights isolation, V10 revision and zero network.");
 }finally{globalThis.fetch=beforeFetch;for(const {org,user} of ids){await db.organization.delete({where:{id:org}});await db.user.delete({where:{id:user}});}await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

@@ -13,12 +13,14 @@ export interface AuthoredSlideInput {
   narration?:string;
 }
 export type AuthoredSlideAspect="9:16"|"16:9";
-export type AuthoredPhotoEditorialRole="portrait-detail-v1"|"landscape-detail-v1";
+export type AuthoredPhotoEditorialRole="portrait-detail-v1"|"landscape-detail-v1"|"portrait-feature-v2"|"landscape-feature-v2";
 export type AuthoredSlidePresentation="diagram-focus-v1"|"guided-flow-v1"|AuthoredPhotoEditorialRole;
-export function isAuthoredPhotoEditorialRole(v:unknown):v is AuthoredPhotoEditorialRole{return v==="portrait-detail-v1"||v==="landscape-detail-v1";}
+export function isAuthoredPhotoEditorialRole(v:unknown):v is AuthoredPhotoEditorialRole{return v==="portrait-detail-v1"||v==="landscape-detail-v1"||v==="portrait-feature-v2"||v==="landscape-feature-v2";}
+export function isPhotoFeatureRole(v:unknown):v is "portrait-feature-v2"|"landscape-feature-v2"{return v==="portrait-feature-v2"||v==="landscape-feature-v2";}
+export function isLandscapePhotoSignalRole(v:unknown):boolean{return v==="landscape-detail-v1"||v==="landscape-feature-v2";}
 export function photoEditorialEligible(role:AuthoredPhotoEditorialRole,input:{aspect:AuthoredSlideAspect;narrated:boolean;captions:boolean;music:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
  const ratio=input.image?input.image.width/input.image.height:0;
- return input.aspect==="16:9"&&(!input.narrated||input.captions)&&!input.music&&input.layout==="photo"&&input.fit==="contain"&&input.headline.trim().length>0&&input.headline.trim().length<=44&&Number.isFinite(ratio)&&(role==="portrait-detail-v1"?ratio>=.70&&ratio<=.80:role==="landscape-detail-v1"&&ratio>=1.4&&ratio<=1.8);
+ return isAuthoredPhotoEditorialRole(role)&&input.aspect==="16:9"&&(!input.narrated||input.captions)&&!input.music&&input.layout==="photo"&&input.fit==="contain"&&input.headline.trim().length>0&&input.headline.trim().length<=44&&Number.isFinite(ratio)&&(!isPhotoFeatureRole(role)||(input.narrated&&input.captions&&input.headline.trim().split(/\s+/).every(word=>word.length<=12)))&&((role==="portrait-detail-v1"||role==="portrait-feature-v2")?ratio>=.70&&ratio<=.80:ratio>=1.4&&ratio<=1.8);
 }
 /** Initial explicit recipe is limited to near-landscape educational images. */
 export function diagramFocusEligible(input:{aspect:AuthoredSlideAspect;narrated:boolean;layout:string;headline:string;fit:AuthoredSlideImageFit;image?:{width:number;height:number}|null}):boolean {
@@ -28,7 +30,7 @@ export function diagramFocusEligible(input:{aspect:AuthoredSlideAspect;narrated:
 /** Exact 16:9 photo-only canvas bounds; renderer verifies actual per-frame geometry. */
 export function photoEditorialBitmapBounds(role:AuthoredPhotoEditorialRole,captioned:boolean,image:{width:number;height:number}){
  const portrait=role==="portrait-detail-v1",ratio=image.width/image.height;
- const boxW=portrait?(captioned?600:710):(captioned?1200:1360),boxH=portrait?(captioned?700:924):(captioned?640:864);
+ const boxW=isPhotoFeatureRole(role)?(role==="portrait-feature-v2"?640:1216):portrait?(captioned?600:710):(captioned?1200:1360),boxH=isPhotoFeatureRole(role)?720:portrait?(captioned?700:924):(captioned?640:864);
  const w=Math.min(boxW,boxH*ratio),area=w*w/ratio;
  return {minArea:area*.94*.94,maxArea:area};
 }

@@ -935,7 +935,7 @@ export function assertDiagramFocusProof(profile:DiagramFocusProof,spec:SlideSpec
   if(profile!==DIAGRAM_FOCUS_PROOF||aspect!=="16:9"||spec.layout!=="photo"||!spec.useImage||!image||image.fit!=="contain"||!Number.isInteger(image.width)||!Number.isInteger(image.height)||image.width<1||image.height<1||captions||brand||spec.headline.length>44||spec.badge||spec.footer||spec.source||spec.accentWord||spec.highlight||spec.strike)throw new Error("Diagram focus proof requires a concise clean verified landscape contain-photo");
 }
 /** Explicit private editorial-photo proof roles; not persisted or supplied by routes. */
-export type PhotoEditorialProof="portrait-detail-v1"|"landscape-detail-v1";
+export type PhotoEditorialProof="portrait-detail-v1"|"landscape-detail-v1"|"portrait-feature-v2"|"landscape-feature-v2";
 const PHOTO_EDITORIAL_CSS=`
 body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial] { background:#101f38; color:#f1f7ff; }
 body[data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial] .photo-card { margin:0; padding:0; border-radius:0; box-shadow:none; background:transparent; min-width:0; flex:none; }
@@ -961,13 +961,29 @@ body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layou
 body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .headline { font-size:68px !important; }
 body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial][data-photo-editorial="landscape-detail-v1"] .photo-card { width:1200px; max-width:1200px; height:640px; max-height:640px !important; }
 `;
+// New opt-in recipe; light lower band remains untouched for caption QC.
+// Existing V9/V10/V11 recipes retain byte-identical HTML/CSS.
+const PHOTO_FEATURE_CSS = `
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial$="feature-v2"] .stage { background:#0d1a2d; height:792px; display:grid; grid-template-rows:720px; gap:48px; padding:24px 64px; align-items:center; align-content:center; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="portrait-feature-v2"] .stage { grid-template-columns:minmax(0,1fr) 640px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="landscape-feature-v2"] .stage { grid-template-columns:minmax(0,1fr) 1216px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial$="feature-v2"] .image-intro { grid-column:1; grid-row:1; width:100%; min-width:0; align-items:flex-start; justify-content:center; gap:0; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial$="feature-v2"] .headline { color:#f3f8ff; width:100%; max-width:100%; text-align:left; white-space:normal; text-wrap:balance; overflow-wrap:anywhere; line-height:1.08; letter-spacing:-1px; border-left:12px solid #ffb15b; padding-left:24px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial$="feature-v2"] .headline [data-w] { color:inherit !important; max-width:100%; overflow-wrap:anywhere; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial$="feature-v2"] .photo-card { grid-column:2; grid-row:1; height:720px; max-height:720px !important; padding:0; background:transparent; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="portrait-feature-v2"] .photo-card { width:640px; max-width:640px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="landscape-feature-v2"] .photo-card { width:1216px; max-width:1216px; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="portrait-feature-v2"] .headline { font-size:104px !important; }
+body[data-authored-captions][data-authored-image][data-aspect="16:9"][data-layout="photo"][data-photo-editorial="landscape-feature-v2"] .headline { font-size:72px !important; }
+`;
 export function assertPhotoEditorialProof(role:PhotoEditorialProof,spec:SlideSpec,aspect:AuthoredSlideAspect,image?:AuthoredSlideImagePresentation,captions=false,brand?:SlideBrand|null){
- if(!image||!["portrait-detail-v1","landscape-detail-v1"].includes(role))throw Error("Unknown editorial photo role");
+ if(!image||!["portrait-detail-v1","landscape-detail-v1","portrait-feature-v2","landscape-feature-v2"].includes(role))throw Error("Unknown editorial photo role");
  // Captioned editorial proof has its own reserved-band CSS and diagnostics.
+ if((role==="portrait-feature-v2"||role==="landscape-feature-v2")&&(!captions||spec.headline.trim().split(/\s+/).some(word=>word.length>12)))throw Error("Feature layout requires captioned output and concise words");
  if(captions&&aspect!=="16:9")throw Error("Captioned editorial proof requires landscape output");
  assertDiagramFocusProof("diagram-focus-v1",spec,aspect,image,false,brand);
  const ratio=image.width/image.height;
- if(role==="portrait-detail-v1"?(ratio<0.70||ratio>0.80):(ratio<1.4||ratio>1.8))throw Error("Photo aspect outside reviewed editorial role");
+ if((role==="portrait-detail-v1"||role==="portrait-feature-v2")?(ratio<0.70||ratio>0.80):(ratio<1.4||ratio>1.8))throw Error("Photo aspect outside reviewed editorial role");
 }
 // Explicit proof recipe: no visual changes to earlier native decks. Horizontal
 // nodes show an ordered relationship, not an unrelated decorative animation.
@@ -1079,7 +1095,7 @@ export function slideHtml(
     const photo = `<div class="photo-card" data-fit="${authoredImage.fit}"${containHeight === null ? "" : ` style="height:${containHeight}px"`}${ka("focal")}><img src="${esc(imageUrl ?? "")}" alt=""/></div>`;
     const composition = spec.layout === "steps" ? `${photo}<div class="image-steps-text">${badge}${headline}${focal}${footer}</div>` : landscape ? `<div class="image-intro">${badge}${headline}${footer}</div>${photo}` : `${badge}${headline}${photo}${footer}`;
     return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}${diagramFocus?DIAGRAM_FOCUS_CSS:""}${photoEditorial?PHOTO_EDITORIAL_CSS:""}${photoEditorial&&authoredCaptions?CAPTIONED_PHOTO_EDITORIAL_CSS:""}</style>${kineticCss}</head>
+<html><head><meta charset="utf-8"><style>${brandCssVars(brand)}${BASE_CSS}${landscape ? AUTHORED_LANDSCAPE_CSS : ""}${AUTHORED_IMAGE_CSS}${captionCss}${diagramFocus?DIAGRAM_FOCUS_CSS:""}${photoEditorial?PHOTO_EDITORIAL_CSS:""}${photoEditorial&&authoredCaptions?CAPTIONED_PHOTO_EDITORIAL_CSS:""}${photoEditorial==="portrait-feature-v2"||photoEditorial==="landscape-feature-v2"?PHOTO_FEATURE_CSS:""}</style>${kineticCss}</head>
 <body data-layout="${effective}" data-aspect="${aspect}" data-authored-image="v3"${captionAttr}${diagramFocus?` data-diagram-focus="${diagramFocus}"`:""}${photoEditorial?` data-photo-editorial="${photoEditorial}"`:""}><div class="stage">${composition}</div>${source}</body></html>`;
   }
   if (landscape) {

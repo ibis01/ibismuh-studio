@@ -1,0 +1,6 @@
+# Public CC0 photographic test fixtures
+These are reduced, oriented, metadata-free JPEGs of the same independently reviewed public-domain/CC0 examples used in the earlier #252/#254 benchmark. No real customer or private device data. The fixtures let CI prove actual premium layout frames without a new online fetch or full video.
+- fan.jpg: Flanoz, [Laptop fan](https://commons.wikimedia.org/w/index.php?oldid=1199106534&title=File%3ALaptop_fan.jpg), CC0-1.0. Original SHA-256 `13705017815e3f0ae8dd9244eb3e7979505dfa5c48e75b1398f3c09d7da7afb6`; reduced 900×1200 JPEG SHA-256 `da752ab8647bbb12eb1af5f3952999141ee91af3ffa6e6e6ff9317e61f8c20cd`.
+- pipe.jpg: Epbernard; retouched by Jacek Halicki, [Laptop CPU Heat Pipe Cross Section](https://commons.wikimedia.org/w/index.php?oldid=1049403989&title=File%3ALaptop_CPU_Heat_Pipe_Cross_Section.jpg), CC0-1.0. Original SHA-256 `1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8`; reduced 1200×815 JPEG SHA-256 `17d87ab4864391cc2ca2c2f8446b9698ef964697c4e0e1fd5557bd7e21ef07f7`.
+
+The resize uses EXIF orientation, RGB conversion, Lanczos, a maximum 1200-pixel edge, JPEG quality 88 and no metadata. The original source was not cropped or altered semantically. These photographs depict examples from different laptops, not a single system.

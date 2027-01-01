@@ -1,3 +1,4 @@
+import {isLandscapePhotoSignalRole} from "./authored-slides-contract";
 // Verified full-program binding. Existing narration authority verifies the
 // exact WAV and approval; this derives only source-selected scene plans.
 import {canonicalStringify,sha256Hex} from "./canonical";
@@ -18,7 +19,7 @@ export function compilePhotoSignalDeckPlans(deck:AuthoredSlidesDeck,approved:Ver
   const plans:Record<string,PhotoSignalPlan>={};let sceneStartMs=0,sentenceOffset=0;
   for(const [i,row] of deck.rows.entries()){
    if(row.photoSignal){
-    if(row.presentation!=="landscape-detail-v1"||row.spec.layout!=="photo"||!row.image||row.image.fit!=="contain")return fail("Reviewed contained landscape photo required",row.sceneRef);
+    if(!isLandscapePhotoSignalRole(row.presentation)||row.spec.layout!=="photo"||!row.image||row.image.fit!=="contain")return fail("Reviewed contained landscape photo required",row.sceneRef);
     const inspected=inspectPhotoSignalSource(row.photoSignal,row.image.contentHash,row.narration);if(!inspected.ok)return fail(inspected.reason,row.sceneRef);
     const result=compileApprovedPhotoSignal({selection:row.photoSignal,actualAssetSha256:row.image.contentHash,sceneRef:row.sceneRef,narration:row.narration,durationMs:row.durationMs,sceneStartMs,sentenceOffset,row:approved.rows[i],receipt});
     if(!result.ok)return fail(result.reason,row.sceneRef);plans[row.sceneRef]=result.plan;
