@@ -36,16 +36,20 @@ const whiteboardClaims=[
 ];
 let transport=0,network=0,mode="ok";const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{network++;throw Error("No global network permitted");};
 __installTestTransport(async(url,init)=>{
- transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
+ transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.has("rvlimit"),false);assert.equal(u.searchParams.get("rvprop"),"ids|timestamp");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
  if(mode==="unavailable")return new Response(null,{status:503});if(mode==="redirect")return new Response(null,{status:302,headers:{Location:"https://example.test/unsafe"}});
  const f=fixtures.find(x=>x.topic===u.searchParams.get("gsrsearch"));assert.ok(f);
- return Response.json({query:{pages:[{ns:0,pageid:12,title:f.topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt}]}});
+ const first={ns:0,pageid:12,title:f.topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
+ const second={ns:0,pageid:13,title:f.topic+" second lead",revisions:[{revid:66,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
+ if(mode==="too-many-pages")return Response.json({query:{pages:[first,second,{...second,pageid:14}]}});
+ if(mode==="too-many-revisions")return Response.json({query:{pages:[{...first,revisions:[...first.revisions,...second.revisions]}]}});
+ return Response.json({query:{pages:[first,second]}});
 });
 try{
  const initial=transport;await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:false})),422);await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},viewer.cookie)),403);assert.equal(transport,initial);
  for(const [i,f] of fixtures.entries()){
   const {snapshot}=await data(await POST(req({action:"retrieve",topic:f.topic,approved:true})));
-  assert.equal(snapshot.kind,"retrieved-encyclopedia-excerpt");assert.equal(snapshot.sources[0].permalink,"https://en.wikipedia.org/w/index.php?oldid=65");
+  assert.equal(snapshot.kind,"retrieved-encyclopedia-excerpt");assert.deepEqual(snapshot.sources.map((x:{pageId:number;revisionId:number;permalink:string;id:string})=>[x.pageId,x.revisionId,x.permalink,x.id]),[[12,65,"https://en.wikipedia.org/w/index.php?oldid=65","wiki-12-65"],[13,66,"https://en.wikipedia.org/w/index.php?oldid=66","wiki-13-66"]]);
   const source=snapshot.sources[0],spans=completedEvidenceSpans(source.excerpt);
   const claims=f.claims.map((text,j)=>({sourceId:source.id,start:spans[j%spans.length].start,end:spans[j%spans.length].end,text}));
   const input={action:"review",topic:f.topic,snapshot,claims,reviewed:true};
@@ -138,7 +142,7 @@ try{
  assert.equal(classic.video.script,classicInput.script);assert.equal(classic.reviewedDraft,undefined);
  assert.equal(await db.whiteboardWorkflow.count({where:{videoId:classic.video.id}}),0);
  await db.video.delete({where:{id:classic.video.id}});
- assert.equal(transport,initial+3);mode="unavailable";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="redirect";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);assert.equal(transport,initial+5);assert.equal(network,0);
+ assert.equal(transport,initial+3);mode="unavailable";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="redirect";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-pages";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-revisions";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),422);assert.equal(transport,initial+7);assert.equal(network,0);
  const where={organizationId:{in:orgs}};assert.equal(await db.video.count({where}),0);assert.equal(await db.job.count({where}),0);assert.equal(await db.usageRecord.count({where}),0);assert.equal(await db.spendReservation.count({where}),0);
  console.log("Topic evidence: 3 unrelated authenticated fixture topics, exact reviewed scripts and claim-to-scene mappings; consent, source/scope/actor/span/script and duplicate tamper refused; verified private draft roundtrip; exact reviewed Whiteboard creation + native scene plan and refusal; no model/provider/job/render/spend.");
 }finally{__installTestTransport(null);globalThis.fetch=oldFetch;await db.organization.deleteMany({where:{id:{in:orgs}}});await db.user.deleteMany({where:{id:{in:users}}});await db.$disconnect();}
