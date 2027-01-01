@@ -562,11 +562,73 @@ const v11SignalSourceLineage={
     ]
   }
 } as const;
+// Explicit short narrated format: only the exact reviewed source patch reverses to V11.
+const v11ShortDurationSourceLineage={
+  "predecessorSha256": "0cd06de1ec0f92efe09539e9aaa014a4ec32fabc4d003fe7aff485d47921445f",
+  "predecessorGitBlob": "616469671437131b558416bc4316afe389dfcae7",
+  "currentSha256": "e29018a7326cd326431f21b80db4e77669dbbad00289f7ad03a00b34b01a3ce3",
+  "currentGitBlob": "098787c4d1d718453c4415143aa5c84087a4a63c",
+  "changes": [
+    {
+      "original": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck } from \"./authored-slides-contract\";\n",
+      "reviewed": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from \"./authored-slides-contract\";\n"
+    },
+    {
+      "original": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\",\"captionProfile\"]);\n",
+      "reviewed": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\",\"captionProfile\",\"durationProfile\"]);\n"
+    },
+    {
+      "original": "",
+      "reviewed": " const durationProfile=input.durationProfile??null;if(durationProfile!==null&&durationProfile!==SHORT_NARRATED_DURATION_PROFILE)return refuse(\"Unknown authored duration profile\");\n"
+    },
+    {
+      "original": "",
+      "reviewed": " if(durationProfile&&(!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls))return refuse(\"Short narrated timing requires captioned landscape local narration without music\");\n"
+    },
+    {
+      "original": " if(narrated?(total<60_000||total>90_000):total>30_000)return refuse(narrated?\"Narrated deck duration must be 60–90 seconds\":\"Deck duration exceeds 30 seconds\");\n",
+      "reviewed": " const minMs=durationProfile?AUTHORED_SHORT_NARRATED_MIN_MS:AUTHORED_NARRATED_MIN_MS;\n if(narrated?(total<minMs||total>90_000):total>30_000)return refuse(narrated?`Narrated deck duration must be ${minMs/1000}–90 seconds`:\"Deck duration exceeds 30 seconds\");\n"
+    },
+    {
+      "original": "   const body={version:11 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),rows:signalRows};\n",
+      "reviewed": "   const body={version:11 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:signalRows};\n"
+    },
+    {
+      "original": "   const body={version:10 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),rows:guidedRows};\n",
+      "reviewed": "   const body={version:10 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:guidedRows};\n"
+    },
+    {
+      "original": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n",
+      "reviewed": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n"
+    },
+    {
+      "original": "   const body={version:5 as const,aspect:input.aspect===\"16:9\"?\"16:9\" as const:\"9:16\" as const,voice,captionMode:\"burned\" as const,rows:rows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n",
+      "reviewed": "   const body={version:5 as const,aspect:input.aspect===\"16:9\"?\"16:9\" as const:\"9:16\" as const,voice,captionMode:\"burned\" as const,...(durationProfile?{durationProfile}:{}),rows:rows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n"
+    },
+    {
+      "original": " if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n",
+      "reviewed": " if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"durationProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"durationProfile\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n"
+    },
+    {
+      "original": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n",
+      "reviewed": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(authoredDurationProfile(deck)?{durationProfile:authoredDurationProfile(deck)}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n"
+    }
+  ]
+} as const;
 export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v11ShortDurationSourceLineage.currentSha256){
+  const profile=v11ShortDurationSourceLineage;
+  assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed short duration source blob changed");
+  const prior=reverseExact(current,profile.changes);
+  assert.equal(sha(prior),profile.predecessorSha256,"Short duration source must reverse to exact V11 SHA");
+  assert.equal(blob(prior),profile.predecessorGitBlob,"Short duration source must reverse to exact V11 Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,"V11-photo-signal-reversible");
+  return {kind:"V11-short-duration-profile-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  const signal=v11SignalSourceLineage[path];
  if(currentSha256===signal.currentSha256){
   assert.equal(currentGitBlob,signal.currentGitBlob,"Reviewed V11 signal source blob changed");
