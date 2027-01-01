@@ -80,33 +80,45 @@ export function suggestSourceTopologyIllustration(narration:string,durationMs:nu
  };
  const wrapped=labels.map(wrap);
  if(wrapped.some(l=>l.length<1||l.length>3))return null;
- const size={w:680,h:336};
- const positions=labels.length===2?[{x:56,y:332},{x:864,y:332}]:labels.length===3?[{x:56,y:80},{x:864,y:80},{x:460,y:584}]:[{x:56,y:80},{x:864,y:80},{x:864,y:584},{x:56,y:584}];
+ const size={w:640,h:336};
+ // Reserve a whole label strip above each card and independent outer
+ // connector lanes. The existing photo-signal label prefers the space above
+ // its target, so a vertical edge through that strip would be occluded.
+ const positions=labels.length===2?[{x:90,y:332},{x:870,y:332}]:labels.length===3?[{x:90,y:120},{x:870,y:120},{x:480,y:584}]:[{x:90,y:120},{x:870,y:120},{x:870,y:584},{x:90,y:584}];
  const steps:ProcessIllustrationStep[]=[];
  for(const [i,label] of labels.entries()){
    const {x,y}=positions[i],region={x:Math.round(x*1000/WIDTH),y,width:Math.round(size.w*1000/WIDTH),height:size.h};
-   // Prefer the longest exact contiguous literal phrase that fits the
-   // existing source-bound focus contract. Each chosen phrase is verified
-   // against the full narration, not only against the selected label.
+   // The full literal sentence is already printed on the card. A concise
+   // exact source phrase is only a focus tag. Bound it to 10 code points:
+   // ten 36px ems plus tag padding/border fits the minimum card width.
+   // Never truncate a word, invent a label, or relax source verification.
    const words=tokens(label);let focusLabel="";
    for(let count=words.length;count>0&&!focusLabel;count--){
+     const candidates:string[]=[];
      for(let start=0;start+count<=words.length;start++){
        const candidate=words.slice(start,start+count).join(" ");
-       if(candidate.length<3||candidate.length>24||/\b(?:a|an|the|of|to|into|in|on|and|or|with|by|from)$/i.test(candidate))continue;
-       if(inspectPhotoSignalSource({assetSha256:"0".repeat(64),label:candidate,sentenceIndex:i,region},"0".repeat(64),source).ok){focusLabel=candidate;break;}
+       if(candidate.length<3||Array.from(candidate).length>10||/^(?:a|an|the|of|to|into|in|on|and|or|with|by|from)\b|\b(?:a|an|the|of|to|into|in|on|and|or|with|by|from)$/i.test(candidate))continue;
+       if(inspectPhotoSignalSource({assetSha256:"0".repeat(64),label:candidate,sentenceIndex:i,region},"0".repeat(64),source).ok)candidates.push(candidate);
      }
+     focusLabel=candidates.sort((a,b)=>Array.from(b).length-Array.from(a).length)[0]??"";
    }
    if(!focusLabel)return null;
    steps.push({label,focusLabel,symbol:"source-node",region});
  }
  const center=(i:number)=>({x:positions[i].x+size.w/2,y:positions[i].y+size.h/2});
  const edges=Array.from({length:labels.length-(closure?0:1)},(_,i)=>{
-   const from=center(i),to=center((i+1)%labels.length),dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy),ux=dx/length,uy=dy/length;
-   const clip=Math.min(Math.abs(dx)>0?size.w/2/Math.abs(ux):Infinity,Math.abs(dy)>0?size.h/2/Math.abs(uy):Infinity);
-   const start={x:from.x+ux*(clip+14),y:from.y+uy*(clip+14)},end={x:to.x-ux*(clip+14),y:to.y-uy*(clip+14)};
-   const stroke=closure&&i===labels.length-1?"#ffb15b":"#62d6d0",base={x:end.x-ux*32,y:end.y-uy*32};
-   const n=(v:number)=>v.toFixed(2);
-   return `<g data-relationship="${closure&&i===labels.length-1?"explicit-repeat":"explicit-order"}"><path d="M${n(start.x)} ${n(start.y)}L${n(end.x)} ${n(end.y)}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round"/><path d="M${n(base.x-uy*23)} ${n(base.y+ux*23)}L${n(end.x)} ${n(end.y)}L${n(base.x+uy*23)} ${n(base.y-ux*23)}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+   const from=center(i),to=center((i+1)%labels.length),repeat=closure&&i===labels.length-1;
+   // Horizontal edges cross only the center gutter. Row changes use the
+   // outer right lane; an explicit cycle returns via the outer left lane.
+   // No edge runs through the caption-tag space directly above any card.
+   const side=repeat?-1:1;
+   const points=from.y===to.y
+     ?[{x:from.x+Math.sign(to.x-from.x)*(size.w/2+14),y:from.y},{x:to.x-Math.sign(to.x-from.x)*(size.w/2+14),y:to.y}]
+     :[{x:from.x+side*(size.w/2+14),y:from.y},{x:side===1?1572:28,y:from.y},{x:side===1?1572:28,y:to.y},{x:to.x+side*(size.w/2+14),y:to.y}];
+   const previous=points[points.length-2],end=points[points.length-1],ux=Math.sign(end.x-previous.x);
+   const stroke=repeat?"#ffb15b":"#62d6d0",base={x:end.x-ux*32,y:end.y};
+   const path=points.map((p,j)=>`${j?"L":"M"}${p.x} ${p.y}`).join("");
+   return `<g data-relationship="${repeat?"explicit-repeat":"explicit-order"}" data-route="${from.y===to.y?"horizontal":side===1?"right-gutter":"left-gutter"}"><path d="${path}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M${base.x} ${base.y+ux*23}L${end.x} ${end.y}L${base.x} ${base.y-ux*23}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>`;
  }).join("");
  const nodes=steps.map((step,i)=>{
    const {x,y}=positions[i],lines=wrapped[i],font=Math.max(62,Math.min(84,Math.floor(590/(.66*Math.max(...lines.map(l=>l.length))))));

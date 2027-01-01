@@ -208,7 +208,7 @@ try{
  const water=await makeMeasured(2000,waterBody,"topology"),waterFp=water.deck.fingerprint;
  assert.equal((await action(req(base(water.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:waterFp,expectedNarrationFingerprint:water.fingerprint}),scope(water.id))).status,200);
  const waterApproved=await withCtx(owner.ctx,()=>db.video.findUniqueOrThrow({where:{id:water.id}}).then(getApprovedAuthoredNarration));assert.ok(waterApproved.captions);
- const waterPlan=compilePhotoSignalDeckPlans(water.deck,{...waterApproved,deckFingerprint:waterFp,captions:waterApproved.captions});assert.ok(waterPlan.ok);assert.deepEqual([waterPlan.plans.s3.startMs,waterPlan.plans.s3.endMs],[1600,4000]);assert.equal(waterPlan.plans.s3.label,"condenses into clouds");
+ const waterPlan=compilePhotoSignalDeckPlans(water.deck,{...waterApproved,deckFingerprint:waterFp,captions:waterApproved.captions});assert.ok(waterPlan.ok);assert.deepEqual([waterPlan.plans.s3.startMs,waterPlan.plans.s3.endMs],[1600,4000]);assert.equal(waterPlan.plans.s3.label,"condenses");
  assert.equal((await preview(req(base(water.id)+"/authored-slides",owner.token,{...pre,expectedFingerprint:waterFp}),scope(water.id))).status,202);
  const waterJob=await db.job.findFirstOrThrow({where:{entityId:water.id,kind:"render",status:"pending"}});
  if(process.argv.includes("--native")){
@@ -225,6 +225,23 @@ try{
      const d=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf",`select=eq(n\\,${frame}),crop=650:415:1250:0,format=rgb24`,"-frames:v","1","-f","rawvideo","-"],{maxBuffer:4*1024*1024,timeout:60000});assert.equal(d.status,0,d.stderr.toString());
      let yellow=0;for(let i=0;i<d.stdout.length;i+=3)if(d.stdout[i]>200&&d.stdout[i+1]>165&&d.stdout[i+1]<250&&d.stdout[i+2]<130)yellow++;
      assert.ok(frame===70?yellow>400:yellow<100,`Water-cycle marker mismatch frame ${frame}: ${yellow}`);
+   }
+   // Both graph connector gutters must remain continuously visible
+   // during the exact active cue, not merely have a valid signal rectangle.
+   // These crops cover the measured settled native 16:9 source bitmap lanes.
+   for(const [x,kind] of [[1760,"teal"],[660,"amber"]] as const){
+     const d=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf",`select=eq(n\\,90),crop=80:220:${x}:290,format=rgb24`,"-frames:v","1","-f","rawvideo","-"],{maxBuffer:1024*1024,timeout:60000});
+     assert.equal(d.status,0,d.stderr.toString());assert.equal(d.stdout.length,80*220*3);
+     let visibleRows=0;
+     for(let y=0;y<220;y++){
+       let colored=0;
+       for(let px=0;px<80;px++){
+         const i=(y*80+px)*3,r=d.stdout[i],g=d.stdout[i+1],b=d.stdout[i+2];
+         if(kind==="teal"?r<155&&g>150&&b>140&&g-r>40:r>190&&g>90&&g<215&&b<145)colored++;
+       }
+       if(colored>=3)visibleRows++;
+     }
+     assert.ok(visibleRows>=210,`Connector gutter ${kind} obstructed during cue: ${visibleRows}/220 visible rows`);
    }
    if(process.env.STUDIO_FEATURE_EVIDENCE==="1"){
      const dir=path.resolve("out/slides-premium-feature-evidence");await fs.mkdir(dir,{recursive:true});

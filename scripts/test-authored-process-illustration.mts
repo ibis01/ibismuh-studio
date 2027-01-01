@@ -42,7 +42,7 @@ for(const [source,topology,count] of examples){
  assert.deepEqual(suggestSourceTopologyIllustration(source,10000),diagram);
  const raster=await sharp(Buffer.from(diagram.svg)).png().toBuffer(),meta=await sharp(raster).metadata();assert.deepEqual([meta.width,meta.height],[1600,1000]);
  for(let i=0;i<diagram.steps.length;i++){
-  const signal=processIllustrationSignal(diagram,"a".repeat(64),i);assert.ok(signal);assert.equal(signal.sentenceIndex,i);
+  const signal=processIllustrationSignal(diagram,"a".repeat(64),i);assert.ok(signal);assert.equal(signal.sentenceIndex,i);assert.ok(Array.from(signal.label).length<=10);
   assert.ok(inspectPhotoSignalSource(signal,"a".repeat(64),source).ok);assert.equal(inspectPhotoSignalSource(signal,"b".repeat(64),source).ok,false);
   const box=signal.region;assert.ok(box.x>=30&&box.y>=30&&box.x+box.width<=970&&box.y+box.height<=970);
   for(let j=0;j<i;j++){const other=diagram.steps[j].region;assert.ok(box.x+box.width<=other.x||other.x+other.width<=box.x||box.y+box.height<=other.y||other.y+other.height<=box.y);}
@@ -50,7 +50,10 @@ for(const [source,topology,count] of examples){
  assert.equal(processIllustrationSignal(diagram,"a".repeat(64),count),null);
 }
 const water=suggestSourceTopologyIllustration(cycle,10000);assert.ok(water);assert.deepEqual(water.steps.map(x=>x.label),["ocean water evaporates","vapor condenses into clouds","rain falls on land","runoff reaches the ocean"]);
-assert.equal(water.steps[1].focusLabel,"condenses into clouds");
+assert.equal(water.steps[1].focusLabel,"condenses");
+assert.deepEqual(water.steps.map(s=>s.region.y),[120,120,584,584]);
+assert.equal(water.svg.match(/data-route="right-gutter"/g)?.length,1);assert.equal(water.svg.match(/data-route="left-gutter"/g)?.length,1);
+assert.equal(water.svg.match(/data-route="horizontal"/g)?.length,2);
 assert.equal(suggestSourceTopologyIllustration(cycle.replace(" The cycle repeats.",""),10000)?.topology,"sequence");
 for(const s of [cycle.replace("The cycle repeats.","The cycle might repeat."),cycle.replace("Next,","Also,"),cycle.replace("rain falls","rain does not fall"),"Ocean water evaporates. Vapor condenses into clouds.","First, water evaporates. Finally, water evaporates.","First, water evaporates. Finally, water condenses. The cycle repeats."])assert.equal(suggestSourceTopologyIllustration(s,10000),null);
 assert.equal(suggestSourceTopologyIllustration(cycle,5000),null);
