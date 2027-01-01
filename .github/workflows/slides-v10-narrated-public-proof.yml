@@ -1,0 +1,219 @@
+# One explicitly approved public fictional benchmark. Not a production release.
+name: Slides V10 narrated public proof
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - 'scripts/prove-authored-v10-public-demo.mts'
+      - '.github/workflows/slides-v10-narrated-public-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: slides-v10-narrated-public-proof
+  cancel-in-progress: false
+jobs:
+  narrated-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false && github.event.pull_request.head.ref == 'proof/presentable-slides-v10-narrated' && github.run_attempt == '1'
+    name: One native 64s narrated Slides proof (local-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    env:
+      NODE_ENV: test
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      NEXT_TELEMETRY_DISABLED: '1'
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '1'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify exact head and create fresh disposable fixture
+        id: fixture
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          umask 077
+          root="$(mktemp -d /tmp/studio-v10-proof-XXXXXXXX)"
+          chmod 700 "$root"
+          printf 'DATABASE_URL=file:%s/fixture.db\n' "$root" >> "$GITHUB_ENV"
+          printf 'STUDIO_V10_PROOF_DIR=%s\n' "$root" >> "$GITHUB_ENV"
+          printf 'evidence=%s/evidence\n' "$root" >> "$GITHUB_OUTPUT"
+      - name: Provision exact local CPU Piper model and package pins
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$STUDIO_V10_PROOF_DIR"
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12)'
+          python3 -m venv "$root/venv"
+          "$root/venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: 'piper-tts==1.9.2' 'onnxruntime==1.32.0' 'pathvalidate==3.3.1' 'numpy==2.6.0' 'protobuf==7.37.1' 'flatbuffers==26.12.11' 'packaging==26.4'
+          mkdir "$root/models"
+          base='https://huggingface.co/rhasspy/piper-voices/resolve/0ca208afc2a2ee102b1e961e72e0a7e4907be3d0/en/en_US/joe/medium'
+          curl -fsSL --proto '=https' --max-time 180 --max-filesize 63221984 -o "$root/models/piper-joe.onnx" "$base/en_US-joe-medium.onnx"
+          test "$(wc -c < "$root/models/piper-joe.onnx")" -eq 63221984
+          echo "abf4b998e34045cbd00eaf050de2de620f81ded6eb8b85a24b022a1c2b3f08d2  $root/models/piper-joe.onnx" | sha256sum -c --strict
+          curl -fsSL --proto '=https' --max-time 40 --max-filesize 6284 -o "$root/models/piper-joe.onnx.json" "$base/en_US-joe-medium.onnx.json"
+          test "$(wc -c < "$root/models/piper-joe.onnx.json")" -eq 6284
+          echo "9b91a652090ffa8a49e36569afa9acc8ead2b3a22a950e8e6ca11914f3e85d56  $root/models/piper-joe.onnx.json" | sha256sum -c --strict
+          printf 'IBISMUH_LOCAL_TTS_PYTHON=%s/venv/bin/python\n' "$root" >> "$GITHUB_ENV"
+          printf 'IBISMUH_LOCAL_TTS_MODEL_DIR=%s/models\n' "$root" >> "$GITHUB_ENV"
+      - name: Install ffmpeg (QC fixtures + render pipeline)
+        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
+        # whole job budget and surfaced as a confusing "cancelled" job.
+        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
+        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
+        # produces ZERO output and hangs past its own per-request timeouts;
+        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
+        # which is the boot-time unattended-upgrades dpkg-lock race):
+        # wait the lock out explicitly (GitHub's documented pattern — an
+        # apt lock wait has no timeout of its own), then try apt twice with
+        # per-request timeouts. Distro ffmpeg stays the source of truth.
+        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
+        # the bounded apt-daily wait deserve room inside the step budget.
+        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
+        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
+        # by the cap); 14 lets both attempts actually finish.
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
+          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
+          # then per-index 000/404 flaps (noble answered 200 while
+          # noble-updates and noble-security failed in the same minute).
+          # The first fix — appending canonical as a second mirror — did
+          # NOT rescue attempt 4: apt's mirror method kept reporting azure
+          # for every index and burned 6 of the 8 step minutes on DNS
+          # timeouts, killing attempt 2 mid-flight. The failover is now
+          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
+          # ANY failure swaps the runner's mirror list wholesale to the
+          # canonical archive BEFORE apt runs — same Ubuntu packages, a
+          # different host, no dependence on apt's rotation semantics.
+          # Healthy days keep the fast azure mirror untouched. Distro
+          # ffmpeg stays the source of truth.
+          AZURE_OK=true
+          for DIST in noble noble-updates noble-backports noble-security; do
+            curl -fsS --retry 1 --max-time 8 -o /dev/null \
+              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
+          done
+          if [ "$AZURE_OK" = false ]; then
+            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
+          # azure starved for 90+ minutes — apt produced ZERO output inside the
+          # whole step window (silent, not slow), so neither the mirror swap nor
+          # per-request timeouts can rescue it. The distro-first law stays; below
+          # is the outage net: a PINNED static build from BtbN's DATED release
+          # tag (assets never change once published — but the TAGS themselves
+          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
+          # tag vanished; the run-time fallback below covers that), with the
+          # sha256 from the release's asset digest checked before install.
+          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
+          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
+          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
+          # for the whole step — azure recovered for curl mid-flap, but
+          # unattended-upgrades (started at VM boot during the outage) stayed
+          # stuck, and "an apt lock wait has no timeout of its own" applied to
+          # systemd-run --wait too. Bounded at 60s; apt itself gets
+          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
+          # instead of silently eating the step budget.
+          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
+          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
+          # retry, and a HARD 240s wall around each apt command — the 87599d3
+          # coverage run (134642862505) showed the third shape: a CRAWLING
+          # mirror that answers each request just under the ceiling, so apt
+          # never fails, never prints, and eats any number of minutes. The
+          # probe above already swapped the mirror; the static net below
+          # replaces the old second attempt entirely.
+          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
+             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          echo "apt exhausted — installing the pinned static ffmpeg outage net"
+          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
+             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
+            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
+          # tags — the 2026-11-17 pin vanished from the releases list between
+          # the morning green run (11:53, E2E passed on that asset) and this
+          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
+          # pin is reviewed whenever the net fires. This fallback rides the
+          # `latest` tag, which survives pruning but REBUILDS its assets
+          # (name stable, bytes rotate) — so its digest is fetched AT RUN
+          # TIME from the GitHub API's own asset-digest field and verified;
+          # never trusted blindly.
+          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
+            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
+            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
+          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
+          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
+          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+          ffmpeg -version | head -1
+
+      - name: Fetch only reviewed CC0 photo bytes for the offline fixture
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$STUDIO_V10_PROOF_DIR/photo-input"
+          mkdir "$root"
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 327090 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/cpu.jpg" 'https://upload.wikimedia.org/wikipedia/commons/3/36/Laptop-intel-core2duo-t5500.jpg'
+          test "$(wc -c < "$root/cpu.jpg")" -eq 327090
+          echo '7d4f572ea4ca1e28146244b015637db7b92339851cc19489b86181ad33d476fd  '"$root/cpu.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 742119 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/heat-pipe.jpg" 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Laptop_CPU_Heat_Pipe_Cross_Section.jpg'
+          test "$(wc -c < "$root/heat-pipe.jpg")" -eq 742119
+          echo '1fa0e8af2a13ea1c9528394257ff7574723fe95daf3b2cc59e494ca851d013e8  '"$root/heat-pipe.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 4440285 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/vent.jpg" 'https://upload.wikimedia.org/wikipedia/commons/6/62/Outlet_of_microprocessor_fan_and_VGA_connector_on_Lenovo_ThinkPad_T410_laptop.jpg'
+          test "$(wc -c < "$root/vent.jpg")" -eq 4440285
+          echo '6e737e086b7c0ef9f445bb19310d7d00726f3f0fdf28cc6cf16f9a70653cd005  '"$root/vent.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize 5738590 --user-agent 'IbismuhStudioResearch/1.0 (local academic render proof)' -o "$root/fan.jpg" 'https://upload.wikimedia.org/wikipedia/commons/1/1a/Laptop_fan.jpg'
+          test "$(wc -c < "$root/fan.jpg")" -eq 5738590
+          echo '13705017815e3f0ae8dd9244eb3e7979505dfa5c48e75b1398f3c09d7da7afb6  '"$root/fan.jpg" | sha256sum -c --strict
+          curl --fail --silent --show-error --proto '=https' --max-time 30 --max-filesize 250000 --user-agent 'IbismuhStudioResearch/1.0 (https://github.com/ibis01/ibismuh-studio)' --get 'https://commons.wikimedia.org/w/api.php' --data 'action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url%7Csize%7Csha1%7Cmime%7Ctimestamp%7Cextmetadata&iilimit=1&iiextmetadatafilter=LicenseShortName%7CLicenseUrl%7CCopyrighted%7CAttributionRequired%7CArtist%7CCredit%7CImageDescription%7CRestrictions' --data-urlencode 'titles=File:Laptop-intel-core2duo-t5500.jpg|File:Laptop CPU Heat Pipe Cross Section.jpg|File:Outlet of microprocessor fan and VGA connector on Lenovo ThinkPad T410 laptop.jpg|File:Laptop fan.jpg' -o "$root/current-sources.json"
+      - name: Install exact locked Studio dependencies and fresh SQLite schema
+        timeout-minutes: 10
+        run: npm ci
+      - name: Install lock-pinned Playwright Chromium
+        timeout-minutes: 8
+        run: ./node_modules/.bin/playwright install chromium
+      - name: Single public fixture proof, real local speech and durable Studio render
+        timeout-minutes: 58
+        env:
+          STUDIO_V10_PUBLIC_DEMO_PROOF: '1'
+          STUDIO_V10_PUBLIC_DEMO_APPROVED: '1'
+        run: |
+          node --experimental-strip-types --check scripts/prove-authored-v10-public-demo.mts
+          node --import tsx scripts/prove-authored-v10-public-demo.mts
+      - name: Upload only validated public fictional media
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: slides-v10-narrated-proof-${{ github.event.pull_request.head.sha }}-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            ${{ steps.fixture.outputs.evidence }}/public-demo-64s.mp4
+            ${{ steps.fixture.outputs.evidence }}/public-demo-narration.wav
+            ${{ steps.fixture.outputs.evidence }}/public-demo.srt
+            ${{ steps.fixture.outputs.evidence }}/preview-s*.mp4
+            ${{ steps.fixture.outputs.evidence }}/contact-sheet.png
+            ${{ steps.fixture.outputs.evidence }}/psnr-s*.txt
+            ${{ steps.fixture.outputs.evidence }}/ssim-s*.txt
+            ${{ steps.fixture.outputs.evidence }}/receipt.json
