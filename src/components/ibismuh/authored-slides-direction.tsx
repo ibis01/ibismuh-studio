@@ -5,7 +5,7 @@ import type {PersonalSlideDirector} from "@/lib/ibismuh/personal-creation-draft-
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clapperboard, ChevronDown, RefreshCw, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AuthoredSlideAssetDTO, AuthoredSlideAspect } from "@/lib/ibismuh/authored-slides-contract";
+import {photoEditorialEligible,type AuthoredSlideAssetDTO,type AuthoredSlideAspect} from "@/lib/ibismuh/authored-slides-contract";
 import { AuthoredSlidesModelDirection } from "./authored-slides-model-direction";
 import type { ModelDirectionDraft } from "@/lib/ibismuh/authored-slide-model-contract";
 import type { AuthoredSlideDirectionDraft } from "@/lib/ibismuh/authored-slide-direction-contract";
@@ -49,7 +49,7 @@ async function requestDirection(body:unknown):Promise<AuthoredSlideDirectionDraf
 }
 
 /** A proposal only. Existing create/revision and media approvals remain the authority. */
-export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disabled,initialScript,revision,captureFormEpoch,onApply}:{initialOpen:boolean;revision:{videoId:string;expectedFingerprint:string}|null;topic:string;aspect:AuthoredSlideAspect;narrated:boolean;disabled?:boolean;initialScript:string;captureFormEpoch:()=>number;onApply:(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,assets:Choices,headlineChoices?:Readonly<Record<string,HeadlineChoice>>,expectedFormEpoch?:number)=>boolean}){
+export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disabled,initialScript,revision,captureFormEpoch,onApply}:{initialOpen:boolean;revision:{videoId:string;expectedFingerprint:string}|null;topic:string;aspect:AuthoredSlideAspect;narrated:boolean;disabled?:boolean;initialScript:string;captureFormEpoch:()=>number;onApply:(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,assets:Choices,headlineChoices?:Readonly<Record<string,HeadlineChoice>>,expectedFormEpoch?:number,cinematic?:boolean)=>boolean}){
   const ctx=usePersonalCreationDraft(),personal=revision?null:ctx,restored=personal?.hasDraft?personal.draft.director:null;
   const persist=<K extends keyof PersonalSlideDirector>(key:K,value:PersonalSlideDirector[K])=>personal?.change(old=>({...old,director:{...old.director,[key]:value}}));
   const [open,setOpen]=useDraftField(initialOpen||restored?.open===true,v=>persist("open",v)),[audience,setAudience]=useDraftField(restored?.audience??"",v=>persist("audience",v)),[purposePreset,setPurposePreset]=useDraftField(restored?.purposePreset??purposeOptions[0],v=>persist("purposePreset",v)),[customPurpose,setCustomPurpose]=useDraftField(restored?.customPurpose??"",v=>persist("customPurpose",v)),[script,setScript]=useDraftField(restored?.script??initialScript,v=>persist("script",v)),[policy,setPolicy]=useDraftField<"standard"|"sensitive">(restored?.policy??"standard",v=>persist("policy",v));
@@ -80,6 +80,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
   const headlineCurrent=headlineState.key===headlineContext&&!stale&&!modelActive&&!disabled;
   const headlineChoices=headlineCurrent?headlineState.choices:{};
   const headlineReview=headlineCurrent?headlineState.review:null;
+  const cinematicEligible=aspect==="16:9"&&narrated&&!!draft&&draft.rows.some(row=>row.layout!=="steps"&&!!choices[row.sceneRef]&&(["portrait-feature-v2","landscape-feature-v2","portrait-detail-v1","landscape-detail-v1"] as const).some(role=>photoEditorialEligible(role,{aspect,narrated,captions:true,music:false,layout:"photo",headline:headlineChoices[row.sceneRef]?.text??row.headline,fit:"contain",image:choices[row.sceneRef]})));
   const headlineEpoch=useRef({value:0});
   useLayoutEffect(()=>{const version=headlineEpoch.current;version.value++;return()=>{version.value++;};},[headlineContext]);
   function headlineAlive(version:number){return headlineEpoch.current.value===version&&(!ctx||ctx.isCurrent());}
@@ -106,7 +107,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
     if(!headlineCurrent||busy||currentPending||lockedScenes.includes(sceneRef)||ctx&&!ctx.isCurrent())return;
     setHeadlineState(current=>{if(current.key!==headlineContext)return current;const choices={...current.choices};delete choices[sceneRef];return {...current,review:null,choices};});
   }
-  async function applyReviewedDirection(){
+  async function applyReviewedDirection(cinematic=false){
     if(!draft||stale||disabled||busy||modelActive||currentPending||!narrated||!headlineCurrent||ctx&&!ctx.isCurrent())return;
     const selected=Object.values(headlineChoices),version=headlineEpoch.current.value,formEpoch=captureFormEpoch();
     if(selected.some(c=>lockedScenes.includes(c.sceneRef)))return;
@@ -116,10 +117,10 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
         const fresh=await requestHeadline({action:"headline-confirm",draft,expectedFingerprint:draft.draftFingerprint,choices:selected});
         if(!headlineAlive(version))return;
         if(!exactHeadlineConfirmation(fresh,draft.draftFingerprint,selected))throw new Error("Headline selection is no longer current");
-        if(!onApply(draft,choices,headlineChoices,formEpoch)){setError("Editable slides changed while the headline confirmation was pending. Your newer edits are preserved. Review the storyboard and Apply again only if you want to replace them.");return;}
+        if(!onApply(draft,choices,headlineChoices,formEpoch,cinematic)){setError("Editable slides changed while the headline confirmation was pending. Your newer edits are preserved. Review the storyboard and Apply again only if you want to replace them.");return;}
       }catch(e){if(headlineAlive(version)){clearHeadlines();reviewFailure(e);}return;}
       finally{setBusy(null);}
-    }else if(!onApply(draft,choices,undefined,formEpoch)){setError("Editable slides changed. Review before applying.");return;}
+    }else if(!onApply(draft,choices,undefined,formEpoch,cinematic)){setError("Editable slides changed. Review before applying.");return;}
     clearHeadlines();clearAdvice();setApplied(true);setDraft(null);setChoices({});setOpen(false);
   }
   function clearAdvice(){setAdvice(null);setAdviceExpired(false);setPreviewRows([]);}
@@ -217,7 +218,7 @@ export function AuthoredSlidesDirection({initialOpen,topic,aspect,narrated,disab
       </div>}
       {row.candidates.length?<div className="space-y-2"><p className="text-xs text-muted-foreground">Library matches (optional, metadata-based; check actual image relevance)</p><Button type="button" variant="outline" size="sm" aria-label={`Inspect director photos for scene ${i+1}`} aria-expanded={!stale&&previewRows.includes(row.sceneRef)} disabled={disabled||modelActive||!!busy||stale||!!currentPending} onClick={()=>setPreviewRows(current=>current.includes(row.sceneRef)?current.filter(ref=>ref!==row.sceneRef):[...current,row.sceneRef])}>{!stale&&previewRows.includes(row.sceneRef)?"Hide photos":"Inspect photos"}</Button><div className="grid min-w-0 gap-2 sm:grid-cols-2">{row.candidates.map(({asset,matchReason})=><button type="button" key={asset.assetId} aria-label={`Select director image ${asset.assetId} for scene ${i+1}`} aria-pressed={choices[row.sceneRef]?.assetId===asset.assetId} disabled={disabled||modelActive||!!busy||stale||!!currentPending} onClick={()=>setChoices(current=>{const next={...current};if(next[row.sceneRef]?.assetId===asset.assetId)delete next[row.sceneRef];else next[row.sceneRef]=asset;return next;})} className={`min-w-0 rounded-lg border p-2 text-left ${choices[row.sceneRef]?.assetId===asset.assetId?"border-primary bg-primary/10":"border-border"}`}>{!stale&&previewRows.includes(row.sceneRef)&&<img src={asset.previewUrl} alt="Eligible library candidate" className="h-20 w-full rounded bg-muted/40 object-contain"/>}<p className="mt-1 break-words text-xs">{matchReason}</p><p className="break-words text-xs text-muted-foreground">{asset.licenseLabel} · {asset.attributionText}</p>{choices[row.sceneRef]?.assetId===asset.assetId&&<span className="text-xs text-primary">Selected</span>}</button>)}</div></div>:<p className="text-xs text-muted-foreground">{policy==="sensitive"?"Sensitive direction: no visual or music suggestions.":"No verified matching photo suggested. Keep the text design or choose an image manually in the editor."}</p>}
       </article>)}</div>
-      <div className="rounded-lg border border-primary/20 bg-background/60 p-3 space-y-2"><p className="text-xs text-muted-foreground">Use this as a starting point. Applying replaces the unsaved slide fields only; then edit headlines, text, timing, layouts and images before saving. Music resets to Off; you can choose an eligible score separately. No music or voice approval is granted.</p>{!narrated&&<p className="text-xs text-primary">Choose a local narrator above before applying this narrated storyboard.</p>}<div className="flex flex-wrap gap-2"><Button type="button" aria-label="Apply director storyboard" disabled={disabled||modelActive||!!busy||stale||!!currentPending||!narrated} onClick={()=>void applyReviewedDirection()}><Check className="h-4 w-4" aria-hidden/>Apply to editable slides</Button><Button type="button" variant="outline" aria-label="Reject director storyboard" disabled={disabled||modelActive||!!busy} onClick={reject}><X className="h-4 w-4" aria-hidden/>Reject draft</Button></div></div>
+      <div className="rounded-lg border border-primary/20 bg-background/60 p-3 space-y-2"><p className="text-xs text-muted-foreground">Use this as a starting point. Applying replaces the unsaved slide fields only; then edit headlines, text, timing, layouts and images before saving. Music resets to Off; you can choose an eligible score separately. Cinematic storyboard varies eligible reviewed photo layouts and applies measured dark captions with balanced readability; it leaves other scenes unchanged. No music or voice approval is granted.</p>{!narrated&&<p className="text-xs text-primary">Choose a local narrator above before applying this narrated storyboard.</p>}<div className="flex flex-wrap gap-2"><Button type="button" aria-label="Apply director storyboard" disabled={disabled||modelActive||!!busy||stale||!!currentPending||!narrated} onClick={()=>void applyReviewedDirection()}><Check className="h-4 w-4" aria-hidden/>Apply to editable slides</Button>{cinematicEligible&&<Button type="button" variant="outline" aria-label="Apply cinematic storyboard" disabled={disabled||modelActive||!!busy||stale||!!currentPending} onClick={()=>void applyReviewedDirection(true)}>Apply cinematic storyboard</Button>}<Button type="button" variant="outline" aria-label="Reject director storyboard" disabled={disabled||modelActive||!!busy} onClick={reject}><X className="h-4 w-4" aria-hidden/>Reject draft</Button></div></div>
       </div>}
     </div>}
   </section>;
