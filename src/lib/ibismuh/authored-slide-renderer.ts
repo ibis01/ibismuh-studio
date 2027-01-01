@@ -7,6 +7,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 
+import type {GuidedFlowPlan} from "./authored-guided-flow-plan";
+import {canonicalStringify,sha256Hex} from "./canonical";
 import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame, type PhotoEditorialGeometryFrame } from "./slides-kinetic";
 import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type AuthoredSlideAspect, type AuthoredSlideImageFit, type SlideBrand, type SlideSpec, assertDiagramFocusProof, assertPhotoEditorialProof, type PhotoEditorialProof, type DiagramFocusProof } from "./slides";
 import { concatSegments } from "./render";
@@ -59,10 +61,13 @@ export interface AuthoredSlideRenderInput {
   photoEditorialProof?:Readonly<Record<string,PhotoEditorialProof>>;
   /** Server-derived exact immutable V9 row roles; never accepted from a route body. */
   photoEditorialScenes?:Readonly<Record<string,PhotoEditorialProof>>;
+  /** Only server-derived immutable V10 selections and approved clocks. */
+  guidedFlowScenes?:Readonly<Record<string,GuidedFlowPlan>>;
   onProgress?: (done: number,total: number,label: string) => void;
 }
 export interface AuthoredDiagramQc {sceneRef:string;recipe:"diagram-focus-v1";checkedFrames:number;minBitmapArea:number;minTitleGap:number;settledOpacity:1;}
 export interface AuthoredPhotoEditorialQc {sceneRef:string;role:PhotoEditorialProof;checkedFrames:number;minBitmapArea:number;maxBitmapArea:number;minTitleGap:number;minContrast:number;maxContentBottom:number|null;settledOpacity:1;}
+export interface AuthoredGuidedFlowQc {sceneRef:string;recipe:"guided-flow-v1";checkedFrames:number;planHash:string;}
 export interface AuthoredSlideRenderResult {
   outputPath: string;
   frames: number;
@@ -78,6 +83,7 @@ export interface AuthoredSlideRenderResult {
   blackFrames: 0;
   diagramFocusQc?:AuthoredDiagramQc[];
   photoEditorialQc?:AuthoredPhotoEditorialQc[];
+  guidedFlowQc?:AuthoredGuidedFlowQc[];
 }
 
 const MAX_IMAGE_BYTES=24*1024*1024;
@@ -170,6 +176,14 @@ function validate(input: AuthoredSlideRenderInput): void {
     }else if(narrated||input.slides.length!==6||input.slides.some((r,i)=>r.sceneRef!=="s"+(i+1)||r.frames!==150)||Object.keys(roles).sort().join(",")!=="s2,s3,s4,s5"||roles.s2!=="portrait-detail-v1"||roles.s3!=="landscape-detail-v1"||roles.s4!=="landscape-detail-v1"||roles.s5!=="portrait-detail-v1")throw Error("Unknown private photo editorial proof");
     for(const row of input.slides){const role=roles[row.sceneRef];if(role)assertPhotoEditorialProof(role,row.spec,input.aspect,row.image,captioned);}
   }
+  if(input.guidedFlowScenes!==undefined){
+    const entries=Object.entries(input.guidedFlowScenes);
+    if(input.diagramFocusProof||input.diagramFocusScenes||input.photoEditorialProof||!narrated||!captioned||scored||input.reusePicture||input.brand||input.aspect!=="16:9"||!entries.length)throw Error("Invalid V10 guided process selection");
+    for(const [ref,plan] of entries){
+      const row=input.slides.find(r=>r.sceneRef===ref);
+      if(!row||row.image||row.spec.layout!=="steps"||row.frames*1000/AUTHORED_SLIDE_FPS!==plan.durationMs||input.photoEditorialScenes?.[ref])throw Error("Invalid V10 guided scene");
+    }
+  }
   if(input.reusePicture)validateAuthoredPictureReuse(input.reusePicture,totalFrames,input.captions?.length??0);
 }
 
@@ -212,9 +226,10 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     const preparedMusic=input.musicMix?await materializeApprovedAuthoredMusic(input.musicMix,frames,dir,input.checkCancelled):null;
     const audio=preparedMusic?preparedMusic.audioPath:input.narration?await prepareAuthoredSlideNarration(input.narration,frames,dir,input.checkCancelled):null;
     let qcStart=performance.now();
-    const diagramGeometry=new Map<number,DiagramGeometryFrame[]>(),editorialGeometry=new Map<number,PhotoEditorialGeometryFrame[]>();
+    const diagramGeometry=new Map<number,DiagramGeometryFrame[]>(),editorialGeometry=new Map<number,PhotoEditorialGeometryFrame[]>(),guidedGeometry=new Map<number,number[]>();
     const editorialRoles=input.photoEditorialScenes??input.photoEditorialProof;
     let photoEditorialQc:AuthoredPhotoEditorialQc[]|undefined;
+    let guidedFlowQc:AuthoredGuidedFlowQc[]|undefined;
     let diagramFocusQc:AuthoredDiagramQc[]|undefined;
     let captionQc:AuthoredSlideCaptionQc|undefined;
     if(input.reusePicture){
@@ -231,10 +246,15 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         await input.checkCancelled?.();
         const row=input.slides[i];
         const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
-        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{}),...(editorialRoles?.[row.sceneRef]?{photoEditorial:editorialRoles[row.sceneRef]}:{})});
+        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{}),...(editorialRoles?.[row.sceneRef]?{photoEditorial:editorialRoles[row.sceneRef]}:{}),...(input.guidedFlowScenes?.[row.sceneRef]?{guidedFlow:input.guidedFlowScenes[row.sceneRef]}:{})});
       }
       const clips=await renderKineticSlideClips(dir,items,{
-        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,onPhotoEditorialGeometry:input.photoEditorialScenes?g=>{const prior=editorialGeometry.get(g.sceneIndex)??[];prior.push(g);editorialGeometry.set(g.sceneIndex,prior);input.rasterDiagnostics?.onPhotoEditorialGeometry?.(g);}:input.rasterDiagnostics?.onPhotoEditorialGeometry,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,onPhotoEditorialGeometry:input.photoEditorialScenes?g=>{const prior=editorialGeometry.get(g.sceneIndex)??[];prior.push(g);editorialGeometry.set(g.sceneIndex,prior);input.rasterDiagnostics?.onPhotoEditorialGeometry?.(g);}:input.rasterDiagnostics?.onPhotoEditorialGeometry,onGuidedFlowGeometry:input.guidedFlowScenes?(sceneIndex,frame)=>{const prior=guidedGeometry.get(sceneIndex)??[];prior.push(frame);guidedGeometry.set(sceneIndex,prior);}:undefined,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+      });
+      if(input.guidedFlowScenes)guidedFlowQc=selected.filter(i=>!!input.guidedFlowScenes?.[input.slides[i].sceneRef]).map(i=>{
+        const row=input.slides[i],plan=input.guidedFlowScenes?.[row.sceneRef],frames=guidedGeometry.get(i+1)??[];
+        if(!plan||frames.length!==row.frames||frames.some((frame,f)=>frame!==f))throw Error("V10 guided-flow geometry coverage failed");
+        return {sceneRef:row.sceneRef,recipe:"guided-flow-v1" as const,checkedFrames:frames.length,planHash:sha256Hex(canonicalStringify(plan))};
       });
       if(input.diagramFocusScenes)diagramFocusQc=selected.filter(i=>input.diagramFocusScenes?.includes(input.slides[i].sceneRef)).map(i=>{
         const row=input.slides[i],frames=diagramGeometry.get(i+1)??[];
@@ -286,7 +306,7 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     // The unique private render directory retains only its verified artifact.
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir)) if (entry!=="visual.mp4") fs.rmSync(path.join(dir,entry),{recursive:true,force:true});
     complete=true;
-    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),...(diagramFocusQc?{diagramFocusQc}:{}),...(photoEditorialQc?{photoEditorialQc}:{}),blackFrames:0};
+    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),...(diagramFocusQc?{diagramFocusQc}:{}),...(photoEditorialQc?{photoEditorialQc}:{}),...(guidedFlowQc?{guidedFlowQc}:{}),blackFrames:0};
   } finally {
     if (!complete) fs.rmSync(/*turbopackIgnore: true*/ dir,{recursive:true,force:true});
   }

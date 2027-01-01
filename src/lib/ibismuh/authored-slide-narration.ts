@@ -26,6 +26,7 @@ import { authoredSlideLineage,requireCurrentAuthoredSlide } from "./authored-sli
 import { verifyAuthoredDeckImages } from "./authored-slide-assets";
 import { isAuthoredNarratedDeck,isAuthoredCaptionedDeck,type AuthoredNarrationRow,type AuthoredNarratedDeck,type AuthoredSlidesDeck,type AuthoredSlidesNarrationState } from "./authored-slides-contract";
 import { compileAuthoredSlideCaptions } from "./authored-slide-caption-contract";
+import {compileGuidedDeckPlans} from "./authored-guided-flow-deck";
 import type { StudioRenderTx } from "./studio-render-queue";
 const hash=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
 const rate=48000;
@@ -111,6 +112,12 @@ async function resolveNarration(video:Video,deck:AuthoredNarratedDeck,reader:Nar
  if(!receipt?.approval||receipt.fingerprint!==ref.sourceFingerprint||receipt.receipt.sourceHash!==ref.sourceHash||hash(canonicalStringify(receipt.approval))!==ref.approvalHash)return refuse("Inherited narration source approval changed",409);
  return {receipt,fingerprint:ref.fingerprint,sourceVideo:source,inherited:true};
 }
+function validateGuidedNarration(deck:AuthoredNarratedDeck,r:AuthoredNarrationReceipt){
+ if(deck.version!==10)return;
+ const captions=compileAuthoredSlideCaptions(deck,r.rows,r.receipt);
+ const checked=compileGuidedDeckPlans(deck,deck.rows.filter(row=>row.presentation==="guided-flow-v1").map(row=>row.sceneRef),{deckFingerprint:deck.fingerprint,fingerprint:r.fingerprint,receipt:r.receipt,rows:r.rows,source:{sha256:r.receipt.sourceHash,samples:totalSamples(deck)},captions});
+ if(!checked.ok)return refuse((checked.sceneRef?checked.sceneRef+": ":"")+checked.reason,409);
+}
 /** A version-specific immutable binding stamp. Full resolution/bytes are
  * independently checked before read, admission and publication. */
 export function authoredNarrationStamp(video:Video,deck:AuthoredNarratedDeck){
@@ -124,7 +131,8 @@ export async function prepareInheritedNarration(prior:Video,oldDeck:AuthoredSlid
  const resolved=await resolveNarration(prior,oldDeck);if(!resolved?.receipt.approval)return null;
  await verifiedBytes(resolved.receipt);
  const source=resolved.sourceVideo,sourceDeck=deckFor(source),r=resolved.receipt;
- if(isAuthoredCaptionedDeck(nextDeck)&&nextDeck.version===9&&nextDeck.captionProfile)compileAuthoredSlideCaptions(nextDeck,r.rows,r.receipt);
+ if(isAuthoredCaptionedDeck(nextDeck)&&(nextDeck.version===9||nextDeck.version===10)&&nextDeck.captionProfile)compileAuthoredSlideCaptions(nextDeck,r.rows,r.receipt);
+ validateGuidedNarration(nextDeck,r);
  const binding:InheritedNarrationBinding={version:2,deckFingerprint:nextDeck.fingerprint,targetVideoId:nextId,rootId:authoredSlideLineage(prior).rootId,sourceVideoId:source.id,sourceDeckFingerprint:sourceDeck.fingerprint,sourceFingerprint:r.fingerprint,sourceHash:r.receipt.sourceHash,approvalHash:hash(canonicalStringify(r.approval))};
  return {json:JSON.stringify({...binding,fingerprint:hash(canonicalStringify(binding))}),sourceId:source.id,sourceJson:source.authoredSlideNarrationJson,priorJson:prior.authoredSlideNarrationJson};
 }
@@ -182,7 +190,8 @@ export async function approveAuthoredNarration(video:Video,expectedFingerprint:u
  const r=readAuthoredNarrationReceipt(video,deck);
  if(expectedFingerprint!==deck.fingerprint||!r||r.fingerprint!==expectedNarrationFingerprint)return refuse("Narration or deck version changed",409);
  await verifyAuthoredDeckImages(deck,true);await verifiedBytes(r);
- if(isAuthoredCaptionedDeck(deck)&&deck.version===9&&deck.captionProfile)compileAuthoredSlideCaptions(deck,r.rows,r.receipt);
+ if(isAuthoredCaptionedDeck(deck)&&(deck.version===9||deck.version===10)&&deck.captionProfile)compileAuthoredSlideCaptions(deck,r.rows,r.receipt);
+ validateGuidedNarration(deck,r);
  await db.$transaction(async tx=>{await lockStudioAdmission(tx,ctx.organizationId);
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh||deckFor(fresh).fingerprint!==deck.fingerprint||fresh.authoredSlideNarrationJson!==video.authoredSlideNarrationJson)return refuse("Narration changed; reload",409);

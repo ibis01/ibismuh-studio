@@ -442,11 +442,89 @@ const v9BalancedCaptionSourceLineage={
     }
   ]
 } as const;
+// V10: exact guided-process changes only; reverse to the accepted V9 bytes.
+const v10GuidedSourceLineage={
+  "src/lib/ibismuh/authored-slides-source.ts": {
+    "predecessorSha256": "4e4c4d9cf5beb4d42970c2f8b7abb384e3a5e2e7920f1f9a6c3e25c594a41a7b",
+    "predecessorGitBlob": "fe25995b946da74418bd0d2b7ce91e80e418a858",
+    "predecessorKind": "V9-balanced-caption-profile-reversible",
+    "currentSha256": "8e879105283e6ba8bdf975599805db59312ff03cf907170f7b393142a00b1825",
+    "currentGitBlob": "b2761e20c5584429f3af5d47186f3dffc122a26c",
+    "changes": [
+      {
+        "original": "",
+        "reviewed": "import { inspectGuidedFlowSource } from \"./authored-guided-flow-plan\";\nimport { classicLocalSentences } from \"./native-classic-contract\";\n"
+      },
+      {
+        "original": " const focusScenes=new Set<string>();\n",
+        "reviewed": " const focusScenes=new Set<string>(),guidedScenes=new Set<string>();\n"
+      },
+      {
+        "original": "",
+        "reviewed": "     }else if(r.presentation===\"guided-flow-v1\"){\n       if(!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls||layout!==\"steps\"||image||headline.length>44)return refuse(\"Guided process requires a captioned landscape, no music or slide image, and a concise steps title\");\n       guidedScenes.add(sceneRef);\n"
+      },
+      {
+        "original": "   return {sceneRef,durationMs,spec:sanitizeSlideSpec(specRaw),...(image?{image}:{}),...(narrated?{narration:txt(r.narration,250,\"Narration\")}:{})};\n",
+        "reviewed": "   const spec=sanitizeSlideSpec(specRaw),narration=narrated?txt(r.narration,250,\"Narration\"):undefined;\n   if(guidedScenes.has(sceneRef)){\n     if(narration===undefined)return refuse(\"Guided narration required\");\n     const guided=inspectGuidedFlowSource({labels:spec.steps.map(s=>s.label),narration,sentences:classicLocalSentences(narration),durationMs});\n     if(!guided.ok)return refuse(sceneRef+\": \"+guided.reason);\n   }\n   return {sceneRef,durationMs,spec,...(image?{image}:{}),...(narration!==undefined?{narration}:{})};\n"
+      },
+      {
+        "original": " if(captionProfile&&(!editorialScenes.size||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls))return refuse(\"Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format\");\n",
+        "reviewed": " if(captionProfile&&(!(editorialScenes.size||guidedScenes.size)||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls))return refuse(\"Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format\");\n if(guidedScenes.size){\n   if(!narrated||focusScenes.size||controls||input.captions!==true||input.aspect!==\"16:9\")return refuse(\"Guided process requires captioned landscape narration and cannot share silent focus or soundtrack recipes\");\n   const guidedRows=rows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\"),...(guidedScenes.has(r.sceneRef)?{presentation:\"guided-flow-v1\" as const}:editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));\n   const body={version:10 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),rows:guidedRows};\n   return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};\n }\n"
+      },
+      {
+        "original": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)||(deck.version===2||deck.version===8||deck.version===9)&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n",
+        "reviewed": " if(!deck||(deck.version!==1&&deck.version!==2&&deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9&&deck.version!==10)||(deck.version===2||deck.version===8||deck.version===9||deck.version===10)&&deck.aspect!==\"16:9\"||(deck.version===3||deck.version===4||deck.version===5||deck.version===6)&&deck.aspect!==\"16:9\"&&deck.aspect!==\"9:16\"||!Array.isArray(deck.rows)||typeof deck.fingerprint!==\"string\"||!hex.test(deck.fingerprint))return refuse(\"Corrupt authored deck\",409);\n"
+      },
+      {
+        "original": "",
+        "reviewed": " if(deck.version===10&&deck.audioMode!==\"narrated-captioned\")return refuse(\"Invalid guided audio mode\",409);\n"
+      },
+      {
+        "original": " if(Object.keys(deck).some(k=>!(deck.version===9?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n",
+        "reviewed": " if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10)?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n"
+      },
+      {
+        "original": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return refuse(\"Legacy deck cannot carry an image\",409);\n",
+        "reviewed": "     if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9&&deck.version!==10)return refuse(\"Legacy deck cannot carry an image\",409);\n"
+      },
+      {
+        "original": "   if(r.presentation!==undefined&&(deck.version===8?r.presentation!==\"diagram-focus-v1\":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse(\"Historical or mismatched deck cannot carry a photo presentation\",409);\n",
+        "reviewed": "   if(r.presentation!==undefined&&(deck.version===8?r.presentation!==\"diagram-focus-v1\":deck.version===9?!isAuthoredPhotoEditorialRole(r.presentation):deck.version===10?r.presentation!==\"guided-flow-v1\"&&!isAuthoredPhotoEditorialRole(r.presentation):true))return refuse(\"Historical or mismatched deck cannot carry a photo presentation\",409);\n"
+      },
+      {
+        "original": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...(deck.version===9&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n",
+        "reviewed": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10)&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n"
+      }
+    ]
+  },
+  "src/lib/ibismuh/authored-slide-assets.ts": {
+    "predecessorSha256": "17d1ab82edd2bf8293643d1458538ab9d24a11ac063ab169afcb52e9768b47fe",
+    "predecessorGitBlob": "2f7230651c298f582ee3a6782b4df51d0473da1f",
+    "predecessorKind": "V9-photo-editorial-reversible",
+    "currentSha256": "bd9fecddfe004f51a19f9bb71c7116b6f4df34046d052b8c1c2b139624ce0da9",
+    "currentGitBlob": "dee9b8ad84efd874bb259af6a7a0beea0359c149",
+    "changes": [
+      {
+        "original": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9)return result;\n",
+        "reviewed": " if(deck.version!==3&&deck.version!==4&&deck.version!==5&&deck.version!==6&&deck.version!==8&&deck.version!==9&&deck.version!==10)return result;\n"
+      }
+    ]
+  }
+} as const;
 export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ const guided=v10GuidedSourceLineage[path];
+ if(currentSha256===guided.currentSha256){
+  assert.equal(currentGitBlob,guided.currentGitBlob,"Reviewed V10 guided source blob changed");
+  const prior=reverseExact(current,guided.changes);
+  assert.equal(sha(prior),guided.predecessorSha256,"Guided source must reverse to exact V9 SHA");
+  assert.equal(blob(prior),guided.predecessorGitBlob,"Guided source must reverse to exact V9 Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,guided.predecessorKind);
+  return {kind:"V10-guided-process-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v9BalancedCaptionSourceLineage.currentSha256){
   const profile=v9BalancedCaptionSourceLineage;
   assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed balanced caption source blob changed");

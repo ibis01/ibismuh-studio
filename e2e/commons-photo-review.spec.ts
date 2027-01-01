@@ -23,7 +23,9 @@ test("public source search and exact reviewed photo selection are explicit",asyn
  await page.goto("/#/create");
  await page.locator("button[aria-pressed]").filter({hasText:"Keynote slides"}).click();
  await page.getByLabel("Build authored silent deck").click();
+ await page.getByLabel("Authored deck aspect ratio").selectOption("16:9");
  await page.getByLabel("Slide 1 design").selectOption("photo");
+ await page.getByLabel("Slide 1 headline",{exact:true}).fill("The heat pipe carries heat");
  await page.getByLabel("Choose image for slide 1").click();
  const panel=page.getByRole("group",{name:"Find real source photos"});
  const search=panel.getByRole("button",{name:"Search Commons"});
@@ -39,6 +41,13 @@ test("public source search and exact reviewed photo selection are explicit",asyn
  await panel.getByLabel("I reviewed the photo and its source rights").check();
  await expect(add).toBeDisabled();
  await panel.getByLabel("I reviewed for privacy and other restricted content.").check();await add.click();
+ await expect(page.getByAltText("Selected image for slide 1")).toBeVisible();
+ const recommended=page.getByRole("button",{name:"Use recommended photo layout for slide 1"});
+ await expect(recommended).toBeVisible();
+ await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("standard");
+ await recommended.click();
+ await expect(page.getByLabel("Slide 1 photo presentation")).toHaveValue("landscape-detail-v1");
+ await expect(page.getByLabel("Slide 1 headline",{exact:true})).toHaveValue("The heat pipe carries heat");
  await expect(page.getByAltText("Selected image for slide 1")).toBeVisible();
  expect(calls).toEqual([{action:"search",publicQuery:"laptop heat pipe",confirmedPublicQuery:true},{action:"preview",candidate:fixture},{action:"import",reviewToken:"fictional-browser-token",confirmedRightsAndVisual:true,confirmedNoRestrictedContent:true,subject:["heat pipe"],observedAction:[],faceStatus:"unknown"}]);
 });

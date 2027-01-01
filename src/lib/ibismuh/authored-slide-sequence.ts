@@ -14,7 +14,7 @@ export interface AuthoredSequenceRow {
   image: AuthoredSlideAssetDTO | null;
   imageBusy: boolean;
   fit: "contain" | "cover";
-  presentation?:"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1";
+  presentation?:"guided-flow-v1"|"diagram-focus-v1"|"portrait-detail-v1"|"landscape-detail-v1";
 }
 
 export function sequenceLimits(narrated: boolean) {
