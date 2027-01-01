@@ -6,7 +6,7 @@ import { inspectGuidedFlowSource } from "./authored-guided-flow-plan";
 import { classicLocalSentences } from "./native-classic-contract";
 import { isLocalNarrationVoiceId } from "./studio-catalogs";
 import { canonicalStringify } from "./canonical";
-import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from "./authored-slides-contract";
+import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,authoredCaptionAppearance,CINEMATIC_CAPTION_APPEARANCE,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from "./authored-slides-contract";
 import type { AuthoredSlideInput,AuthoredSlidesDeck,AuthoredSlideImageRequest,AuthoredSlideImageBinding,AuthoredSlideImageRow,AuthoredSlideMusicControls,AuthoredSlideMusicTrackBinding,AuthoredPhotoEditorialRole } from "./authored-slides-contract";
 export class AuthoredSlidesError extends Error { constructor(readonly status:number,message:string){super(message);} }
 export const refuse=(message:string,status=400):never=>{throw new AuthoredSlidesError(status,message);};
@@ -61,8 +61,9 @@ export function validateAuthoredMusicTrackBinding(raw:unknown):AuthoredSlideMusi
 /** Server-only bindings are resolved by the tenant catalog before compilation;
  * the user supplies exactly assetId + fit, never source metadata or paths. */
 export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSlideImageBinding>=new Map(),musicBinding?:AuthoredSlideMusicTrackBinding):{topic:string;deck:AuthoredSlidesDeck}{
- const input=obj(raw);exact(input,["topic","rows","aspect","voice","captions","music","captionProfile","durationProfile"]);
+ const input=obj(raw);exact(input,["topic","rows","aspect","voice","captions","music","captionProfile","captionAppearance","durationProfile"]);
  const captionProfile=input.captionProfile??null;if(captionProfile!==null&&captionProfile!=="balanced-readable-v1")return refuse("Unknown measured caption pacing profile");
+ const captionAppearance=input.captionAppearance??null;if(captionAppearance!==null&&captionAppearance!==CINEMATIC_CAPTION_APPEARANCE)return refuse("Unknown authored caption appearance");
  const durationProfile=input.durationProfile??null;if(durationProfile!==null&&durationProfile!==SHORT_NARRATED_DURATION_PROFILE)return refuse("Unknown authored duration profile");
  const voice=input.voice;
  if(voice!==undefined&&(typeof voice!=="string"||!isLocalNarrationVoiceId(voice)))return refuse("Select an approved local narration voice");
@@ -141,23 +142,24 @@ export function authorSlides(raw:unknown,bindings:ReadonlyMap<string,AuthoredSli
  if(narrated?(total<minMs||total>90_000):total>30_000)return refuse(narrated?`Narrated deck duration must be ${minMs/1000}–90 seconds`:"Deck duration exceeds 30 seconds");
  if(bindings.size!==images)return refuse("Unexpected authored image binding",409);
  if(captionProfile&&(!(editorialScenes.size||guidedScenes.size)||!narrated||input.captions!==true||input.aspect!=="16:9"||controls))return refuse("Balanced captions require captioned landscape photo editorial Slides without music; turn off the profile to change format");
+ if(captionAppearance&&(!(editorialScenes.size||guidedScenes.size)||!narrated||input.captions!==true||input.aspect!=="16:9"||controls))return refuse("Cinematic captions require captioned landscape editorial or guided Slides without music");
  if(photoSignals.size){
    if(!narrated||focusScenes.size||controls||input.captions!==true||input.aspect!=="16:9")return refuse("Reviewed photo highlights require captioned landscape narration without music");
    const signalRows=rows.map(r=>({...r,narration:r.narration??refuse("Narration required"),...(guidedScenes.has(r.sceneRef)?{presentation:"guided-flow-v1" as const}:editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{}),...(photoSignals.has(r.sceneRef)?{photoSignal:photoSignals.get(r.sceneRef)}:{})}));
-   const body={version:11 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:signalRows};
+   const body={version:11 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:signalRows};
    return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
  }
  if(guidedScenes.size){
    if(!narrated||focusScenes.size||controls||input.captions!==true||input.aspect!=="16:9")return refuse("Guided process requires captioned landscape narration and cannot share silent focus or soundtrack recipes");
    const guidedRows=rows.map(r=>({...r,narration:r.narration??refuse("Narration required"),...(guidedScenes.has(r.sceneRef)?{presentation:"guided-flow-v1" as const}:editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));
-   const body={version:10 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:guidedRows};
+   const body={version:10 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:guidedRows};
    return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
  }
  if(editorialScenes.size){
    if(focusScenes.size)return refuse("Diagram focus and editorial photo roles cannot share a deck; explicitly reset one recipe");
    const editorialRows=rows.map(r=>({...r,...(editorialScenes.has(r.sceneRef)?{presentation:editorialScenes.get(r.sceneRef)}:{})}));
    if(narrated){
-     const body={version:9 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
+     const body={version:9 as const,audioMode:"narrated-captioned" as const,aspect:"16:9" as const,voice,captionMode:"burned" as const,...(captionProfile?{captionProfile:"balanced-readable-v1" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse("Narration required")}))};
      return {topic,deck:{...body,fingerprint:sha(canonicalStringify(body))}};
    }
    const body={version:9 as const,audioMode:"silent" as const,aspect:"16:9" as const,rows:editorialRows};
@@ -200,7 +202,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
  // Exact version shape: version 1 must never acquire a canvas key.
  if((deck.version===10||deck.version===11)&&deck.audioMode!=="narrated-captioned")return refuse("Invalid guided audio mode",409);
  if(deck.version===9&&deck.audioMode!=="silent"&&deck.audioMode!=="narrated-captioned")return refuse("Invalid editorial audio mode",409);
- if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode==="silent"?["version","audioMode","aspect","rows","fingerprint"]:["version","audioMode","aspect","voice","captionMode","captionProfile","durationProfile","rows","fingerprint"]):deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","durationProfile","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
+ if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode==="silent"?["version","audioMode","aspect","rows","fingerprint"]:["version","audioMode","aspect","voice","captionMode","captionProfile","captionAppearance","durationProfile","rows","fingerprint"]):deck.version===6?["version","aspect","voice","captionMode","music","rows","fingerprint"]:deck.version===5?["version","aspect","voice","captionMode","durationProfile","rows","fingerprint"]:deck.version===4?["version","aspect","voice","rows","fingerprint"]:deck.version!==1?["version","aspect","rows","fingerprint"]:["version","rows","fingerprint"]).includes(k)))return refuse("Unknown authored deck field",409);
  // Reconstruct original author input, revalidate complete normalized spec.
  const bindings=new Map<string,AuthoredSlideImageBinding>();
  const rows:AuthoredSlideInput[]=deck.rows.map(r=>{
@@ -219,7 +221,7 @@ export function readAuthoredSlidesDeck(raw:string):AuthoredSlidesDeck {
     ...(s.layout==="steps"?{steps:s.steps.map(x=>x.label)}:{}),
     ...(s.layout==="bars"?{bars:s.bars.map(x=>({label:x.label,value:Number(x.valueText)})),source:s.source??""}:{})};
  });
- const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode==="narrated-captioned"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(authoredDurationProfile(deck)?{durationProfile:authoredDurationProfile(deck)}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
+ const expected=authorSlides({topic:"Verification",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode==="narrated-captioned"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(authoredCaptionAppearance(deck)?{captionAppearance:authoredCaptionAppearance(deck)}:{}),...(authoredDurationProfile(deck)?{durationProfile:authoredDurationProfile(deck)}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;
  if(!isDeepStrictEqual(expected,deck))return refuse("Authored deck fingerprint or normalized content changed",409);
  return deck;
 }

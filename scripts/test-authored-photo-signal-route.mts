@@ -203,11 +203,12 @@ try{
    const {asset:checked}=await response.json();assert.deepEqual([checked.width,checked.height],fixture.dimensions);featureAssets.push(checked);
  }
  const [portraitAsset,landscapeAsset]=featureAssets;
- const featureBody={...body,rows:rows.map((r,i)=>i===0?{...r,layout:"photo",headline:"Why does your laptop get warm?",narration:"That warmth is a clue that it is working.",presentation:"portrait-feature-v2",image:{assetId:portraitAsset.assetId,fit:"contain"}}:i===2?{...photo,headline:"Heat travels through a pipe",narration:"Look inside this heat pipe. Its hollow interior is visible.",presentation:"landscape-feature-v2",image:{assetId:landscapeAsset.assetId,fit:"contain"},photoSignal:{assetSha256:landscapeAsset.contentHash,label:"hollow interior",sentenceIndex:1,region:{x:540,y:290,width:225,height:195}}}:r)};
- for(const invalid of [{...featureBody,captions:false},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,image:{assetId:portraitAsset.assetId,fit:"contain"}}:r)},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,headline:"Thiswordisdeliberatelytooverylong"}:r)}]) {
+ const featureBody={...body,captionAppearance:"cinema-dark-v1",rows:rows.map((r,i)=>i===0?{...r,layout:"photo",headline:"Why does your laptop get warm?",narration:"That warmth is a clue that it is working.",presentation:"portrait-feature-v2",image:{assetId:portraitAsset.assetId,fit:"contain"}}:i===2?{...photo,headline:"Heat travels through a pipe",narration:"Look inside this heat pipe. Its hollow interior is visible.",presentation:"landscape-feature-v2",image:{assetId:landscapeAsset.assetId,fit:"contain"},photoSignal:{assetSha256:landscapeAsset.contentHash,label:"hollow interior",sentenceIndex:1,region:{x:540,y:290,width:225,height:195}}}:r)};
+ for(const invalid of [{...featureBody,captionAppearance:"invalid"},{...featureBody,captions:false},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,image:{assetId:portraitAsset.assetId,fit:"contain"}}:r)},{...featureBody,rows:featureBody.rows.map((r,i)=>i===2?{...r,headline:"Thiswordisdeliberatelytooverylong"}:r)}]) {
    const response=await create(req("/api/videos/authored-slides",owner.token,invalid));assert.ok([400,409].includes(response.status),await response.clone().text());
  }
  const feature=await makeMeasured(3000,featureBody),featureFp=feature.deck.fingerprint;
+ assert.equal("captionAppearance" in feature.deck&&feature.deck.captionAppearance,"cinema-dark-v1");
  assert.equal(feature.deck.rows[0].presentation,"portrait-feature-v2");assert.equal(feature.deck.rows[2].presentation,"landscape-feature-v2");
  assert.equal(deck.rows[2].presentation,"landscape-detail-v1");assert.notEqual(featureFp,fp);
  assert.equal((await action(req(base(feature.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:featureFp,expectedNarrationFingerprint:feature.fingerprint}),scope(feature.id))).status,200);
@@ -221,8 +222,13 @@ try{
      const published=await db.video.findUniqueOrThrow({where:{id:feature.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"")[sceneRef],row=feature.deck.rows[index-1],q=receipt.photoEditorialQc[0];
      assert.ok(row.image);const oldRole=index===1?"portrait-detail-v1":"landscape-detail-v1",newRole=index===1?"portrait-feature-v2":"landscape-feature-v2";
      assert.equal(q.role,newRole);assert.equal(q.checkedFrames,240);assert.ok(q.maxBitmapArea>1.05*photoEditorialBitmapBounds(oldRole,true,row.image).maxArea);assert.ok(q.maxContentBottom<=792&&q.minTitleGap>=12&&q.minContrast>=4.5);
-     assert.equal(receipt.captionQc.frameCount,240);assert.equal(receipt.captionQc.cues,index===1?1:2);assert.deepEqual(receipt.photoSignalQcs.map((x:{activeFrames:number})=>x.activeFrames),index===3?[90]:[]);
+     assert.equal(receipt.captionQc.frameCount,240);assert.equal(receipt.captionQc.appearance,"cinema-dark-v1");assert.ok(receipt.captionQc.minBackdropRecall>=.99);assert.equal(receipt.captionQc.cues,index===1?1:2);assert.deepEqual(receipt.photoSignalQcs.map((x:{activeFrames:number})=>x.activeFrames),index===3?[90]:[]);
      const playable=await mp4(new NextRequest("http://localhost"+base(feature.id)+"/mp4?variant=scene-preview&n="+index,{headers:{authorization:"Bearer "+owner.token}}),scope(feature.id));assert.equal(playable.status,200);const actual=Buffer.from(await playable.arrayBuffer());assert.equal(sha(actual),receipt.sha256);
+     const stored=published.authoredSlideArtifactsJson??"";
+     const tampered=JSON.parse(stored);delete tampered[sceneRef].captionQc.appearance;delete tampered[sceneRef].captionQc.minBackdropRecall;
+     await db.video.update({where:{id:feature.id},data:{authoredSlideArtifactsJson:JSON.stringify(tampered)}});
+     assert.equal((await mp4(new NextRequest("http://localhost"+base(feature.id)+"/mp4?variant=scene-preview&n="+index,{headers:{authorization:"Bearer "+owner.token}}),scope(feature.id))).status,409);
+     await db.video.update({where:{id:feature.id},data:{authoredSlideArtifactsJson:stored}});
      // Save only these public fictional fixture frames in CI, not customer data.
      if(process.env.STUDIO_FEATURE_EVIDENCE==="1"){
        const dir=path.resolve("out/slides-premium-feature-evidence");await fs.mkdir(dir,{recursive:true});

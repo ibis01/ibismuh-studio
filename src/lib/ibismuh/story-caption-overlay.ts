@@ -10,10 +10,11 @@ const FONT = path.resolve("public/fonts/liberation/LiberationSans-Bold.ttf");
 const escapeMarkup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** One caption card precisely follows the approved 16:9 style. For unusual
  * long words or wide scripts, proportionally shrink text rather than clip. */
-export async function renderStoryCaptionPng(text: string, width: number, height: number): Promise<Buffer> {
+export async function renderStoryCaptionPng(text: string, width: number, height: number, appearance?:"cinema-dark-v1"): Promise<Buffer> {
   if (!text.trim() || text.split("\n").length > 2) throw new Error("Story caption overlay requires one or two nonempty lines");
   const layout = storyCaptionLayout(width, height), lines = text.split("\n");
-  const base = Buffer.from(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><rect x="${layout.boxX}" y="${layout.boxY}" width="${layout.boxW}" height="${layout.boxH}" rx="${layout.radius}" fill="#101318" fill-opacity="0.88"/></svg>`);
+  const card=appearance==="cinema-dark-v1"?'fill="#29384b" fill-opacity="1"':'fill="#101318" fill-opacity="0.88"';
+  const base = Buffer.from(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><rect x="${layout.boxX}" y="${layout.boxY}" width="${layout.boxW}" height="${layout.boxH}" rx="${layout.radius}" ${card}/></svg>`);
   const layers: OverlayOptions[] = [];
   for (let i=0;i<lines.length;i++) {
     const line = lines[i];
@@ -35,7 +36,7 @@ export async function renderStoryCaptionPng(text: string, width: number, height:
 /** Produce an ffconcat image track with frame-quantized measured cue changes.
  * Each PNG carries just one complete phrase. The final repeated entry is
  * required for concat's last duration; caller limits output to video length. */
-export async function writeStoryCaptionTrack(scratch: string, cues: StoryCaptionCue[], dims:{width:number;height:number}, fps:number, totalMs:number):Promise<string> {
+export async function writeStoryCaptionTrack(scratch: string, cues: StoryCaptionCue[], dims:{width:number;height:number}, fps:number, totalMs:number, appearance?:"cinema-dark-v1"):Promise<string> {
   const totalFrames = Math.ceil(totalMs*fps/1000);
   const list: string[] = ["ffconcat version 1.0"];
   const transparent = "story-caption-clear.png";
@@ -49,7 +50,7 @@ export async function writeStoryCaptionTrack(scratch: string, cues: StoryCaption
     if (start>frame) add(transparent,start-frame);
     if (end<=frame) throw new Error("Story caption shorter than one rendered frame");
     const file=`story-caption-${String(i).padStart(4,"0")}.png`;
-    const panel=await sharp(await renderStoryCaptionPng(cue.text,dims.width,dims.height)).extract({left:layout.boxX,top:layout.boxY,width:layout.boxW,height:layout.boxH}).png().toBuffer();
+    const panel=await sharp(await renderStoryCaptionPng(cue.text,dims.width,dims.height,appearance)).extract({left:layout.boxX,top:layout.boxY,width:layout.boxW,height:layout.boxH}).png().toBuffer();
     await writeFile(path.join(scratch,file),panel);
     add(file,end-frame);
   }
