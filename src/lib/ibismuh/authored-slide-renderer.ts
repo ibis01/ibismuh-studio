@@ -7,6 +7,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import sharp from "sharp";
 
+import {assertPhotoSignalPlan,photoSignalActive,type PhotoSignalPlan} from "./authored-photo-signal";
+import type {PhotoSignalGeometry} from "./authored-photo-signal-dom";
 import type {GuidedFlowPlan} from "./authored-guided-flow-plan";
 import {canonicalStringify,sha256Hex} from "./canonical";
 import { authoredBarWeights, renderKineticSlideClips, type KineticClipItem, type AuthoredRasterReceipt, type DiagramGeometryFrame, type PhotoEditorialGeometryFrame } from "./slides-kinetic";
@@ -63,11 +65,14 @@ export interface AuthoredSlideRenderInput {
   photoEditorialScenes?:Readonly<Record<string,PhotoEditorialProof>>;
   /** Only server-derived immutable V10 selections and approved clocks. */
   guidedFlowScenes?:Readonly<Record<string,GuidedFlowPlan>>;
+  /** Private selected preview only. No persisted caller or public API. */
+  photoSignalProof?:{sceneRef:string;plan:PhotoSignalPlan};
   onProgress?: (done: number,total: number,label: string) => void;
 }
 export interface AuthoredDiagramQc {sceneRef:string;recipe:"diagram-focus-v1";checkedFrames:number;minBitmapArea:number;minTitleGap:number;settledOpacity:1;}
 export interface AuthoredPhotoEditorialQc {sceneRef:string;role:PhotoEditorialProof;checkedFrames:number;minBitmapArea:number;maxBitmapArea:number;minTitleGap:number;minContrast:number;maxContentBottom:number|null;settledOpacity:1;}
 export interface AuthoredGuidedFlowQc {sceneRef:string;recipe:"guided-flow-v1";checkedFrames:number;planHash:string;}
+export interface AuthoredPhotoSignalQc {sceneRef:string;recipe:"photo-signal-v1";checkedFrames:number;activeFrames:number;planHash:string;}
 export interface AuthoredSlideRenderResult {
   outputPath: string;
   frames: number;
@@ -84,6 +89,7 @@ export interface AuthoredSlideRenderResult {
   diagramFocusQc?:AuthoredDiagramQc[];
   photoEditorialQc?:AuthoredPhotoEditorialQc[];
   guidedFlowQc?:AuthoredGuidedFlowQc[];
+  photoSignalQc?:AuthoredPhotoSignalQc;
 }
 
 const MAX_IMAGE_BYTES=24*1024*1024;
@@ -184,6 +190,11 @@ function validate(input: AuthoredSlideRenderInput): void {
       if(!row||row.image||row.spec.layout!=="steps"||row.frames*1000/AUTHORED_SLIDE_FPS!==plan.durationMs||input.photoEditorialScenes?.[ref])throw Error("Invalid V10 guided scene");
     }
   }
+  if(input.photoSignalProof){
+    const {sceneRef,plan}=input.photoSignalProof,row=input.slides.find(r=>r.sceneRef===sceneRef);
+    if(!narrated||!captioned||scored||input.narration||input.brand||input.reusePicture||input.aspect!=="16:9"||input.selectedSceneRef!==sceneRef||!row?.image||input.photoEditorialScenes?.[sceneRef]!=="landscape-detail-v1"||input.guidedFlowScenes?.[sceneRef])throw Error("Photo signal proof requires one selected captioned editorial preview");
+    assertPhotoSignalPlan(plan,row.image.sha256,row.frames*1000/AUTHORED_SLIDE_FPS);
+  }
   if(input.reusePicture)validateAuthoredPictureReuse(input.reusePicture,totalFrames,input.captions?.length??0);
 }
 
@@ -226,10 +237,11 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     const preparedMusic=input.musicMix?await materializeApprovedAuthoredMusic(input.musicMix,frames,dir,input.checkCancelled):null;
     const audio=preparedMusic?preparedMusic.audioPath:input.narration?await prepareAuthoredSlideNarration(input.narration,frames,dir,input.checkCancelled):null;
     let qcStart=performance.now();
-    const diagramGeometry=new Map<number,DiagramGeometryFrame[]>(),editorialGeometry=new Map<number,PhotoEditorialGeometryFrame[]>(),guidedGeometry=new Map<number,number[]>();
+    const diagramGeometry=new Map<number,DiagramGeometryFrame[]>(),editorialGeometry=new Map<number,PhotoEditorialGeometryFrame[]>(),guidedGeometry=new Map<number,number[]>(),signalGeometry=new Map<number,PhotoSignalGeometry>();
     const editorialRoles=input.photoEditorialScenes??input.photoEditorialProof;
     let photoEditorialQc:AuthoredPhotoEditorialQc[]|undefined;
     let guidedFlowQc:AuthoredGuidedFlowQc[]|undefined;
+    let photoSignalQc:AuthoredPhotoSignalQc|undefined;
     let diagramFocusQc:AuthoredDiagramQc[]|undefined;
     let captionQc:AuthoredSlideCaptionQc|undefined;
     if(input.reusePicture){
@@ -246,11 +258,18 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         await input.checkCancelled?.();
         const row=input.slides[i];
         const imageUrl=row.image?await materializeAuthoredSlideImage(row.image,dir,i+1):null;
-        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{}),...(editorialRoles?.[row.sceneRef]?{photoEditorial:editorialRoles[row.sceneRef]}:{}),...(input.guidedFlowScenes?.[row.sceneRef]?{guidedFlow:input.guidedFlowScenes[row.sceneRef]}:{})});
+        items.push({scene:{index:i+1,rehook:false},spec:row.spec,durationMs:row.frames*1000/AUTHORED_SLIDE_FPS,imageUrl,...(row.image?{authoredImage:{sha256:row.image.sha256,width:row.image.width,height:row.image.height,fit:row.image.fit}}:{}),...(input.diagramFocusProof?.sceneRef===row.sceneRef?{diagramFocus:input.diagramFocusProof.recipe}:input.diagramFocusScenes?.includes(row.sceneRef)?{diagramFocus:"diagram-focus-v1" as const}:{}),...(editorialRoles?.[row.sceneRef]?{photoEditorial:editorialRoles[row.sceneRef]}:{}),...(input.guidedFlowScenes?.[row.sceneRef]?{guidedFlow:input.guidedFlowScenes[row.sceneRef]}:{}),...(input.photoSignalProof?.sceneRef===row.sceneRef?{photoSignal:input.photoSignalProof.plan}:{})});
       }
       const clips=await renderKineticSlideClips(dir,items,{
-        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,onPhotoEditorialGeometry:input.photoEditorialScenes?g=>{const prior=editorialGeometry.get(g.sceneIndex)??[];prior.push(g);editorialGeometry.set(g.sceneIndex,prior);input.rasterDiagnostics?.onPhotoEditorialGeometry?.(g);}:input.rasterDiagnostics?.onPhotoEditorialGeometry,onGuidedFlowGeometry:input.guidedFlowScenes?(sceneIndex,frame)=>{const prior=guidedGeometry.get(sceneIndex)??[];prior.push(frame);guidedGeometry.set(sceneIndex,prior);}:undefined,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
+        outDir:dir,brand:input.brand,motion:null,fps:AUTHORED_SLIDE_FPS,force:true,strictAuthored:true,aspect:input.aspect,authoredCaptions:!!input.captions,disableExactAuthoredRasterReuse:input.rasterDiagnostics?.disableExactReuse,onAuthoredRasterReceipt:input.rasterDiagnostics?.onReceipt,onDiagramGeometry:input.diagramFocusScenes?g=>{if(input.diagramFocusScenes?.includes(input.slides[g.sceneIndex-1]?.sceneRef)){const prior=diagramGeometry.get(g.sceneIndex)??[];prior.push(g);diagramGeometry.set(g.sceneIndex,prior);}input.rasterDiagnostics?.onDiagramGeometry?.(g);}:input.rasterDiagnostics?.onDiagramGeometry,onPhotoEditorialGeometry:input.photoEditorialScenes?g=>{const prior=editorialGeometry.get(g.sceneIndex)??[];prior.push(g);editorialGeometry.set(g.sceneIndex,prior);input.rasterDiagnostics?.onPhotoEditorialGeometry?.(g);}:input.rasterDiagnostics?.onPhotoEditorialGeometry,onGuidedFlowGeometry:input.guidedFlowScenes?(sceneIndex,frame)=>{const prior=guidedGeometry.get(sceneIndex)??[];prior.push(frame);guidedGeometry.set(sceneIndex,prior);}:undefined,onPhotoSignalGeometry:input.photoSignalProof?(_scene,frame,g)=>{if(signalGeometry.has(frame))throw Error("Duplicate photo signal geometry");signalGeometry.set(frame,g);}:undefined,checkCancelled:input.checkCancelled,onProgress:input.onProgress,
       });
+      if(input.photoSignalProof){
+        const {sceneRef,plan}=input.photoSignalProof;
+        if(signalGeometry.size!==frames)throw Error("Incomplete photo signal frame coverage");
+        let activeFrames=0;
+        for(let f=0;f<frames;f++){const g=signalGeometry.get(f),active=photoSignalActive(plan,f*1000/AUTHORED_SLIDE_FPS);if(!g?.contained||g.active!==active)throw Error("Photo signal timing or geometry differs");if(active)activeFrames++;}
+        photoSignalQc={sceneRef,recipe:"photo-signal-v1",checkedFrames:frames,activeFrames,planHash:sha256Hex(canonicalStringify(plan))};
+      }
       if(input.guidedFlowScenes)guidedFlowQc=selected.filter(i=>!!input.guidedFlowScenes?.[input.slides[i].sceneRef]).map(i=>{
         const row=input.slides[i],plan=input.guidedFlowScenes?.[row.sceneRef],frames=guidedGeometry.get(i+1)??[];
         if(!plan||frames.length!==row.frames||frames.some((frame,f)=>frame!==f))throw Error("V10 guided-flow geometry coverage failed");
@@ -306,7 +325,7 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
     // The unique private render directory retains only its verified artifact.
     for (const entry of fs.readdirSync(/*turbopackIgnore: true*/ dir)) if (entry!=="visual.mp4") fs.rmSync(path.join(dir,entry),{recursive:true,force:true});
     complete=true;
-    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),...(diagramFocusQc?{diagramFocusQc}:{}),...(photoEditorialQc?{photoEditorialQc}:{}),...(guidedFlowQc?{guidedFlowQc}:{}),blackFrames:0};
+    return {outputPath,frames,...geometry,fps:30,sha256,sceneRefs:rows.map(row=>row.sceneRef),audioStreams:narrationQc?1:0,...(narrationQc?{narrationQc}:{}),...(captionQc?{captionQc}:{}),...(musicQc?{musicQc}:{}),...(diagramFocusQc?{diagramFocusQc}:{}),...(photoEditorialQc?{photoEditorialQc}:{}),...(guidedFlowQc?{guidedFlowQc}:{}),...(photoSignalQc?{photoSignalQc}:{}),blackFrames:0};
   } finally {
     if (!complete) fs.rmSync(/*turbopackIgnore: true*/ dir,{recursive:true,force:true});
   }
