@@ -20,6 +20,21 @@ test("review original schematic and save a source-timed focus in the normal crea
  // The opt-in wider feature choice keeps the original image and source cue.
  await page.getByLabel("Slide 3 photo presentation").selectOption("landscape-feature-v2");
  await expect(page.getByLabel("Slide 3 narration")).toHaveValue(text);
+ // A completely different topic is handled by the generic source topology.
+ const cycle="First, ocean water evaporates. Next, vapor condenses into clouds. Then, rain falls on land. Finally, runoff reaches the ocean. The cycle repeats.";
+ await page.getByLabel("Slide 4 headline").fill("Water keeps moving");
+ await page.getByLabel("Slide 4 duration seconds").selectOption("12");
+ await page.getByLabel("Slide 4 narration").fill(cycle);
+ await expect(page.getByText("Director suggestion: source-stated cycle")).toBeVisible();
+ await page.getByLabel("Slide 4 illustration focus").selectOption("1");
+ await page.getByLabel("Slide 4 illustration credit").fill("Fictional creator");
+ const cycleUse=page.getByLabel("Use illustrated process for slide 4");
+ await expect(cycleUse).toBeDisabled();await page.getByLabel("Slide 4 illustration approval").check();
+ const cycleUpload=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slide-assets")&&r.request().method()==="POST");
+ await cycleUse.click();const cycleResponse=await cycleUpload;expect(cycleResponse.status()).toBe(201);const {asset:cycleAsset}=await cycleResponse.json();
+ await expect(page.getByLabel("Slide 4 photo presentation")).toHaveValue("landscape-feature-v2");
+ await expect(page.getByLabel("Slide 4 narration")).toHaveValue(cycle);
+ await page.getByLabel("Cinematic dark captions").check();
  // The POST response alone does not mean the browser has consumed it and
  // completed the new workspace transition. Track real video API requests
  // through teardown instead of closing the page mid-read or draft commit.
@@ -28,8 +43,8 @@ test("review original schematic and save a source-timed focus in the normal crea
  page.on("requestfinished",r=>inFlight.delete(r));page.on("requestfailed",r=>{if(inFlight.delete(r)&&!["GET","HEAD"].includes(r.method()))failedWrites.push(r.method()+" "+new URL(r.url()).pathname);});
  const pending=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
  await page.getByLabel("Create authored narrated deck").click();const response=await pending;expect(response.status()).toBe(201);
- const {video}=await response.json(),deck=video.authoredSlideDeck;expect(deck.version).toBe(11);expect(deck.rows[2].image.assetId).toBe(asset.assetId);expect(deck.rows[2].presentation).toBe("landscape-feature-v2");expect(deck.rows[2].photoSignal).toMatchObject({assetSha256:asset.contentHash,label:"plate",sentenceIndex:1});expect(deck.rows[2].narration).toBe(text);
- expect(deck.rows.reduce((n:number,r:{durationMs:number})=>n+r.durationMs,0)).toBe(64000);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
+ const {video}=await response.json(),deck=video.authoredSlideDeck;expect(deck.version).toBe(11);expect(deck.captionAppearance).toBe("cinema-dark-v1");expect(deck.rows[2].image.assetId).toBe(asset.assetId);expect(deck.rows[2].presentation).toBe("landscape-feature-v2");expect(deck.rows[2].photoSignal).toMatchObject({assetSha256:asset.contentHash,label:"plate",sentenceIndex:1});expect(deck.rows[2].narration).toBe(text);expect(deck.rows[3].presentation).toBe("landscape-feature-v2");expect(deck.rows[3].image.assetId).toBe(cycleAsset.assetId);expect(deck.rows[3].photoSignal).toMatchObject({assetSha256:cycleAsset.contentHash,label:"condenses",sentenceIndex:1});expect(deck.rows[3].narration).toBe(cycle);
+ expect(deck.rows.reduce((n:number,r:{durationMs:number})=>n+r.durationMs,0)).toBe(68000);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);
  await expect(page.getByLabel("Authored local Slides workspace")).toBeVisible();
  await expect(page.getByLabel("Select authored slide 3")).toContainText("Heat follows a path");
  await expect(page.getByLabel("Deck version")).toBeVisible({timeout:15_000});

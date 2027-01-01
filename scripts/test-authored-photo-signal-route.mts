@@ -51,13 +51,13 @@ const body={topic:"Fictional source photo highlight",voice:"piper:en_US-joe-medi
 const legacyBody={...body,rows:rows.map(r=>{const {photoSignal,...rest}=r;void photoSignal;return rest;})};
 const pcm=(ms:number)=>{const rate=22050,samples=Math.round(rate*ms/1000),out=Buffer.alloc(samples*2);for(let n=0;n<samples;n++)out.writeInt16LE(n%2?500:-500,n*2);return {wav:pcmToWav(out,rate,1,16),sampleRate:rate,channels:1,durationMs:ms};};
 const beforeFetch=globalThis.fetch;let network=0;globalThis.fetch=async()=>{network++;throw Error("Network forbidden in guided test");};
-async function makeMeasured(ms:number,input=body,illustration=false){
+async function makeMeasured(ms:number,input=body,illustration:boolean|"topology"=false){
  const result=await create(req("/api/videos/authored-slides",owner.token,input));assert.equal(result.status,201,await result.clone().text());
  const video=(await result.json()).video,id=String(video.id),deck=readAuthoredSlidesDeck((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideDeckJson??"");
  assert.equal(deck.version,11);assert.ok(isAuthoredNarratedDeck(deck));
  assert.equal((await action(req(base(id)+"/authored-slides/narration",owner.token,{action:"generate",expectedFingerprint:deck.fingerprint}),scope(id))).status,202);
  const job=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover",status:"pending"}}),lease=await claimJob(job.id,"guided-fixture");assert.equal(lease.claimed,true);
- const scratch=await fs.mkdtemp(path.join(root,"measure-")),parts=input.rows.flatMap((r,i)=>r.presentation==="guided-flow-v1"?[pcm(2000),pcm(2200),pcm(2300)]:i===2?(illustration?[pcm(2000),pcm(ms),pcm(2000)]:[pcm(2000),pcm(ms)]):[pcm(4500)]);
+ const scratch=await fs.mkdtemp(path.join(root,"measure-")),parts=input.rows.flatMap((r,i)=>r.presentation==="guided-flow-v1"?[pcm(2000),pcm(2200),pcm(2300)]:i===2?(illustration==="topology"?[pcm(1600),pcm(2400),pcm(ms),pcm(1700),pcm(1500)]:illustration?[pcm(2000),pcm(ms),pcm(2000)]:[pcm(2000),pcm(ms)]):[pcm(4500)]);
  const measured=await assembleAuthoredNarration(deck,parts,scratch,async()=>{});
  const key=`${id}/authored/${deck.fingerprint}/narration-${job.id}-${lease.leaseToken}.wav`,binding={version:1,deckFingerprint:deck.fingerprint,voice:deck.voice,sourceSampleRate:measured.sourceSampleRate,rows:measured.rows,receipt:measured.receipt,key,bytes:measured.wav.length,jobId:job.id,leaseToken:lease.leaseToken};
  const fingerprint=sha(canonicalStringify(binding)),receipt={...binding,fingerprint,approval:null};
@@ -111,7 +111,8 @@ try{
   const wrong=await mp4(new NextRequest("http://localhost"+base(id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+foreign.token}}),scope(id));assert.equal(wrong.status,404);
   await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"restricted"}});assert.equal((await mp4(play,scope(id))).status,409);
   await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"approved"}});
-  await db.job.update({where:{id:previewJob.id},data:{status:"done",endedAt:new Date()}});
+  assert.equal(await writeOutcomeIfLeased(previewJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+  assert.equal((await db.job.findUniqueOrThrow({where:{id:previewJob.id}})).status,"done");
   console.log("PASS V11 native worker published and served exact 240-frame photo highlight, 90 active frames, measured captions, source isolation and plan fingerprint.");
  }else assert.equal((await cancel(req(base(id)+"/cancel",owner.token,{}),scope(id))).status,200);
  assert.equal((await render(req(base(id)+"/render",owner.token,final),scope(id))).status,202);
@@ -186,9 +187,73 @@ try{
   const published=await db.video.findUniqueOrThrow({where:{id:illustrated.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"").s3;
   assert.equal(receipt.version,11);assert.equal(receipt.frames,240);assert.equal(receipt.photoSignalQcs[0].activeFrames,75);assert.equal(receipt.photoSignalQcs[0].checkedFrames,240);assert.equal(receipt.captionQc.cues,3);
   const playable=await mp4(new NextRequest("http://localhost"+base(illustrated.id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+owner.token}}),scope(illustrated.id));assert.equal(playable.status,200);assert.equal(sha(Buffer.from(await playable.arrayBuffer())),receipt.sha256);
+  // Direct handler invocation does not persist the real queue executor's terminal outcome.
+  assert.equal(await writeOutcomeIfLeased(illustrationJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+  assert.equal((await db.job.findUniqueOrThrow({where:{id:illustrationJob.id}})).status,"done");
   console.log("PASS native 240-frame original schematic with 75 source-timed focus frames; verified playback bytes and three captions.");
  }else assert.equal((await cancel(req(base(illustrated.id)+"/cancel",owner.token,{}),scope(illustrated.id))).status,200);
  console.log("PASS original process illustration authenticated upload, immutable saved deck, exact measured focus and native queue admission.");
+ // Unfamiliar topic, no symbol vocabulary or topic-specific renderer. The
+ // reviewed source cycle uses exactly the same upload and V11 preview path.
+ const {suggestSourceTopologyIllustration}=await import("../src/lib/ibismuh/authored-process-illustration");
+ const waterText="First, ocean water evaporates. Next, vapor condenses into clouds. Then, rain falls on land. Finally, runoff reaches the ocean. The cycle repeats.";
+ const waterDiagram=suggestSourceTopologyIllustration(waterText,10000);assert.ok(waterDiagram);assert.equal(waterDiagram.topology,"cycle");
+ const waterPng=await sharp(Buffer.from(waterDiagram.svg)).png().toBuffer();
+ const waterForm=new FormData();waterForm.append("file",new File([new Uint8Array(waterPng)],"water-cycle.png",{type:"image/png"}));waterForm.append("rights","owned");waterForm.append("attested","true");waterForm.append("creator","Original source diagram");
+ const waterUpload=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+owner.token},body:waterForm}));assert.equal(waterUpload.status,201,await waterUpload.clone().text());
+ const waterAsset=(await waterUpload.json()).asset;assert.deepEqual([waterAsset.width,waterAsset.height],[1600,1000]);
+ const waterSignal=processIllustrationSignal(waterDiagram,waterAsset.contentHash,1);assert.ok(waterSignal);
+ const waterSentences=["Have you ever wondered where rain comes from?","Sunlight warms water and some changes into invisible vapor.",waterText,"When moist air cools, vapor can form tiny drops in clouds.","When cloud droplets grow large, they can fall as rain.","Some rain flows downhill into streams and rivers.","Some water soaks into the ground and moves underground.","Can you name four steps in the surface water cycle?"];
+ const waterBody={...body,captionAppearance:"cinema-dark-v1",topic:"Why the water cycle keeps moving",rows:waterSentences.map((sentence,i)=>i===2?{...photo,headline:"Water keeps moving",durationMs:10000,narration:sentence,image:{assetId:waterAsset.assetId,fit:"contain"},presentation:"landscape-feature-v2",photoSignal:waterSignal}:{layout:"statement",headline:i===0?"Where does rain come from?":"Water cycle lesson",durationMs:8000,narration:sentence})};
+ const water=await makeMeasured(2000,waterBody,"topology"),waterFp=water.deck.fingerprint;
+ assert.equal((await action(req(base(water.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:waterFp,expectedNarrationFingerprint:water.fingerprint}),scope(water.id))).status,200);
+ const waterApproved=await withCtx(owner.ctx,()=>db.video.findUniqueOrThrow({where:{id:water.id}}).then(getApprovedAuthoredNarration));assert.ok(waterApproved.captions);
+ const waterPlan=compilePhotoSignalDeckPlans(water.deck,{...waterApproved,deckFingerprint:waterFp,captions:waterApproved.captions});assert.ok(waterPlan.ok);assert.deepEqual([waterPlan.plans.s3.startMs,waterPlan.plans.s3.endMs],[1600,4000]);assert.equal(waterPlan.plans.s3.label,"condenses");
+ assert.equal((await preview(req(base(water.id)+"/authored-slides",owner.token,{...pre,expectedFingerprint:waterFp}),scope(water.id))).status,202);
+ const waterJob=await db.job.findFirstOrThrow({where:{entityId:water.id,kind:"render",status:"pending"}});
+ if(process.argv.includes("--native")){
+   const lease=await claimJob(waterJob.id,"source-cycle-fixture");assert.equal(lease.claimed,true);
+   const video=await db.video.findUniqueOrThrow({where:{id:water.id}});await withCtx(owner.ctx,()=>runWithJobLease(waterJob.id,lease.leaseToken,()=>runAuthoredSlidesJob(video,JSON.parse(waterJob.payload??"").authoredSlides)));
+   const published=await db.video.findUniqueOrThrow({where:{id:water.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"").s3;
+   assert.equal(receipt.frames,300);assert.equal(receipt.captionQc.appearance,"cinema-dark-v1");assert.ok(receipt.captionQc.minBackdropRecall>=.99);assert.equal(receipt.photoSignalQcs[0].activeFrames,72);assert.equal(receipt.photoSignalQcs[0].checkedFrames,300);
+   const q=receipt.photoEditorialQc[0];assert.equal(q.role,"landscape-feature-v2");assert.equal(q.checkedFrames,300);assert.ok(q.maxContentBottom<=792&&q.minContrast>=4.5&&q.maxBitmapArea>=829000);
+   const playable=await mp4(new NextRequest("http://localhost"+base(water.id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+owner.token}}),scope(water.id));assert.equal(playable.status,200);const actual=Buffer.from(await playable.arrayBuffer());assert.equal(sha(actual),receipt.sha256);
+   const clip=path.join(root,"source-cycle.mp4");await fs.writeFile(clip,actual);
+   // The closure arrow is on the left; sample the actual upper-right
+   // highlight region, not the accent headline or closure arrow.
+   for(const frame of [30,70,150]){
+     const d=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf",`select=eq(n\\,${frame}),crop=650:415:1250:0,format=rgb24`,"-frames:v","1","-f","rawvideo","-"],{maxBuffer:4*1024*1024,timeout:60000});assert.equal(d.status,0,d.stderr.toString());
+     let yellow=0;for(let i=0;i<d.stdout.length;i+=3)if(d.stdout[i]>200&&d.stdout[i+1]>165&&d.stdout[i+1]<250&&d.stdout[i+2]<130)yellow++;
+     assert.ok(frame===70?yellow>400:yellow<100,`Water-cycle marker mismatch frame ${frame}: ${yellow}`);
+   }
+   // Both graph connector gutters must remain continuously visible
+   // during the exact active cue, not merely have a valid signal rectangle.
+   // These crops cover the measured settled native 16:9 source bitmap lanes.
+   for(const [x,kind] of [[1760,"teal"],[660,"amber"]] as const){
+     const d=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf",`select=eq(n\\,90),crop=80:220:${x}:290,format=rgb24`,"-frames:v","1","-f","rawvideo","-"],{maxBuffer:1024*1024,timeout:60000});
+     assert.equal(d.status,0,d.stderr.toString());assert.equal(d.stdout.length,80*220*3);
+     let visibleRows=0;
+     for(let y=0;y<220;y++){
+       let colored=0;
+       for(let px=0;px<80;px++){
+         const i=(y*80+px)*3,r=d.stdout[i],g=d.stdout[i+1],b=d.stdout[i+2];
+         if(kind==="teal"?r<155&&g>150&&b>140&&g-r>40:r>190&&g>90&&g<215&&b<145)colored++;
+       }
+       if(colored>=3)visibleRows++;
+     }
+     assert.ok(visibleRows>=210,`Connector gutter ${kind} obstructed during cue: ${visibleRows}/220 visible rows`);
+   }
+   if(process.env.STUDIO_FEATURE_EVIDENCE==="1"){
+     const dir=path.resolve("out/slides-premium-feature-evidence");await fs.mkdir(dir,{recursive:true});
+     const sample=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf","select=eq(n\\,90)","-frames:v","1",path.join(dir,"source-water-cycle.png")],{maxBuffer:1024*1024,timeout:60000});assert.equal(sample.status,0,sample.stderr.toString());
+   }
+   // Release the real leased fixture slot after verifying every published byte.
+   assert.equal(await writeOutcomeIfLeased(waterJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+   assert.equal((await db.job.findUniqueOrThrow({where:{id:waterJob.id}})).status,"done");
+   console.log("PASS native water cycle source topology",JSON.stringify({frames:300,activeFrames:72,area:q.maxBitmapArea,contrast:q.minContrast,contentBottom:q.maxContentBottom}));
+ }else assert.equal((await cancel(req(base(water.id)+"/cancel",owner.token,{}),scope(water.id))).status,200);
+ console.log("PASS unfamiliar-topic source cycle: exact reviewed source, real upload, five-sentence measured clock and existing native admission.");
+
  // Both new explicit feature treatments preserve the old native admission and
  // use the same measured narration, source binding, caption decoder and queue.
  const photoFixtures=[

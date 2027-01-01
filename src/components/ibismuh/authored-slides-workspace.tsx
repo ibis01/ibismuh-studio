@@ -14,7 +14,7 @@ import type { AuthoredSlideAssetDTO, AuthoredSlideInput, AuthoredSlidesState, Au
 
 import {AuthoredBookendChoice} from "./authored-bookend-choice";
 import {AuthoredProcessIllustrationChoice,rasterizeProcessIllustration} from "./authored-process-illustration-choice";
-import {suggestProcessIllustration,processIllustrationSignal,PROCESS_ILLUSTRATION_SIZE,type ProcessIllustration} from "@/lib/ibismuh/authored-process-illustration";
+import {suggestProcessIllustration,suggestSourceTopologyIllustration,processIllustrationSignal,PROCESS_ILLUSTRATION_SIZE,type ProcessIllustration} from "@/lib/ibismuh/authored-process-illustration";
 import {proposeMeasuredPacing,type MeasuredPacingProposal} from "@/lib/ibismuh/authored-slide-pacing";
 import {suggestBookends,applyBookendChoice} from "@/lib/ibismuh/authored-slide-bookends";
 import {AuthoredPhotoSignalEditor} from "./authored-photo-signal-editor";
@@ -208,7 +208,7 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
   const illustrationFor=(row:DraftRow)=>!hasDiagramFocus&&aspect==="16:9"&&narrated&&captions&&!music&&!pendingMusic&&
     (row.layout==="statement"&&!row.presentation||row.layout==="steps"&&(!row.presentation||row.presentation==="guided-flow-v1"))&&
     !row.image&&!row.pendingImage&&!row.photoSignal&&!row.imageBusy&&row.headline.trim().length>0&&row.headline.trim().length<=44
-    ?suggestProcessIllustration(row.narration,row.durationMs):null;
+    ?suggestProcessIllustration(row.narration,row.durationMs)??suggestSourceTopologyIllustration(row.narration,row.durationMs):null;
   async function applyIllustration(key:number,illustration:ProcessIllustration,creator:string,focus:number){
     if(saving||disabled||anyImageBusy||!creationAlive.current||ctx&&!ctx.isCurrent())return;
     const row=rows.find(r=>r.key===key),fresh=row&&illustrationFor(row);
@@ -228,7 +228,7 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
       const photoSignal=processIllustrationSignal(illustration,asset.contentHash,focus);
       if(!photoSignal)throw Error("Illustration focus could not be bound to the verified image.");
       if(!creationAlive.current||formEditEpoch.current!==epoch||ctx&&!ctx.isCurrent())throw Error("Draft changed. The reviewed illustration is in the image library, but was not applied.");
-      update(key,{layout:"photo",image:asset,fit:"contain",pendingImage:null,presentation:"landscape-detail-v1",photoSignal,imageBusy:false});
+      update(key,{layout:"photo",image:asset,fit:"contain",pendingImage:null,presentation:illustration.topology&&photoEditorialEligible("landscape-feature-v2",{aspect,narrated,captions,music:!!music||!!pendingMusic,layout:"photo",headline:row.headline,fit:"contain",image:asset})?"landscape-feature-v2":"landscape-detail-v1",photoSignal,imageBusy:false});
     }catch(err){if(creationAlive.current&&(!ctx||ctx.isCurrent()))setError(err instanceof Error?err.message:"Illustration upload failed");}
     finally{if(creationAlive.current&&(!ctx||ctx.isCurrent()))update(key,{imageBusy:false});}
   }
