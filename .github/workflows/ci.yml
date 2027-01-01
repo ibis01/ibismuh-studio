@@ -126,7 +126,10 @@ jobs:
     # apt attempts starved inside the 10-minute step cap — apt produced no
     # output and the second attempt died mid-flight. 14 gives the
     # probe-and-swap two attempts room to finish on a slow-but-alive mirror.
-    timeout-minutes: 25
+    # 2027-01-01: the full regression chain twice reached the old 25-minute
+    # job ceiling while checks were still passing (runs 53099236682, 53117069730).
+    # Headroom only: all steps, individual bounds and failure gates unchanged.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
 
