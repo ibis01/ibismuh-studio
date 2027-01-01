@@ -33,7 +33,7 @@ test("Director visual treatment is explicit metadata advice, never a selected or
   const {db}=await import("../src/lib/db"),storage=await import("../src/lib/ibismuh/storage");
   const actor=await db.user.findUniqueOrThrow({where:{email},include:{memberships:true}}),org=actor.memberships[0].organizationId;
   const key="e2e/sl02f/"+id+".png";
-  const png=await sharp({create:{width:97,height:53,channels:3,background:"#168b9c"}}).png().toBuffer();
+  const png=await sharp({create:{width:97,height:60,channels:3,background:"#168b9c"}}).png().toBuffer();
   const hash=createHash("sha256").update(png).digest("hex");
   let adviceRequests=0,assetRequests=0,modelRequests=0,externalRequests=0;
   page.on("request",request=>{const path=new URL(request.url()).pathname;if(path===advice)adviceRequests++;if(path.startsWith("/api/media-assets/"))assetRequests++;if(path===direction+"/model")modelRequests++;});
@@ -42,7 +42,7 @@ test("Director visual treatment is explicit metadata advice, never a selected or
   await page.route("**/api/music**",route=>route.fulfill({json:{tracks:[]}}));
   try{
     await storage.put(key,png,{system:true});
-    const asset=await db.mediaAsset.create({data:{organizationId:org,videoId:null,kind:"image",sourceKind:"stock",provider:"sl02f-fictional-fixture",providerAssetId:id,sourcePageUrl:"https://example.test/sl02f",storageKey:key,contentHash:hash,bytes:png.length,width:97,height:53,licenseLabel:"CC0-1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/",attributionText:"Synthetic original test raster",rightsStatus:"approved",verificationStatus:"pass",verificationJson:"{}",requestJson:JSON.stringify({subject:["bridge","steel","supports"],faceStatus:"none",safetyFlags:[]})}});
+    const asset=await db.mediaAsset.create({data:{organizationId:org,videoId:null,kind:"image",sourceKind:"stock",provider:"sl02f-fictional-fixture",providerAssetId:id,sourcePageUrl:"https://example.test/sl02f",storageKey:key,contentHash:hash,bytes:png.length,width:97,height:60,licenseLabel:"CC0-1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/",attributionText:"Synthetic original test raster",rightsStatus:"approved",verificationStatus:"pass",verificationJson:"{}",requestJson:JSON.stringify({subject:["bridge","steel","supports"],faceStatus:"none",safetyFlags:[]})}});
     const counts=async()=>Promise.all([db.video.count({where:{organizationId:org}}),db.job.count({where:{organizationId:org}}),db.usageRecord.count({where:{organizationId:org}}),db.spendReservation.count({where:{organizationId:org}})]);
     const before=await counts();
     await page.goto("/#/create");
@@ -163,6 +163,44 @@ test("Director visual treatment is explicit metadata advice, never a selected or
     // saved by advice (including when the catalogue becomes stale).
     await expect(page.getByLabel("Director storyboard review")).toHaveCount(0);
     expect(await counts()).toEqual(before);expect(modelRequests).toBe(0);expect(externalRequests).toBe(0);
+    // The separately explicit cinematic action composes only a reviewed photo;
+    // ordinary Apply above is still unchanged. Save via the normal creator route.
+    await db.mediaAsset.update({where:{id:asset.id},data:{rightsStatus:"approved"}});
+    await page.getByLabel("Direct my video",{exact:true}).click();
+    await page.getByLabel("Director source script").fill([
+      "Steel holds the bridge up, so people can walk across the path.",
+      "The path runs over a small stream in this model of a bridge.",
+      "The base is wide enough to stand on the two banks safely.",
+      "A small beam sits on top of the legs in this example.",
+      "Look at the beam and the legs in the supplied model now.",
+      "The legs pass the load to the base of the scale model.",
+      "The base rests on the ground at both ends of the bridge.",
+      "Review the path, legs and base to see how they fit together."
+    ].join(" "));
+    const filmResponse=page.waitForResponse(r=>r.url().endsWith(direction)&&r.request().method()==="POST");
+    await page.getByLabel("Draft storyboard direction").click();const filmResult=await filmResponse;expect(filmResult.ok()).toBe(true);
+    const film=(await filmResult.json()).draft as AuthoredSlideDirectionDraft;
+    const photoIndex=film.rows.findIndex(r=>r.layout==="statement"&&r.headline.length<=44&&r.headline.split(/\s+/).every(w=>w.length<=12)&&r.candidates.some(c=>c.asset.assetId===asset.id));expect(photoIndex).toBeGreaterThanOrEqual(0);
+    await expect(page.getByLabel("Apply cinematic storyboard")).toHaveCount(0);
+    await page.getByLabel(`Inspect director photos for scene ${photoIndex+1}`).click();
+    await expect(page.getByLabel(`Director scene ${photoIndex+1}`).getByAltText("Eligible library candidate")).toBeVisible();
+    await page.getByLabel(`Select director image ${asset.id} for scene ${photoIndex+1}`).click();
+    await page.getByLabel("Apply cinematic storyboard").click();
+    await expect(page.getByLabel(`Slide ${photoIndex+1} photo presentation`)).toHaveValue("landscape-feature-v2");
+    await expect(page.getByLabel("Cinematic dark captions")).toBeChecked();await expect(page.getByLabel("Balanced caption pacing")).toBeChecked();
+    for(const [i,row] of film.rows.entries()){
+      await expect(page.getByLabel(`Slide ${i+1} narration`)).toHaveValue(row.narration);
+      await expect(page.getByLabel(`Slide ${i+1} duration seconds`)).toHaveValue(String(row.durationMs/1000));
+    }
+    await page.clock.runFor(600);
+    await expect(privateDraft.getByText("Saved to your account",{exact:true})).toBeVisible();
+    expect(await counts()).toEqual(before);
+    const created=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
+    await page.getByLabel("Create authored narrated deck").click();const savedFilm=await created;expect(savedFilm.status()).toBe(201);
+    const {video}=await savedFilm.json();expect(video.authoredSlideDeck.version).toBe(9);expect(video.authoredSlideDeck.captionAppearance).toBe("cinema-dark-v1");
+    expect(video.authoredSlideDeck.rows[photoIndex].presentation).toBe("landscape-feature-v2");expect(video.authoredSlideDeck.rows[photoIndex].image.assetId).toBe(asset.id);
+    expect(video.authoredSlideDeck.rows.map((r:{narration:string})=>r.narration)).toEqual(film.rows.map(r=>r.narration));
+    expect(video.hasVideo).toBe(false);expect(modelRequests).toBe(0);expect(externalRequests).toBe(0);
   }finally{
     await storage.remove(key).catch(()=>undefined);
     await page.request.post("/api/account/delete",{data:{confirm:"DELETE"}});

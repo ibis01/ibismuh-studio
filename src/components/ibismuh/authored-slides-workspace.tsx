@@ -17,6 +17,7 @@ import {AuthoredProcessIllustrationChoice,rasterizeProcessIllustration} from "./
 import {suggestProcessIllustration,suggestSourceTopologyIllustration,processIllustrationSignal,PROCESS_ILLUSTRATION_SIZE,type ProcessIllustration} from "@/lib/ibismuh/authored-process-illustration";
 import {proposeMeasuredPacing,type MeasuredPacingProposal} from "@/lib/ibismuh/authored-slide-pacing";
 import {suggestBookends,applyBookendChoice} from "@/lib/ibismuh/authored-slide-bookends";
+import {composeReviewedPhotoSequence} from "@/lib/ibismuh/authored-slide-editorial-sequence";
 import {AuthoredPhotoSignalEditor} from "./authored-photo-signal-editor";
 import {inspectPhotoSignalSource,type PhotoSignalSelection} from "@/lib/ibismuh/authored-photo-signal";
 import { AuthoredSlidesImagePicker } from "./authored-slides-image-picker";
@@ -139,11 +140,16 @@ export function AuthoredSlidesCreate({onCreated,disabled,edit,onCancel}:{onCreat
       onCreated(video);
     }catch(err){setError(err instanceof Error?err.message:String(err));}finally{setSaving(false);}
   }
-  function applyDirection(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,selectedAssets:Record<string,AuthoredSlideAssetDTO>,headlineChoices?:Readonly<Record<string,HeadlineChoice>>,expectedFormEpoch?:number):boolean{
+  function applyDirection(draft:AuthoredSlideDirectionDraft|ModelDirectionDraft,selectedAssets:Record<string,AuthoredSlideAssetDTO>,headlineChoices?:Readonly<Record<string,HeadlineChoice>>,expectedFormEpoch?:number,cinematic=false):boolean{
     if(!creationAlive.current||!narrated||saving||rows.some(r=>r.imageBusy||r.presentation||r.photoSignal)||ctx&&!ctx.isCurrent()||
        expectedFormEpoch!==undefined&&expectedFormEpoch!==formEditEpoch.current)return false;
     const nextRows=draft.rows.map((row,i)=>{const image=selectedAssets[row.sceneRef]??null;const layout:Layout=image?(row.layout==="steps"?"steps":"photo"):row.layout==="steps"?"steps":"statement";return {...newRow(nextKey+i,layout),durationMs:row.durationMs,headline:headlineChoices?.[row.sceneRef]?.text??row.headline,narration:row.narration,steps:row.steps??["","",""],image,fit:"contain" as const};});
-    setTopic(draft.topic);setRows(nextRows);setNarrationReference({revision:draft.draftFingerprint,rows:nextRows.map(({key,narration})=>({key,narration}))});setNextKey(k=>k+draft.rows.length);setMusic(null);setError(null);setSequenceNotice("");return true;
+    const composed=cinematic?composeReviewedPhotoSequence(nextRows,{aspect,narrated,captions:true,music:false}):null;
+    if(cinematic&&!composed)return false;
+    const applied=composed?.rows??nextRows;
+    setTopic(draft.topic);setRows(applied);setNarrationReference({revision:draft.draftFingerprint,rows:applied.map(({key,narration})=>({key,narration}))});setNextKey(k=>k+draft.rows.length);setMusic(null);
+    if(composed){setPendingMusic(null);setCaptions(true);setCaptionAppearance(composed.captionAppearance);setCaptionProfile("balanced-readable-v1");}
+    setError(null);setSequenceNotice(composed?`Cinematic composition applied to ${composed.changed} reviewed photos. Review the remaining scenes before saving.`:"");return true;
   }
   const anyImageBusy=rows.some(row=>row.imageBusy);
   const pendingMedia=rows.some(r=>r.pendingImage&&(r.layout==="photo"||r.layout==="steps")&&!r.image)||!!pendingMusic;

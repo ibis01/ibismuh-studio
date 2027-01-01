@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {suggestBookends,applyBookendChoice,type BookendContext,type BookendRow} from "../src/lib/ibismuh/authored-slide-bookends";
+import {composeReviewedPhotoSequence} from "../src/lib/ibismuh/authored-slide-editorial-sequence";
 import {authorSlides,readAuthoredSlidesDeck} from "../src/lib/ibismuh/authored-slides-source";
 import type {AuthoredSlideImageBinding,AuthoredSlideAssetDTO} from "../src/lib/ibismuh/authored-slides-contract";
 
@@ -77,4 +78,31 @@ test("one real authored source compiler accepts both explicit bookends and keeps
  assert.deepEqual(deck.rows.map(r=>r.narration),rows.map(r=>r.narration));assert.equal(deck.rows.reduce((n,r)=>n+r.durationMs,0),64000);
  // The browser suggestion never supplies authority: no actual bindings means refusal.
  assert.throws(()=>authorSlides({topic:"Laptop cooling",aspect:"16:9",voice:"piper:en_US-joe-medium",captions:true,rows:payload},new Map()));
+});
+
+
+test("reference composition applies a varied cinematic rhythm to reviewed source photos across unrelated subjects",()=>{
+ for(const topic of ["Water cycle","Repair workshop","Bread making"]){
+  const rows=Array.from({length:8},(_,i)=>make(i+1,`${topic} scene ${i+1}`,`This is the supplied source passage for ${topic}, scene ${i+1}.`,i===2||i===5?{}:{layout:"photo",image:img(`asset-${i}`,String(i+1),i===4?1200:1500,i===4?1600:1000)}));
+  const before=JSON.stringify(rows),proposal=composeReviewedPhotoSequence(rows,cfg);assert.ok(proposal);assert.equal(proposal.changed,6);assert.equal(proposal.captionAppearance,"cinema-dark-v1");
+  assert.deepEqual(proposal.rows.map(r=>r.presentation),["landscape-feature-v2","landscape-detail-v1",undefined,"landscape-feature-v2","portrait-detail-v1",undefined,"landscape-feature-v2","landscape-feature-v2"]);
+  assert.equal(JSON.stringify(rows),before);assert.equal(composeReviewedPhotoSequence(proposal.rows,cfg),null);
+  const bindings=new Map<string,AuthoredSlideImageBinding>();
+  const payload=proposal.rows.map((r,i)=>{if(r.image){const {previewUrl,...a}=r.image;void previewUrl;bindings.set(`s${i+1}`,{...a,fit:r.fit,rightsFingerprint:"f".repeat(64)});}return {layout:r.layout,headline:r.headline,narration:r.narration,durationMs:r.durationMs,...(r.image?{image:{assetId:r.image.assetId,fit:r.fit}}:{}),...(r.presentation?{presentation:r.presentation}:{})};});
+  const result=authorSlides({topic,aspect:"16:9",voice:"piper:en_US-joe-medium",captions:true,captionAppearance:proposal.captionAppearance,captionProfile:"balanced-readable-v1",rows:payload},bindings);
+  const deck=readAuthoredSlidesDeck(JSON.stringify(result.deck));assert.ok(deck.version===9&&deck.audioMode==="narrated-captioned");assert.equal(deck.captionAppearance,"cinema-dark-v1");assert.equal(deck.captionProfile,"balanced-readable-v1");
+  assert.deepEqual(deck.rows.map(r=>r.narration),rows.map(r=>r.narration));assert.deepEqual(deck.rows.map(r=>r.durationMs),rows.map(r=>r.durationMs));
+  assert.deepEqual(deck.rows.map(r=>r.image?.assetId),rows.map(r=>r.image?.assetId));
+  assert.throws(()=>authorSlides({topic,aspect:"16:9",voice:"piper:en_US-joe-medium",captions:true,captionAppearance:proposal.captionAppearance,rows:payload},new Map()));
+ }
+});
+test("composition refuses unsupported context and leaves crop, existing editorial choices and source unchanged",()=>{
+ const rows:BookendRow[]=base().map(r=>({...r,presentation:undefined}));
+ const source=rows[1];assert.ok(source.image);rows[1]={...source,presentation:"portrait-detail-v1"};
+ rows[3]={...rows[3],fit:"cover"};rows[4]={...rows[4],headline:"A very long title that should be edited by the person and never silently rewritten"};
+ const proposal=composeReviewedPhotoSequence(rows,cfg);assert.ok(proposal);assert.equal(proposal.changed,1);for(const i of [0,1,2,3,4,6,7])assert.equal(proposal.rows[i],rows[i]);
+ assert.equal(proposal.rows[5].image,rows[5].image);assert.equal(proposal.rows[5].narration,rows[5].narration);
+ for(const c of [{...cfg,aspect:"9:16" as const},{...cfg,captions:false},{...cfg,narrated:false},{...cfg,music:true}])assert.equal(composeReviewedPhotoSequence(rows,c),null);
+ assert.equal(composeReviewedPhotoSequence(rows.map((r,i)=>i===0?{...r,imageBusy:true}:r),cfg),null);
+ assert.equal(composeReviewedPhotoSequence(rows.map((r,i)=>i===0?{...r,pendingImage:{assetId:"stale",contentHash:"a".repeat(64)}}:r),cfg),null);
 });
