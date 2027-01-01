@@ -1,5 +1,6 @@
 // Original, source-literal schematic artwork. No remote assets, AI calls,
 // inferred chronology, renderer version changes, or right to upload.
+import {classicLocalSentences} from "./native-classic-contract";
 import {suggestExplicitGuidedSteps} from "./authored-guided-flow-plan";
 import {inspectPhotoSignalSource,type PhotoSignalSelection} from "./authored-photo-signal";
 
@@ -19,8 +20,8 @@ const symbols=[
  {id:"sun",words:["sun"],art:'<circle r="54" fill="#f4c55e" stroke="#bf8733" stroke-width="8"/><path d="M0 -105V-77 M0 77V105 M-105 0H-77 M77 0H105 M-74 -74L-55 -55 M74 74L55 55 M-74 74L-55 55 M74 -74L55 -55" stroke="#bf8733" stroke-width="11" stroke-linecap="round"/>'},
 ] as const;
 type SymbolId=typeof symbols[number]["id"];
-export interface ProcessIllustrationStep{label:string;focusLabel:string;symbol:SymbolId;region:PhotoSignalSelection["region"];}
-export interface ProcessIllustration{source:string;durationMs:number;steps:ProcessIllustrationStep[];svg:string;}
+export interface ProcessIllustrationStep{label:string;focusLabel:string;symbol:SymbolId|"source-node";region:PhotoSignalSelection["region"];}
+export interface ProcessIllustration{source:string;durationMs:number;steps:ProcessIllustrationStep[];svg:string;topology?:"sequence"|"cycle";}
 const tokens=(s:string):string[]=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]??c));
 const prohibited=/\b(?:no|not|never|without|neither|nor|cannot|incorrect|false|unlike)\b|n['’]t\b/i;
@@ -54,6 +55,66 @@ export function suggestProcessIllustration(narration:string,durationMs:number):P
  const arrows=[550,1050].map(x=>`<path d="M${x-72} 470H${x+72}M${x+40} 438L${x+72} 470L${x+40} 502" fill="none" stroke="#387e96" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="#f7fbfc"/><g font-family="Arial,sans-serif"><text x="800" y="105" fill="#387e96" text-anchor="middle" font-size="34" font-weight="700" letter-spacing="4">ILLUSTRATED PROCESS</text>${arrows}${cells}</g></svg>`;
  return {source,durationMs,steps,svg};
+}
+/** An original semantic-free diagram: the narration must explicitly state
+ * the order, and a cycle must explicitly state repetition. Never infer
+ * physical causality or choose a subject-specific illustration by keywords.
+ * Labels are source-literal; a creator reviews meaning before admission. */
+export function suggestSourceTopologyIllustration(narration:string,durationMs:number):ProcessIllustration|null{
+ const source=narration.trim().replace(/\s+/g," ");
+ if(!source||source.length>250||prohibited.test(source)||source.includes("?"))return null;
+ const sentences=classicLocalSentences(source);
+ const closure=/^(?:the|this) (?:cycle|process) (?:repeats|starts again)\.?$/i.test(sentences.at(-1)??"");
+ const topology=closure?"cycle":"sequence";
+ const body=closure?sentences.slice(0,-1).join(" "):source;
+ const labels=suggestExplicitGuidedSteps(body,durationMs);
+ if(!labels||closure&&labels.length<3)return null;
+ // Without an explicitly supported closure, never accidentally imply a loop.
+ const wrap=(label:string):string[]=>{
+   const output:string[]=[];let line="";
+   for(const word of label.split(/\s+/)){
+     if(word.length>14)return [];
+     if(line&&(line+" "+word).length>13){output.push(line);line=word;}else line=line?line+" "+word:word;
+   }
+   if(line)output.push(line);return output;
+ };
+ const wrapped=labels.map(wrap);
+ if(wrapped.some(l=>l.length<1||l.length>3))return null;
+ const size={w:680,h:336};
+ const positions=labels.length===2?[{x:56,y:332},{x:864,y:332}]:labels.length===3?[{x:56,y:80},{x:864,y:80},{x:460,y:584}]:[{x:56,y:80},{x:864,y:80},{x:864,y:584},{x:56,y:584}];
+ const steps:ProcessIllustrationStep[]=[];
+ for(const [i,label] of labels.entries()){
+   const {x,y}=positions[i],region={x:Math.round(x*1000/WIDTH),y,width:Math.round(size.w*1000/WIDTH),height:size.h};
+   // Prefer the longest exact contiguous literal phrase that fits the
+   // existing source-bound focus contract. Each chosen phrase is verified
+   // against the full narration, not only against the selected label.
+   const words=tokens(label);let focusLabel="";
+   for(let count=words.length;count>0&&!focusLabel;count--){
+     for(let start=0;start+count<=words.length;start++){
+       const candidate=words.slice(start,start+count).join(" ");
+       if(candidate.length<3||candidate.length>24||/\b(?:a|an|the|of|to|into|in|on|and|or|with|by|from)$/i.test(candidate))continue;
+       if(inspectPhotoSignalSource({assetSha256:"0".repeat(64),label:candidate,sentenceIndex:i,region},"0".repeat(64),source).ok){focusLabel=candidate;break;}
+     }
+   }
+   if(!focusLabel)return null;
+   steps.push({label,focusLabel,symbol:"source-node",region});
+ }
+ const center=(i:number)=>({x:positions[i].x+size.w/2,y:positions[i].y+size.h/2});
+ const edges=Array.from({length:labels.length-(closure?0:1)},(_,i)=>{
+   const from=center(i),to=center((i+1)%labels.length),dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy),ux=dx/length,uy=dy/length;
+   const clip=Math.min(Math.abs(dx)>0?size.w/2/Math.abs(ux):Infinity,Math.abs(dy)>0?size.h/2/Math.abs(uy):Infinity);
+   const start={x:from.x+ux*(clip+14),y:from.y+uy*(clip+14)},end={x:to.x-ux*(clip+14),y:to.y-uy*(clip+14)};
+   const stroke=closure&&i===labels.length-1?"#ffb15b":"#62d6d0",base={x:end.x-ux*32,y:end.y-uy*32};
+   const n=(v:number)=>v.toFixed(2);
+   return `<g data-relationship="${closure&&i===labels.length-1?"explicit-repeat":"explicit-order"}"><path d="M${n(start.x)} ${n(start.y)}L${n(end.x)} ${n(end.y)}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round"/><path d="M${n(base.x-uy*23)} ${n(base.y+ux*23)}L${n(end.x)} ${n(end.y)}L${n(base.x+uy*23)} ${n(base.y-ux*23)}" fill="none" stroke="${stroke}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+ }).join("");
+ const nodes=steps.map((step,i)=>{
+   const {x,y}=positions[i],lines=wrapped[i],font=Math.max(62,Math.min(84,Math.floor(590/(.66*Math.max(...lines.map(l=>l.length))))));
+   const lineHeight=font*1.06,first=y+208-(lines.length-1)*lineHeight/2;
+   return `<g data-step="${i+1}"><rect x="${x}" y="${y}" width="${size.w}" height="${size.h}" rx="32" fill="#1a3148" stroke="#4c718a" stroke-width="4"/><rect x="${x+26}" y="${y+22}" width="94" height="60" rx="30" fill="#62d6d0"/><text x="${x+73}" y="${y+66}" fill="#0d1a2d" font-size="40" font-weight="700" text-anchor="middle">${i+1}</text><text x="${x+size.w/2}" y="${first}" fill="#f3f8ff" font-size="${font}" font-weight="700" text-anchor="middle">${lines.map((line,j)=>`<tspan x="${x+size.w/2}" dy="${j?lineHeight:0}">${escape(line)}</tspan>`).join("")}</text></g>`;
+ }).join("");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="#0d1a2d"/><g font-family="Arial,sans-serif">${edges}${nodes}</g></svg>`;
+ return {source,durationMs,steps,svg,topology};
 }
 export function processIllustrationSignal(illustration:ProcessIllustration,assetSha256:string,index:number):PhotoSignalSelection|null{
  const step=illustration.steps[index];
