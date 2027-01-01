@@ -142,6 +142,25 @@ try{
  assert.ok(matchesAuthoredSubmission({...body,music:null},parsed.form));assert.ok(!matchesAuthoredSubmission({...legacyBody,music:null},parsed.form));
  const tamperedDraft=structuredClone(draft);assert.ok(tamperedDraft.form.rows[2].photoSignal);Object.assign(tamperedDraft.form.rows[2].photoSignal,{startMs:0});assert.throws(()=>parsePersonalCreationInput(tamperedDraft));
  const tamperedDeck=structuredClone(deck);if(tamperedDeck.version!==11)throw Error("Expected V11");assert.ok(tamperedDeck.rows[2].photoSignal);tamperedDeck.rows[2].photoSignal.label="invented";assert.throws(()=>readAuthoredSlidesDeck(JSON.stringify(tamperedDeck)));
+ // Source-bound short V11 preserves historical take and forces changed-clock approval.
+ const shortBody={...body,durationProfile:"short-narrated-v1",rows:rows.map(r=>({...r,durationMs:7000}))};
+ const shortRevision=await revision(req(base(revisedVideo.id)+"/authored-slides/revisions",owner.token,{...shortBody,expectedFingerprint:revisedVideo.authoredSlideDeck.fingerprint}),scope(revisedVideo.id));
+ assert.equal(shortRevision.status,201,await shortRevision.clone().text());const {video:shortVideo}=await shortRevision.json();
+ assert.equal(shortVideo.authoredSlideDeck.version,11);assert.equal(shortVideo.authoredSlideDeck.durationProfile,"short-narrated-v1");
+ assert.equal(shortVideo.hasVoiceover,false);assert.equal(shortVideo.hasVideo,false);
+ assert.deepEqual(readAuthoredSlidesDeck(JSON.stringify(shortVideo.authoredSlideDeck)),shortVideo.authoredSlideDeck);
+ assert.equal((await preview(req(base(shortVideo.id)+"/authored-slides",owner.token,{...pre,expectedFingerprint:shortVideo.authoredSlideDeck.fingerprint}),scope(shortVideo.id))).status,409);
+ assert.equal((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideDeckJson,JSON.stringify(deck));
+ const short=await makeMeasured(3000,shortBody),shortFp=short.deck.fingerprint;
+ assert.equal((await action(req(base(short.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:shortFp,expectedNarrationFingerprint:short.fingerprint}),scope(short.id))).status,200);
+ const shortApproved=await withCtx(owner.ctx,()=>db.video.findUniqueOrThrow({where:{id:short.id}}).then(getApprovedAuthoredNarration));
+ assert.equal(shortApproved.source.samples,2688000);assert.ok(shortApproved.captions);
+ const shortBind={...shortApproved,deckFingerprint:shortFp,captions:shortApproved.captions},shortSignals=compilePhotoSignalDeckPlans(short.deck,shortBind);
+ assert.ok(shortSignals.ok);assert.deepEqual([shortSignals.plans.s3.startMs,shortSignals.plans.s3.endMs],[2000,5000]);
+ assert.equal(shortApproved.captions.cues.find(c=>c.sceneRef==="s3")?.startMs,14000);
+ assert.equal((await render(req(base(short.id)+"/render",owner.token,{...final,expectedFingerprint:shortFp}),scope(short.id))).status,202);
+ assert.equal((await cancel(req(base(short.id)+"/cancel",owner.token,{}),scope(short.id))).status,200);
+ console.log("PASS short V11 revision retains old take without false inheritance, approved new source highlights and shifted captions.");
  assert.equal(network,0);
  console.log("PASS V11 normal authenticated source and draft selection, exact approval, shared preview/export plan seal, short timing refusal, tenant and rights isolation, V10 revision and zero network.");
 }finally{globalThis.fetch=beforeFetch;for(const {org,user} of ids){await db.organization.delete({where:{id:org}});await db.user.delete({where:{id:user}});}await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

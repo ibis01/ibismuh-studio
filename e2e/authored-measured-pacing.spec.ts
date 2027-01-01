@@ -1,7 +1,7 @@
 import {expect,test} from "@playwright/test";
 import {randomUUID} from "node:crypto";
 
-test("measured pacing proposal edits only slide duration, then saves a normal new version",async({page})=>{
+for(const short of [false,true])test(`measured pacing proposal edits only slide duration, then saves a ${short?"short-format":"normal"} new version`,async({page})=>{
  test.setTimeout(120_000);
  const registration=await page.request.post("/api/auth/register",{data:{name:"Pacing fixture",email:`pacing-${randomUUID()}@ibismuh.test`,password:randomUUID()+"Aa1!"}});
  expect(registration.status()).toBe(201);const user=await registration.json();if(user.verification?.url)await page.request.get(user.verification.url);
@@ -35,10 +35,16 @@ test("measured pacing proposal edits only slide duration, then saves a normal ne
  const creating=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
  await page.getByLabel("Create authored narrated deck").click();const made=await creating;expect(made.status()).toBe(201);
  const {video:original}=await made.json();
- const choice=page.getByLabel("Review tighter measured pacing");
+ const choice=page.getByLabel(short?"Review shorter measured format":"Review tighter measured pacing");
  await expect(choice).toBeVisible();expect(initialId).toBe(original.id);
  await choice.click();
- const proposed=[7,8,8,8,7,7,7,8];
+ const proposed=short?[7,7,8,7,6,7,6,8]:[7,8,8,8,7,7,7,8];
+ if(short){
+   await expect(page.getByLabel("Short narrated timing")).toBeChecked();
+   await page.getByLabel("Short narrated timing").uncheck();
+   await expect(page.getByLabel("Save new deck version")).toBeDisabled();
+   await page.getByLabel("Short narrated timing").check();
+ }
  for(const [i,seconds] of proposed.entries()){
    await expect(page.getByLabel(`Slide ${i+1} duration seconds`)).toHaveValue(String(seconds));
    await expect(page.getByLabel(`Slide ${i+1} narration`)).toHaveValue(`Fictional narration for slide ${i+1}.`);
@@ -52,10 +58,12 @@ test("measured pacing proposal edits only slide duration, then saves a normal ne
  await page.getByLabel("Save new deck version").click();const saved=await saving;expect(saved.status()).toBe(201);
  const {video:revised}=await saved.json();
  expect(revised.id).not.toBe(original.id);
+ expect(revised.authoredSlideDeck.durationProfile).toBe(short?"short-narrated-v1":undefined);
  expect(revised.authoredSlideDeck.rows.map((r:{durationMs:number})=>r.durationMs)).toEqual(proposed.map(n=>n*1000));
  expect(revised.authoredSlideDeck.rows.map((r:{narration:string})=>r.narration)).toEqual(original.authoredSlideDeck.rows.map((r:{narration:string})=>r.narration));
  expect(revised.hasVoiceover).toBe(false);expect(revised.hasVideo).toBe(false);
  await expect(page.getByLabel("Generate local narration")).toBeEnabled();
  await page.getByLabel("Deck version").selectOption(original.id);
  await expect(page.getByLabel("Review tighter measured pacing")).toHaveCount(0);
+ await expect(page.getByLabel("Review shorter measured format")).toHaveCount(0);
 });

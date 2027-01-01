@@ -1,21 +1,25 @@
 // Editorial review only. Measured local speech determines a proposed shorter
 // scene clock; the original deck and take are never changed or approved here.
-import type {AuthoredNarratedDeck,AuthoredSlidesNarrationState} from "./authored-slides-contract";
+import {authoredDurationProfile,shortDurationEligible,SHORT_NARRATED_DURATION_PROFILE,type AuthoredDurationProfile,type AuthoredNarratedDeck,type AuthoredSlidesNarrationState} from "./authored-slides-contract";
 import {sequenceLimits} from "./authored-slide-sequence";
 import {classicLocalSentences} from "./native-classic-contract";
 type Take=NonNullable<AuthoredSlidesNarrationState["narration"]>;
 export interface MeasuredPacingProposal {
+ durationProfile?:AuthoredDurationProfile;
  deckFingerprint:string; narrationFingerprint:string; originalMs:number; proposedMs:number;
  speechSamples:number; originalPaddingSamples:number; proposedPaddingSamples:number;
  rows:{sceneRef:string;originalMs:number;proposedMs:number;speechSamples:number}[];
 }
 const hash=/^[0-9a-f]{64}$/;
-export function proposeMeasuredPacing(deck:AuthoredNarratedDeck,take:Take,videoId:string):MeasuredPacingProposal|null {
+export function proposeMeasuredPacing(deck:AuthoredNarratedDeck,take:Take,videoId:string,allowShort=false):MeasuredPacingProposal|null {
  // Music has independent approval/clock. Leave that workflow alone.
  if(deck.version===6||take.voice!==deck.voice||!hash.test(deck.fingerprint)||!hash.test(take.fingerprint)||
     take.audioUrl!==`/api/videos/${videoId}/authored-slides/narration/audio`||
     !take.receipt||take.receipt.sampleRate!==48000||take.receipt.channels!==2||!hash.test(take.receipt.sourceHash))return null;
- const limits=sequenceLimits(true);
+ const existingShort=!!authoredDurationProfile(deck);
+ if((allowShort||existingShort)&&!shortDurationEligible(deck))return null;
+ const short=allowShort||existingShort;
+ const limits=sequenceLimits(true,short);
  if(deck.rows.length<limits.minRows||deck.rows.length>limits.maxRows||!Array.isArray(take.rows)||take.rows.length!==deck.rows.length)return null;
  let cursor=0,speechSamples=0;
  const rows:MeasuredPacingProposal["rows"]=[];
@@ -48,6 +52,6 @@ export function proposeMeasuredPacing(deck:AuthoredNarratedDeck,take:Take,videoI
    choices[0].proposedMs+=1000;proposedMs+=1000;
  }
  if(proposedMs>=originalMs)return null;
- return {deckFingerprint:deck.fingerprint,narrationFingerprint:take.fingerprint,originalMs,proposedMs,speechSamples,
+ return {...(short?{durationProfile:SHORT_NARRATED_DURATION_PROFILE}:{}),deckFingerprint:deck.fingerprint,narrationFingerprint:take.fingerprint,originalMs,proposedMs,speechSamples,
   originalPaddingSamples:cursor-speechSamples,proposedPaddingSamples:proposedMs*48-speechSamples,rows};
 }
