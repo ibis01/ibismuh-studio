@@ -111,7 +111,8 @@ try{
   const wrong=await mp4(new NextRequest("http://localhost"+base(id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+foreign.token}}),scope(id));assert.equal(wrong.status,404);
   await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"restricted"}});assert.equal((await mp4(play,scope(id))).status,409);
   await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"approved"}});
-  await db.job.update({where:{id:previewJob.id},data:{status:"done",endedAt:new Date()}});
+  assert.equal(await writeOutcomeIfLeased(previewJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+  assert.equal((await db.job.findUniqueOrThrow({where:{id:previewJob.id}})).status,"done");
   console.log("PASS V11 native worker published and served exact 240-frame photo highlight, 90 active frames, measured captions, source isolation and plan fingerprint.");
  }else assert.equal((await cancel(req(base(id)+"/cancel",owner.token,{}),scope(id))).status,200);
  assert.equal((await render(req(base(id)+"/render",owner.token,final),scope(id))).status,202);
@@ -186,6 +187,9 @@ try{
   const published=await db.video.findUniqueOrThrow({where:{id:illustrated.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"").s3;
   assert.equal(receipt.version,11);assert.equal(receipt.frames,240);assert.equal(receipt.photoSignalQcs[0].activeFrames,75);assert.equal(receipt.photoSignalQcs[0].checkedFrames,240);assert.equal(receipt.captionQc.cues,3);
   const playable=await mp4(new NextRequest("http://localhost"+base(illustrated.id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+owner.token}}),scope(illustrated.id));assert.equal(playable.status,200);assert.equal(sha(Buffer.from(await playable.arrayBuffer())),receipt.sha256);
+  // Direct handler invocation does not persist the real queue executor's terminal outcome.
+  assert.equal(await writeOutcomeIfLeased(illustrationJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+  assert.equal((await db.job.findUniqueOrThrow({where:{id:illustrationJob.id}})).status,"done");
   console.log("PASS native 240-frame original schematic with 75 source-timed focus frames; verified playback bytes and three captions.");
  }else assert.equal((await cancel(req(base(illustrated.id)+"/cancel",owner.token,{}),scope(illustrated.id))).status,200);
  console.log("PASS original process illustration authenticated upload, immutable saved deck, exact measured focus and native queue admission.");
@@ -226,6 +230,9 @@ try{
      const dir=path.resolve("out/slides-premium-feature-evidence");await fs.mkdir(dir,{recursive:true});
      const sample=spawnSync("ffmpeg",["-nostdin","-v","error","-i",clip,"-vf","select=eq(n\\,90)","-frames:v","1",path.join(dir,"source-water-cycle.png")],{maxBuffer:1024*1024,timeout:60000});assert.equal(sample.status,0,sample.stderr.toString());
    }
+   // Release the real leased fixture slot after verifying every published byte.
+   assert.equal(await writeOutcomeIfLeased(waterJob.id,lease.leaseToken,{status:"done",endedAt:new Date(),progress:1,error:null}),true);
+   assert.equal((await db.job.findUniqueOrThrow({where:{id:waterJob.id}})).status,"done");
    console.log("PASS native water cycle source topology",JSON.stringify({frames:300,activeFrames:72,area:q.maxBitmapArea,contrast:q.minContrast,contentBottom:q.maxContentBottom}));
  }else assert.equal((await cancel(req(base(water.id)+"/cancel",owner.token,{}),scope(water.id))).status,200);
  console.log("PASS unfamiliar-topic source cycle: exact reviewed source, real upload, five-sentence measured clock and existing native admission.");
