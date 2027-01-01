@@ -51,13 +51,13 @@ const body={topic:"Fictional source photo highlight",voice:"piper:en_US-joe-medi
 const legacyBody={...body,rows:rows.map(r=>{const {photoSignal,...rest}=r;void photoSignal;return rest;})};
 const pcm=(ms:number)=>{const rate=22050,samples=Math.round(rate*ms/1000),out=Buffer.alloc(samples*2);for(let n=0;n<samples;n++)out.writeInt16LE(n%2?500:-500,n*2);return {wav:pcmToWav(out,rate,1,16),sampleRate:rate,channels:1,durationMs:ms};};
 const beforeFetch=globalThis.fetch;let network=0;globalThis.fetch=async()=>{network++;throw Error("Network forbidden in guided test");};
-async function makeMeasured(ms:number,input=body){
+async function makeMeasured(ms:number,input=body,illustration=false){
  const result=await create(req("/api/videos/authored-slides",owner.token,input));assert.equal(result.status,201,await result.clone().text());
  const video=(await result.json()).video,id=String(video.id),deck=readAuthoredSlidesDeck((await db.video.findUniqueOrThrow({where:{id}})).authoredSlideDeckJson??"");
  assert.equal(deck.version,11);assert.ok(isAuthoredNarratedDeck(deck));
  assert.equal((await action(req(base(id)+"/authored-slides/narration",owner.token,{action:"generate",expectedFingerprint:deck.fingerprint}),scope(id))).status,202);
  const job=await db.job.findFirstOrThrow({where:{entityId:id,kind:"voiceover",status:"pending"}}),lease=await claimJob(job.id,"guided-fixture");assert.equal(lease.claimed,true);
- const scratch=await fs.mkdtemp(path.join(root,"measure-")),parts=input.rows.flatMap((r,i)=>r.presentation==="guided-flow-v1"?[pcm(2000),pcm(2200),pcm(2300)]:i===2?[pcm(2000),pcm(ms)]:[pcm(4500)]);
+ const scratch=await fs.mkdtemp(path.join(root,"measure-")),parts=input.rows.flatMap((r,i)=>r.presentation==="guided-flow-v1"?[pcm(2000),pcm(2200),pcm(2300)]:i===2?(illustration?[pcm(2000),pcm(ms),pcm(2000)]:[pcm(2000),pcm(ms)]):[pcm(4500)]);
  const measured=await assembleAuthoredNarration(deck,parts,scratch,async()=>{});
  const key=`${id}/authored/${deck.fingerprint}/narration-${job.id}-${lease.leaseToken}.wav`,binding={version:1,deckFingerprint:deck.fingerprint,voice:deck.voice,sourceSampleRate:measured.sourceSampleRate,rows:measured.rows,receipt:measured.receipt,key,bytes:measured.wav.length,jobId:job.id,leaseToken:lease.leaseToken};
  const fingerprint=sha(canonicalStringify(binding)),receipt={...binding,fingerprint,approval:null};
@@ -161,6 +161,34 @@ try{
  assert.equal((await render(req(base(short.id)+"/render",owner.token,{...final,expectedFingerprint:shortFp}),scope(short.id))).status,202);
  assert.equal((await cancel(req(base(short.id)+"/cancel",owner.token,{}),scope(short.id))).status,200);
  console.log("PASS short V11 revision retains old take without false inheritance, approved new source highlights and shifted captions.");
+ // Original browser-generated process art uses the same verified raster and
+ // measured single-region route, not a new deck version or special renderer.
+ const {suggestProcessIllustration,processIllustrationSignal}=await import("../src/lib/ibismuh/authored-process-illustration");
+ const processText="First, the chip gets hot. Next, the plate carries heat. Finally, the fan moves air.";
+ const diagram=suggestProcessIllustration(processText,8000);assert.ok(diagram);
+ const png=await sharp(Buffer.from(diagram.svg)).png().toBuffer();
+ const diagramForm=new FormData();diagramForm.append("file",new File([new Uint8Array(png)],"diagram.png",{type:"image/png"}));diagramForm.append("rights","owned");diagramForm.append("attested","true");diagramForm.append("creator","Fictional original illustration");
+ const diagramUpload=await upload(new NextRequest("http://localhost/api/videos/authored-slide-assets",{method:"POST",headers:{authorization:"Bearer "+owner.token},body:diagramForm}));assert.equal(diagramUpload.status,201,await diagramUpload.clone().text());
+ const diagramAsset=(await diagramUpload.json()).asset;
+ assert.deepEqual([diagramAsset.width,diagramAsset.height],[1600,1000]);
+ const focus=processIllustrationSignal(diagram,diagramAsset.contentHash,1);assert.ok(focus);
+ const diagramBody={...body,rows:rows.map((r,i)=>i===2?{...photo,headline:"Heat follows a path",narration:processText,image:{assetId:diagramAsset.assetId,fit:"contain"},photoSignal:focus}:r)};
+ const illustrated=await makeMeasured(2500,diagramBody,true),illustratedFp=illustrated.deck.fingerprint;
+ assert.equal((await action(req(base(illustrated.id)+"/authored-slides/narration",owner.token,{action:"approve",expectedFingerprint:illustratedFp,expectedNarrationFingerprint:illustrated.fingerprint}),scope(illustrated.id))).status,200);
+ const illustratedApproved=await withCtx(owner.ctx,()=>db.video.findUniqueOrThrow({where:{id:illustrated.id}}).then(getApprovedAuthoredNarration));assert.ok(illustratedApproved.captions);
+ const illustratedPlan=compilePhotoSignalDeckPlans(illustrated.deck,{...illustratedApproved,deckFingerprint:illustratedFp,captions:illustratedApproved.captions});assert.ok(illustratedPlan.ok);assert.deepEqual([illustratedPlan.plans.s3.startMs,illustratedPlan.plans.s3.endMs],[2000,4500]);
+ assert.equal((await preview(req(base(illustrated.id)+"/authored-slides",owner.token,{...pre,expectedFingerprint:illustratedFp}),scope(illustrated.id))).status,202);
+ const illustrationJob=await db.job.findFirstOrThrow({where:{entityId:illustrated.id,kind:"render",status:"pending"}});
+ if(process.argv.includes("--native")){
+  const lease=await claimJob(illustrationJob.id,"illustrated-process-fixture");assert.equal(lease.claimed,true);
+  const video=await db.video.findUniqueOrThrow({where:{id:illustrated.id}});
+  await withCtx(owner.ctx,()=>runWithJobLease(illustrationJob.id,lease.leaseToken,()=>runAuthoredSlidesJob(video,JSON.parse(illustrationJob.payload??"").authoredSlides)));
+  const published=await db.video.findUniqueOrThrow({where:{id:illustrated.id}}),receipt=JSON.parse(published.authoredSlideArtifactsJson??"").s3;
+  assert.equal(receipt.version,11);assert.equal(receipt.frames,240);assert.equal(receipt.photoSignalQcs[0].activeFrames,75);assert.equal(receipt.photoSignalQcs[0].checkedFrames,240);assert.equal(receipt.captionQc.cues,3);
+  const playable=await mp4(new NextRequest("http://localhost"+base(illustrated.id)+"/mp4?variant=scene-preview&n=3",{headers:{authorization:"Bearer "+owner.token}}),scope(illustrated.id));assert.equal(playable.status,200);assert.equal(sha(Buffer.from(await playable.arrayBuffer())),receipt.sha256);
+  console.log("PASS native 240-frame original schematic with 75 source-timed focus frames; verified playback bytes and three captions.");
+ }else assert.equal((await cancel(req(base(illustrated.id)+"/cancel",owner.token,{}),scope(illustrated.id))).status,200);
+ console.log("PASS original process illustration authenticated upload, immutable saved deck, exact measured focus and native queue admission.");
  assert.equal(network,0);
  console.log("PASS V11 normal authenticated source and draft selection, exact approval, shared preview/export plan seal, short timing refusal, tenant and rights isolation, V10 revision and zero network.");
 }finally{globalThis.fetch=beforeFetch;for(const {org,user} of ids){await db.organization.delete({where:{id:org}});await db.user.delete({where:{id:user}});}await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}
