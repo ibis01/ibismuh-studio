@@ -632,11 +632,65 @@ const v11PremiumPhotoSourceLineage={
     }
   ]
 } as const;
+// Exact caption-appearance admission only; previous fingerprints remain pinned.
+const v11CinemaCaptionSourceLineage={
+  "predecessorSha256": "cb0094c1e58bd03e3bcb60b3b00874a17a2c989a9d302d4fa74ebae16cc24f70",
+  "predecessorGitBlob": "b5d6ff392a2cc2d5a87ca7ed76acba7d22580390",
+  "currentSha256": "4c64c7e4f9ab18d032b305f8ea9247a0f78fd2bf8fb75ad0e3f7208d5e9077e4",
+  "currentGitBlob": "6a3deb1c9932e3ac94229e3e2ae6632a828d6446",
+  "changes": [
+    {
+      "original": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from \"./authored-slides-contract\";\n",
+      "reviewed": "import { diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,isAuthoredNarratedDeck,isAuthoredCaptionedDeck,authoredDurationProfile,authoredCaptionAppearance,CINEMATIC_CAPTION_APPEARANCE,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_NARRATED_MIN_MS,AUTHORED_SHORT_NARRATED_MIN_MS } from \"./authored-slides-contract\";\n"
+    },
+    {
+      "original": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\",\"captionProfile\",\"durationProfile\"]);\n",
+      "reviewed": " const input=obj(raw);exact(input,[\"topic\",\"rows\",\"aspect\",\"voice\",\"captions\",\"music\",\"captionProfile\",\"captionAppearance\",\"durationProfile\"]);\n"
+    },
+    {
+      "original": "",
+      "reviewed": " const captionAppearance=input.captionAppearance??null;if(captionAppearance!==null&&captionAppearance!==CINEMATIC_CAPTION_APPEARANCE)return refuse(\"Unknown authored caption appearance\");\n"
+    },
+    {
+      "original": "",
+      "reviewed": " if(captionAppearance&&(!(editorialScenes.size||guidedScenes.size)||!narrated||input.captions!==true||input.aspect!==\"16:9\"||controls))return refuse(\"Cinematic captions require captioned landscape editorial or guided Slides without music\");\n"
+    },
+    {
+      "original": "   const body={version:11 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:signalRows};\n",
+      "reviewed": "   const body={version:11 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:signalRows};\n"
+    },
+    {
+      "original": "   const body={version:10 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:guidedRows};\n",
+      "reviewed": "   const body={version:10 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:guidedRows};\n"
+    },
+    {
+      "original": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(durationProfile?{durationProfile}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n",
+      "reviewed": "     const body={version:9 as const,audioMode:\"narrated-captioned\" as const,aspect:\"16:9\" as const,voice,captionMode:\"burned\" as const,...(captionProfile?{captionProfile:\"balanced-readable-v1\" as const}:{}),...(captionAppearance?{captionAppearance}:{}),...(durationProfile?{durationProfile}:{}),rows:editorialRows.map(r=>({...r,narration:r.narration??refuse(\"Narration required\")}))};\n"
+    },
+    {
+      "original": " if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"durationProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"durationProfile\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n",
+      "reviewed": " if(Object.keys(deck).some(k=>!((deck.version===9||deck.version===10||deck.version===11)?(deck.audioMode===\"silent\"?[\"version\",\"audioMode\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"audioMode\",\"aspect\",\"voice\",\"captionMode\",\"captionProfile\",\"captionAppearance\",\"durationProfile\",\"rows\",\"fingerprint\"]):deck.version===6?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"music\",\"rows\",\"fingerprint\"]:deck.version===5?[\"version\",\"aspect\",\"voice\",\"captionMode\",\"durationProfile\",\"rows\",\"fingerprint\"]:deck.version===4?[\"version\",\"aspect\",\"voice\",\"rows\",\"fingerprint\"]:deck.version!==1?[\"version\",\"aspect\",\"rows\",\"fingerprint\"]:[\"version\",\"rows\",\"fingerprint\"]).includes(k)))return refuse(\"Unknown authored deck field\",409);\n"
+    },
+    {
+      "original": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(authoredDurationProfile(deck)?{durationProfile:authoredDurationProfile(deck)}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n",
+      "reviewed": " const expected=authorSlides({topic:\"Verification\",rows,...(deck.version!==1?{aspect:deck.aspect}:{}),...(isAuthoredNarratedDeck(deck)?{voice:deck.voice}:{}) ,...(isAuthoredCaptionedDeck(deck)?{captions:true}:{}),...((deck.version===9||deck.version===10||deck.version===11)&&deck.audioMode===\"narrated-captioned\"&&deck.captionProfile!==undefined?{captionProfile:deck.captionProfile}:{}),...(authoredCaptionAppearance(deck)?{captionAppearance:authoredCaptionAppearance(deck)}:{}),...(authoredDurationProfile(deck)?{durationProfile:authoredDurationProfile(deck)}:{}),...(deck.version===6?{music:{trackId:deck.music.trackId,gain:deck.music.gain,fadeInSec:deck.music.fadeInSec,fadeOutSec:deck.music.fadeOutSec,duckIntensity:deck.music.duckIntensity}}:{})},bindings,deck.version===6?deck.music.serverBoundTrack:undefined).deck;\n"
+    }
+  ]
+} as const;
 export function verifySL02DV8SourceLineage(path:keyof typeof v8SourceLineage,current:string,expected:string):{kind:string;originalSha256:string;currentSha256:string;currentGitBlob:string}{
  const pinned=v8SourceLineage[path];
  assert.ok(pinned,"Unknown V8 source lineage path");
  assert.equal(expected,pinned.originalSha256,"Unexpected frozen V8 source lineage");
  const currentSha256=sha(current),currentGitBlob=blob(current);
+ if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v11CinemaCaptionSourceLineage.currentSha256){
+  const profile=v11CinemaCaptionSourceLineage;
+  assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed cinematic caption source blob changed");
+  const prior=reverseExact(current,profile.changes);
+  assert.equal(sha(prior),profile.predecessorSha256,"Cinematic caption source must reverse to exact premium photo SHA");
+  assert.equal(blob(prior),profile.predecessorGitBlob,"Cinematic caption source must reverse to exact premium photo Git blob");
+  assert.equal(verifySL02DV8SourceLineage(path,prior,expected).kind,"V11-premium-photo-reversible");
+  return {kind:"V11-cinema-caption-reversible",originalSha256:pinned.originalSha256,currentSha256,currentGitBlob};
+ }
  if(path==="src/lib/ibismuh/authored-slides-source.ts"&&currentSha256===v11PremiumPhotoSourceLineage.currentSha256){
   const profile=v11PremiumPhotoSourceLineage;
   assert.equal(currentGitBlob,profile.currentGitBlob,"Reviewed premium photo source blob changed");

@@ -34,6 +34,8 @@ test("creator reviews a source-photo highlight and saves immutable V11",async({p
  // Retain coverage for the original explicit composition as well as the new advice.
  await page.getByLabel("Slide 3 photo presentation").selectOption("landscape-detail-v1");
  await expect(page.getByLabel("Slide 3 photo presentation")).toHaveValue("landscape-detail-v1");
+ await page.getByLabel("Cinematic dark captions").check();
+ await expect(page.getByLabel("Cinematic dark captions")).toBeChecked();
  await page.getByRole("button",{name:"Add photo highlight"}).click();
  const use=page.getByRole("button",{name:"Use reviewed highlight"});await expect(use).toBeDisabled();
  await page.getByLabel("Slide 3 highlight x percent").fill("25");
@@ -55,7 +57,7 @@ test("creator reviews a source-photo highlight and saves immutable V11",async({p
  page.on("requestfinished",r=>inFlight.delete(r));page.on("requestfailed",r=>{if(inFlight.delete(r)&&!["GET","HEAD"].includes(r.method()))failedWrites.push(r.method()+" "+new URL(r.url()).pathname);});
  const pending=page.waitForResponse(r=>r.url().endsWith("/api/videos/authored-slides")&&r.request().method()==="POST");
  await create.click();const saved=await pending;expect(saved.status()).toBe(201);
- const {video}=await saved.json();expect(video.authoredSlideDeck.version).toBe(11);
+ const {video}=await saved.json();expect(video.authoredSlideDeck.version).toBe(11);expect(video.authoredSlideDeck.captionAppearance).toBe("cinema-dark-v1");
  expect(video.authoredSlideDeck.rows[2].photoSignal).toEqual({assetSha256:asset.contentHash,label:"metal opening",sentenceIndex:1,region:{x:250,y:310,width:450,height:310}});
  expect(video.authoredSlideDeck.rows[2].presentation).toBe("landscape-detail-v1");
  expect(video.authoredSlideDeck.rows[2].narration).toBe(narration);expect(video.hasVoiceover).toBe(false);expect(video.hasVideo).toBe(false);

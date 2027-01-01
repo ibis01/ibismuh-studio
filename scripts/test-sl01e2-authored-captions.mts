@@ -179,7 +179,16 @@ try{
  assert.equal((await preview(req(base(profileId)+"/authored-slides",owner.token,{action:"preview",sceneRef:"s2",expectedFingerprint:profileFp}),scope(profileId))).status,202);
  const queuedProfile=await db.job.findFirstOrThrow({where:{entityId:profileId,status:"pending"}});assert.deepEqual(JSON.parse(queuedProfile.payload??""),{authoredSlides:{fingerprint:profileFp,sceneRef:"s2",narrationFingerprint:profileState.narration.fingerprint,captionFingerprint:profileState.captions.fingerprint}});
  assert.equal((await cancel(req(base(profileId)+"/cancel",owner.token,{}),scope(profileId))).status,200);
- const revertProfile=await save(req(base(profileId)+"/authored-slides/revisions",owner.token,{...balancedRootInput,expectedFingerprint:profileFp,captionProfile:null}),scope(profileId));assert.equal(revertProfile.status,201,await revertProfile.clone().text());assert.equal((await revertProfile.json()).video.authoredSlideDeck.fingerprint,oldProfileFp);
+ const styleResponse=await save(req(base(profileId)+"/authored-slides/revisions",owner.token,{...balancedRootInput,expectedFingerprint:profileFp,captionAppearance:"cinema-dark-v1"}),scope(profileId));
+ assert.equal(styleResponse.status,201,await styleResponse.clone().text());
+ const styled=(await styleResponse.json()).video,styledId=String(styled.id),styledFp=styled.authoredSlideDeck.fingerprint;
+ assert.equal(styled.authoredSlideDeck.captionAppearance,"cinema-dark-v1");assert.equal(styled.authoredSlideDeck.captionProfile,"balanced-readable-v1");assert.notEqual(styledFp,profileFp);
+ const styledState=await (await state(req(nurl(styledId),owner.token),scope(styledId))).json();
+ assert.deepEqual(styledState.captions.cues,profileState.captions.cues);
+ assert.equal(styledState.narration.approved,true);assert.equal(styledState.narration.receipt.sourceHash,measured.receipt.sourceHash);
+ assert.equal(await db.job.count({where:{organizationId:owner.ctx.organizationId,kind:"voiceover"}}),beforeProfileJobs);
+ assert.deepEqual((await (await state(req(nurl(profileId),owner.token),scope(profileId))).json()).captions,profileState.captions);
+ const revertProfile=await save(req(base(styledId)+"/authored-slides/revisions",owner.token,{...balancedRootInput,expectedFingerprint:styledFp,captionProfile:null,captionAppearance:null}),scope(styledId));assert.equal(revertProfile.status,201,await revertProfile.clone().text());assert.equal((await revertProfile.json()).video.authoredSlideDeck.fingerprint,oldProfileFp);
  console.log("PASS authenticated balanced caption profile: immutable same-clock source, exact old version, no new voice job, correct queue binding and explicit reset");
  await db.mediaAsset.update({where:{id:asset.assetId},data:{rightsStatus:"restricted"}});assert.equal((await render(req(base(v9Id)+"/render",owner.token,{...finalV5,expectedFingerprint:v9Fp}),scope(v9Id))).status,409);
  // Explicit reset removes the photo role and returns exact historical V5
@@ -192,5 +201,6 @@ try{
  assert.equal((await newState()).status,200);assert.equal((await audio(req(nurl(id)+"/audio",owner.token),scope(id))).status,200);
  assert.equal(networkCalls,0);assert.equal(await db.usageRecord.count({where:{organizationId:owner.ctx.organizationId}}),0);
  await import("./test-sl01e2-balanced-caption-profile.mts");
+ await import("./test-slides-cinematic-caption-overlay.mts");
  console.log("PASS SL01E2 canonical V5/V9 exact retained measured caption windows, same-lineage immutable approval, no new voice job, exact SRT/queue, foreign/tamper/refusal, source edit invalidation; synthetic PCM only");
 }finally{globalThis.fetch=before;for(const id of orgs)await db.organization.delete({where:{id}}).catch(()=>undefined);for(const id of users)await db.user.delete({where:{id}}).catch(()=>undefined);await db.$disconnect();await fs.rm(root,{recursive:true,force:true});}

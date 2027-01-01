@@ -45,8 +45,11 @@ console.log("SL02E frozen lineage PASS: exact reversible LNT-B3a/private-draft/L
 // current file, its expected original SHA, or a different source must refuse.
 for(const pinned of [{"path":"src/lib/ibismuh/authored-slides-source.ts","sha256":"64deac472d075163d25c6f38e019de6d432640d08a8759ed28d1d5d515932d39"},{"path":"src/lib/ibismuh/authored-slide-assets.ts","sha256":"032db20eee418a5fd4356a0fc412db8e6e8ba4042f9d0413b96a0af8f29ae0d4"}] as const){
  const current=readFileSync(pinned.path,"utf8");
- assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,pinned.path==="src/lib/ibismuh/authored-slides-source.ts"?"V11-premium-photo-reversible":"V11-photo-signal-reversible");
+ assert.equal(verifySL02DV8SourceLineage(pinned.path,current,pinned.sha256).kind,pinned.path==="src/lib/ibismuh/authored-slides-source.ts"?"V11-cinema-caption-reversible":"V11-photo-signal-reversible");
  if(pinned.path==="src/lib/ibismuh/authored-slides-source.ts"){
+  const alteredStyle=current.replace("Unknown authored caption appearance","Allow unreviewed style");
+  assert.notEqual(alteredStyle,current);
+  assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,alteredStyle,pinned.sha256),/Unreviewed V8 source change/);
   const alteredRole=current.replace("!isLandscapePhotoSignalRole(r.presentation)","false");
   assert.notEqual(alteredRole,current);
   assert.throws(()=>verifySL02DV8SourceLineage(pinned.path,alteredRole,pinned.sha256),/Unreviewed V8 source change/);

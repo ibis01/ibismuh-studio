@@ -16,7 +16,7 @@ import { authoredSlideGeometry, sanitizeSlideSpec, sanitizeBrandAccent, type Aut
 import { concatSegments } from "./render";
 import { runProcess } from "./proc";
 import { burnAuthoredSlideCaptions, mergeAuthoredCaptionQc, validateAuthoredSlideCaptions, type AuthoredSlideCaptionQc } from "./authored-slide-captions";
-import {diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,photoEditorialBitmapBounds,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_SHORT_NARRATED_MIN_MS,AUTHORED_NARRATED_MIN_MS,type AuthoredDurationProfile,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
+import {diagramFocusEligible,isAuthoredPhotoEditorialRole,isLandscapePhotoSignalRole,photoEditorialEligible,photoEditorialBitmapBounds,SHORT_NARRATED_DURATION_PROFILE,AUTHORED_SHORT_NARRATED_MIN_MS,AUTHORED_NARRATED_MIN_MS,type AuthoredDurationProfile,type AuthoredCaptionAppearance,CINEMATIC_CAPTION_APPEARANCE,type AuthoredSlideCaptionCue} from "./authored-slides-contract";
 import { materializeApprovedAuthoredMusic, materializeApprovedAuthoredPicture, validateAuthoredMusicMixBinding, validateAuthoredPictureReuse, verifyAuthoredMusicMuxIdentity, type AuthoredSlideMusicMixInput, type AuthoredSlidePictureReuse, type AuthoredSlideMusicQc } from "./authored-slide-music";
 import { prepareAuthoredSlideNarration, materializeAuthoredSlideNarrationSource, muxAuthoredSlideNarration, validateAuthoredSlideNarrationBinding, type AuthoredSlideNarrationInput, type AuthoredSlideNarrationQc } from "./authored-slide-audio";
 
@@ -50,6 +50,8 @@ export interface AuthoredSlideRenderInput {
   narration?:AuthoredSlideNarrationInput;
   captionContract?:"authored-slide-captions-v5";
   captions?:AuthoredSlideCaptionCue[];
+  /** Explicit immutable appearance, not a timing or audio setting. */
+  captionAppearance?:AuthoredCaptionAppearance;
   musicContract?:"authored-slide-music-v6";
   musicMix?:AuthoredSlideMusicMixInput;
   reusePicture?:AuthoredSlidePictureReuse;
@@ -161,6 +163,7 @@ function validate(input: AuthoredSlideRenderInput): void {
   }
   const captioned=input.captionContract==="authored-slide-captions-v5";
   if(input.captionContract!==undefined&&!captioned||captioned!==!!input.captions||captioned&&!narrated)throw new Error("Invalid authored caption contract");
+  if(input.captionAppearance!==undefined&&(input.captionAppearance!==CINEMATIC_CAPTION_APPEARANCE||!captioned||input.aspect!=="16:9"||input.musicContract!==undefined))throw new Error("Invalid cinematic caption appearance");
   if(input.captions)validateAuthoredSlideCaptions(input.captions,input.slides);
   const scored=input.musicContract==="authored-slide-music-v6";
   if(input.musicContract!==undefined&&!scored||scored&&!narrated||!!input.musicMix!==(scored&&input.selectedSceneRef===undefined)||input.reusePicture&&!input.musicMix)throw new Error("Invalid authored music contract; selected previews remain silent");
@@ -317,7 +320,7 @@ export async function renderAuthoredSlides(input: AuthoredSlideRenderInput): Pro
         for(const [i,file] of paths.entries()){
           const startFrame=input.slides.slice(0,selected[i]).reduce((sum,row)=>sum+row.frames,0);
           const output=path.join(dir,`authored-captioned-${selected[i]+1}.mp4`);
-          receipts.push(await burnAuthoredSlideCaptions({picture:file,output,scratch:path.join(dir,`authored-caption-track-${selected[i]+1}`),cues:input.captions,startFrame,frames:rows[i].frames,totalFrames,dims:geometry,checkCancelled:input.checkCancelled}));
+          receipts.push(await burnAuthoredSlideCaptions({picture:file,output,scratch:path.join(dir,`authored-caption-track-${selected[i]+1}`),cues:input.captions,startFrame,frames:rows[i].frames,totalFrames,dims:geometry,appearance:input.captionAppearance,checkCancelled:input.checkCancelled}));
           await verifyAuthoredSlideArtifact(output,rows[i].frames,input.aspect);
           captionedPaths.push(output);
         }
