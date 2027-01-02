@@ -8,7 +8,7 @@ import {withUploadSlot,UploadConcurrencyError} from "@/lib/ibismuh/upload-limits
 import {HttpError} from "@/lib/ibismuh/dto-mappers";
 import {StorageQuotaError} from "@/lib/ibismuh/storage-quota";
 import {AuthoredSlidesError} from "@/lib/ibismuh/authored-slides-source";
-import {commonsStillSearchUrl,searchCommonsVerifiedStills,fetchReviewedCommonsStill,type CommonsStillCandidate} from "@/lib/ibismuh/commons-verified-still";
+import {commonsStillSearchUrl,searchCommonsVerifiedStills,fetchReviewedCommonsStill,fetchCommonsStillByPageId,CommonsSourceError,type CommonsStillCandidate} from "@/lib/ibismuh/commons-verified-still";
 import {importReviewedCommonsStill,type CommonsStillReview} from "@/lib/ibismuh/commons-still-catalog";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
@@ -59,11 +59,18 @@ export async function POST(req:NextRequest){
      try{commonsStillSearchUrl(value.publicQuery);}catch{return fail(400,"Enter a short public subject, not a script or URL");}
      return json(await searchCommonsVerifiedStills(value.publicQuery));
     }
-    if(value.action==="preview"){
-     exact(value,["action","candidate"]);
-     const candidate=obj(value.candidate);
-     if(typeof candidate.pageId!=="number"||!Number.isSafeInteger(candidate.pageId)||candidate.pageId<1)return fail(400,"Invalid candidate");
-     const actual=await fetchReviewedCommonsStill(candidate as unknown as CommonsStillCandidate);
+    if(value.action==="preview"||value.action==="preview-source"){
+     let actual:Awaited<ReturnType<typeof fetchReviewedCommonsStill>>;
+     if(value.action==="preview-source"){
+      exact(value,["action","pageId","confirmedPublicSource"]);
+      if(value.confirmedPublicSource!==true||typeof value.pageId!=="number"||!Number.isSafeInteger(value.pageId)||value.pageId<1)return fail(400,"Confirm a positive numeric public Commons page ID");
+      actual=await fetchCommonsStillByPageId(value.pageId);
+     }else{
+      exact(value,["action","candidate"]);
+      const candidate=obj(value.candidate);
+      if(typeof candidate.pageId!=="number"||!Number.isSafeInteger(candidate.pageId)||candidate.pageId<1)return fail(400,"Invalid candidate");
+      actual=await fetchReviewedCommonsStill(candidate as unknown as CommonsStillCandidate);
+     }
      const thumbnail=await sharp(actual.bytes,{limitInputPixels:24_000_000,failOn:"error"}).resize({width:1000,height:1000,fit:"inside",withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
      return json({candidate:actual.candidate,thumbnail:"data:image/jpeg;base64,"+thumbnail.toString("base64"),contentHash:actual.receipt.contentHash,reviewToken:seal(scope,{candidate:actual.candidate,contentHash:actual.receipt.contentHash,expiresAt:Date.now()+10*60*1000})});
     }
@@ -78,8 +85,9 @@ export async function POST(req:NextRequest){
    });
  }catch(e){
   if(e instanceof HttpError||e instanceof AuthoredSlidesError)return json({error:e.message},e.status);
+  if(e instanceof CommonsSourceError)return json({error:e.message,sourceCategory:e.category},502);
   if(e instanceof UploadConcurrencyError)return json({error:"Too many source requests in flight"},429);
   if(e instanceof StorageQuotaError)return json({error:"Workspace storage quota reached"},413);
-  return json({error:"Wikimedia source unavailable or changed. No unverified photo was imported."},502);
+  return json({error:"Wikimedia source unavailable or changed. No unverified photo was imported.",sourceCategory:"invalid"},502);
  }
 }
