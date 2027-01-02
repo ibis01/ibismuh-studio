@@ -28,7 +28,7 @@ import { isAuthoredNarratedDeck,isAuthoredCaptionedDeck,type AuthoredNarrationRo
 import { compileAuthoredSlideCaptions } from "./authored-slide-caption-contract";
 import {compilePhotoSignalDeckPlans} from "./authored-photo-signal-deck";
 import {compileGuidedDeckPlans} from "./authored-guided-flow-deck";
-import { makeMeasuredTake,recoverMeasuredParts,retimedDeck,measuredTakeKey,type MeasuredTake } from "./authored-slide-measured-retime";
+import { makeMeasuredTake,recoverMeasuredParts,retimedDeck,measuredTakeKey,measuredRetimeEligible,type MeasuredTake } from "./authored-slide-measured-retime";
 import type { StudioRenderTx } from "./studio-render-queue";
 const hash=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
 const rate=48000;
@@ -170,7 +170,7 @@ async function decodeMeasuredTake(video:Video,deck:AuthoredNarratedDeck,j:Job,al
 }
 export async function getMeasuredRetime(video:Video,expectedFingerprint:unknown,expectedTake:unknown){
  requireEditor();requireCurrentAuthoredSlide(video);const deck=deckFor(video);
- if(deck.version!==5||deck.fingerprint!==expectedFingerprint||video.authoredSlideNarrationJson)return refuse("Measured retime deck changed",409);
+ if(!measuredRetimeEligible(deck)||deck.fingerprint!==expectedFingerprint||video.authoredSlideNarrationJson)return refuse("Measured retime deck changed",409);
  const j=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",status:"done",resultJson:{not:null}},orderBy:{createdAt:"desc"}});
  if(!j)return refuse("No measured retime take",409);const {take}=await decodeMeasuredTake(video,deck,j);
  if(take.fingerprint!==expectedTake)return refuse("Measured retime receipt changed",409);
@@ -180,7 +180,7 @@ export async function authoredNarrationState(video:Video):Promise<AuthoredSlides
  const deck=deckFor(video),job=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",payload:{startsWith:'{"authoredNarration":'}},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{status:true,error:true,progress:true,label:true}});
  await verifyAuthoredDeckImages(deck,job?.status!=="pending"&&job?.status!=="running");
  const resolved=await resolveNarration(video,deck),r=resolved?.receipt;if(r)await verifiedBytes(r);
- const measuredJob=deck.version===5&&!r?await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",status:"done",resultJson:{not:null}},orderBy:{createdAt:"desc"}}):null;
+ const measuredJob=measuredRetimeEligible(deck)&&!r?await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",status:"done",resultJson:{not:null}},orderBy:{createdAt:"desc"}}):null;
  const measured=measuredJob&&measuredJob.userId===assertCtx("measured narration").userId?await decodeMeasuredTake(video,deck,measuredJob):null;
  const captions=isAuthoredCaptionedDeck(deck)&&r?.approval?{...compileAuthoredSlideCaptions(deck,r.rows,r.receipt),srtUrl:`/api/videos/${video.id}/authored-slides/narration/captions`}:null;
  return {narration:r&&resolved?{fingerprint:resolved.fingerprint,receipt:r.receipt,approved:!!r.approval,voice:r.voice,rows:r.rows,audioUrl:`/api/videos/${video.id}/authored-slides/narration/audio`,...(resolved.inherited?{inheritedFromVideoId:resolved.sourceVideo.id}:{})}:null,job,...(measured?{retimeRequired:{fingerprint:measured.take.fingerprint,rows:measured.take.rows.map(({sceneRef,oldMs,nextMs,sourceSamples})=>({sceneRef,oldMs,nextMs,measuredMs:Math.ceil(sourceSamples*1000/measured.take.sampleRate)}))}}:{}),...(isAuthoredCaptionedDeck(deck)?{captions}:{})};
@@ -263,9 +263,9 @@ export async function runAuthoredNarrationJob(videoId:string,raw:unknown){
    let parts:readonly TtsResult[];
    if(payload.version===2){
      const source=await db.video.findUnique({where:{id:payload.sourceVideoId,organizationId:ctx.organizationId}}),sourceJob=await db.job.findUnique({where:{id:payload.sourceJobId}});
-     if(!source||!sourceJob||deck.version!==5||authoredSlideLineage(video).parentId!==source.id||authoredSlideLineage(source).rootId!==authoredSlideLineage(video).rootId)return refuse("Measured retime lineage changed",409);
+     if(!source||!sourceJob||!measuredRetimeEligible(deck)||authoredSlideLineage(video).parentId!==source.id||authoredSlideLineage(source).rootId!==authoredSlideLineage(video).rootId)return refuse("Measured retime lineage changed",409);
      const original=deckFor(source),recovered=await decodeMeasuredTake(source,original,sourceJob);
-     if(original.version!==5||recovered.take.fingerprint!==payload.sourceTakeFingerprint||retimedDeck(original,recovered.take.rows).fingerprint!==deck.fingerprint)return refuse("Measured retime revision changed",409);
+     if(!measuredRetimeEligible(original)||recovered.take.fingerprint!==payload.sourceTakeFingerprint||retimedDeck(original,recovered.take.rows).fingerprint!==deck.fingerprint)return refuse("Measured retime revision changed",409);
      parts=recovered.parts;
    }else{
      const existing=await db.job.findUnique({where:{id:lease.jobId}});
