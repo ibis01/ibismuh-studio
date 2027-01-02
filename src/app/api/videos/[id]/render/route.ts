@@ -10,7 +10,7 @@ import { parseScenes, storyboardComplete } from "@/lib/ibismuh/story";
 
 const digestOf = (input: string) =>
   createHash("sha256").update(input, "utf8").digest("hex").slice(0, 16);
-import { runRenderJob, runWhiteboardJob, runGraphicsJob, type RenderJobOptions } from "@/lib/ibismuh/video-jobs";
+import { runRenderJob, runGraphicsJob, type RenderJobOptions } from "@/lib/ibismuh/video-jobs";
 import { renderStaleness, parseRenderManifest } from "@/lib/ibismuh/render-assembly";
 import { resolveMusicForVideo, isMusicEnabledForVideo, musicBedActive } from "@/lib/ibismuh/music";
 import { docMusicPick, resolveDeliveryQuality, resolveBurnSubtitles } from "@/lib/ibismuh/studio-doc";
@@ -19,9 +19,7 @@ import { getApprovedAudioMap } from "@/lib/ibismuh/director-plan";
 import { sanitizeTransition } from "@/lib/ibismuh/transitions";
 import { resolveUserPlan, hasCredits, RENDER_ESTIMATE_MICRO, planSupportsResolution, microToCredits } from "@/lib/ibismuh/billing";
 import { gateTierRequest, gateTierRenderQuota } from "@/lib/ibismuh/tier-limits";
-import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
-import { validateWhiteboardProject } from "@/lib/ibismuh/whiteboard/storyboard";
-import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
+import { admitWhiteboardRender } from "@/lib/ibismuh/whiteboard/render-admission";
 import { parseGraphicsDoc } from "@/lib/ibismuh/graphics/types";
 import { assertGraphicsBudget } from "@/lib/ibismuh/graphics/preflight";
 import { measureGraphicsVoMs } from "@/lib/ibismuh/graphics/vo-ms";
@@ -159,6 +157,16 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     );
 
   const body = await req.json().catch(() => ({}));
+  const bodyMode = typeof body?.mode === "string" ? body.mode : null;
+  const lane = resolveRenderLane(bodyMode, video.renderMode);
+  if (lane.lane === "whiteboard") {
+    // This generic endpoint has always queued a FULL Whiteboard render.
+    // Reject Story preview shape instead of silently exempting a full render
+    // from daily quota. The native sceneId preview has its own route.
+    if (body && typeof body === "object" && ["sceneLimit","sceneIndex","boundaryAfter","sceneId"].some(k=>Object.hasOwn(body,k)))
+      return NextResponse.json({error:"Whiteboard scene previews use the Whiteboard render route with sceneId.",code:"wb_full_render_scope"},{status:400});
+    return admitWhiteboardRender(id,auth.ctx,{},lane.pinRenderMode==="whiteboard"?video.renderMode:undefined);
+  }
 
   // Phase 9 — PER-TIER RENDER ADMISSION (tier-limits.ts — read its header for
   // the full law). THE SEAM: this gate runs before the lane contract below
@@ -208,48 +216,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   // row's renderMode (the standing truth), persist any pin BEFORE
   // admission so the engine lane, the job replay and every subsequent
   // bare caller agree, then dispatch.
-  const bodyMode = typeof body?.mode === "string" ? body.mode : null;
-  const lane = resolveRenderLane(bodyMode, video.renderMode);
   if (lane.pinRenderMode)
     await db.video.update({
       where: { id },
       data: { renderMode: lane.pinRenderMode },
     });
-
-  // S87 slice 3 — THE SHARED PATH. A whiteboard video renders through its
-  // ENGINE lane: peer at the engine level (own planner, own renderer, own
-  // Studio), unified at the contract level (the engine emits timeline
-  // tracks; its render composes on the shared frame-quantized clock). The
-  // story-lane gates below do NOT apply — the whiteboard scaffold needs
-  // neither storyboard art nor the hasVoiceover flag (silent drafts are a
-  // legal render), and the engine renders natively at $0 (no generation
-  // API, so no credit gate). Scene previews stay on the Whiteboard
-  // Studio's own route (a full render is what "the render button" means).
-  if (lane.lane === "whiteboard") {
-    const doc = parseWhiteboardDoc(video.whiteboardProject);
-    if (!doc)
-      return NextResponse.json(
-        { error: "No whiteboard project yet — scaffold one in the Whiteboard Studio first" },
-        { status: 409 }
-      );
-    // Same gate the lane's own route applies — the validator's verbatim
-    // errors on click, not in a failed job card (and the SAME merged
-    // library the render will see, per S69).
-    const { lib } = await loadVideoLibrary(id);
-    const { project, errors } = validateWhiteboardProject(doc.project, lib.libraryIndex);
-    if (!project)
-      return NextResponse.json(
-        { error: "The whiteboard project is invalid — fix it in the Studio first", errors },
-        { status: 400 }
-      );
-
-    await db.video.update({ where: { id }, data: { error: null } });
-    const accepted = await startJob(id, "whiteboard", () => runWhiteboardJob(id, {}));
-    return NextResponse.json(
-      { accepted, generating: true, mode: "whiteboard", scope: "full" },
-      { status: accepted ? 202 : 200 }
-    );
-  }
 
   // S123 (G1) — THE GRAPHICS LANE (the whiteboard branch mirrored): peer
   // at the engine level (own doc, own renderer, own Studio), unified at

@@ -12,6 +12,7 @@ const {POST:createVideo}=await import("../src/app/api/videos/route");
 const {POST:workflow}=await import("../src/app/api/videos/[id]/whiteboard/workflow/route");
 const {GET,PUT}=await import("../src/app/api/videos/authored-slides/creation-draft/route");
 const {POST:renderWhiteboard}=await import("../src/app/api/videos/[id]/whiteboard/render/route");
+const {POST:renderGeneric}=await import("../src/app/api/videos/[id]/render/route");
 const {GET:readBoard,PUT:saveBoard}=await import("../src/app/api/videos/[id]/whiteboard/route");
 const {withCtx}=await import("../src/lib/ibismuh/tenant");
 const {put,remove}=await import("../src/lib/ibismuh/storage");
@@ -155,10 +156,26 @@ try{
     const readStage=()=>db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"audio"}});
     const initialAudio=await readStage(),initial=await db.video.findUniqueOrThrow({where:{id}});
     const render=()=>renderWhiteboard(req({},owner.cookie,root+"/whiteboard/render"),ctx);
+    const renderShared=(body:Record<string,unknown>={})=>renderGeneric(req(body,owner.cookie,root+"/render"),ctx);
+    // Both endpoints must honor the current guided approval wall.
+    await data(await workflow(req({action:"set-mode",mode:"guided"},owner.cookie,wfPath),ctx));
+    const guidedDedicated=await data(await render(),409);
+    const guidedShared=await data(await renderShared({mode:"whiteboard"}),409);
+    assert.equal(guidedShared.code,guidedDedicated.code);
+    assert.equal(guidedShared.code,"stage_locked");
+    assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,initial.whiteboardProject);
+    assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
+    await data(await workflow(req({action:"set-mode",mode:"automatic"},owner.cookie,wfPath),ctx));
+    for(const key of ["sceneLimit","sceneIndex","boundaryAfter","sceneId"]){
+      const refusal=await data(await renderShared({mode:"whiteboard",[key]:1}),400);
+      assert.equal(refusal.code,"wb_full_render_scope");
+    }
+    assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
     const deny=async()=>{
       const snapshot=await db.video.findUniqueOrThrow({where:{id}});
       const v=await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}});
       const r=await data(await render(),409);assert.equal(r.code,"wb_scene_audio_exceeds_clock");
+      const other=await data(await renderShared(),409);assert.equal(other.code,r.code);assert.equal(other.sceneId,r.sceneId);assert.equal(other.slotMs,r.slotMs);
       assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,snapshot.whiteboardProject);
       assert.equal((await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}})).revision,v.revision);
       assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
@@ -168,6 +185,7 @@ try{
     // Known source slot with no WAV refuses before any job.
     await withCtx(actorCtx,()=>remove(key(index)));
     const missing=await data(await preview("scene-"+index),409);assert.equal(missing.code,"wb_scene_audio_unavailable");
+    const missingFull=await data(await renderShared(),409);assert.equal(missingFull.code,"wb_scene_audio_unavailable");
     assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
     await putWav(index,measuredMs);
     assert.equal(whiteboardSceneWavIndex("scene-01"),1);assert.equal(whiteboardSceneWavIndex("scene-999"),999);
@@ -210,11 +228,12 @@ try{
     const counter={organizationId:owner.org,day};
     await db.tierRenderCounter.upsert({where:{organizationId_day:counter},create:{...counter,count:limit},update:{count:limit}});
     const refusedQuota=await data(await render(),429);assert.equal(refusedQuota.code,"tier_render_quota");
+    const refusedShared=await data(await renderShared(),429);assert.equal(refusedShared.code,"tier_render_quota");
     assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,initial.whiteboardProject);
     assert.equal((await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}})).revision,visualStage.revision);
     assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
     await db.tierRenderCounter.update({where:{organizationId_day:counter},data:{count:limit-1}});
-    const simultaneous=await Promise.all([render(),render()]);
+    const simultaneous=await Promise.all([render(),renderShared()]);
     assert.equal(simultaneous.filter(r=>r.status===202).length,1);
     assert.ok(simultaneous.every(r=>[200,202,409,429].includes(r.status)));
     assert.equal((await db.tierRenderCounter.findUniqueOrThrow({where:{organizationId_day:counter}})).count,limit);
@@ -228,6 +247,28 @@ try{
     assert.ok(revised.project.scenes[index-1].durationMs+revised.project.scenes[index-1].pauseBeforeNextMs>=measuredMs);
     const finalAudio=await readStage();assert.equal(finalAudio.revision,initialAudio.revision);assert.deepEqual(finalAudio.outputArtifacts,initialAudio.outputArtifacts);
     const jobs=await db.job.findMany({where:{organizationId:owner.org,kind:"whiteboard"}});assert.equal(jobs.length,1);assert.equal(jobs[0].status,"pending");assert.equal(jobs[0].attempts,0);
+    const bound=await db.whiteboardWorkflow.findUniqueOrThrow({where:{videoId:id}});const bindings=bound.jobBindings as Record<string,{stage:string}>;assert.equal(bindings[jobs[0].id]?.stage,"review");
+    // A valid no-workflow native board may switch from a Story submode to
+    // Whiteboard through generic full render. Missing board refusal never pins.
+    const manualVideo=await db.video.create({data:{organizationId:owner.org,topic:"Legacy manual native board fixture",title:"Legacy Whiteboard",niche:"Education",format:"story",renderMode:"kenburns",scenes:stored.scenes}});
+    try{
+      const manualCtx={params:Promise.resolve({id:manualVideo.id})},manualPath="/api/videos/"+manualVideo.id+"/render";
+      await data(await renderGeneric(req({mode:"whiteboard"},owner.cookie,manualPath),manualCtx),409);
+      assert.equal((await db.video.findUniqueOrThrow({where:{id:manualVideo.id}})).renderMode,"kenburns");
+      const manualProject={...board.project,scenes:[{id:"scene-1",narration:"A leaf.",durationMs:4000,background:"#ffffff",placements:[{assetId:"leaf-single",placement:{x:400,y:250,scale:2,rotateDeg:0}}],animations:[],camera:[]}]};
+      await db.video.update({where:{id:manualVideo.id},data:{whiteboardProject:JSON.stringify({rev:1,project:manualProject})}});
+      await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"editor"}});
+      const noQuota=await data(await renderGeneric(req({mode:"whiteboard"},owner.cookie,manualPath),manualCtx),429);
+      assert.equal(noQuota.code,"tier_render_quota");
+      assert.equal((await db.video.findUniqueOrThrow({where:{id:manualVideo.id}})).renderMode,"kenburns");
+      assert.equal(await db.job.count({where:{entityId:manualVideo.id,kind:"whiteboard"}}),0);
+      assert.equal((await db.tierRenderCounter.findUniqueOrThrow({where:{organizationId_day:counter}})).count,limit);
+      await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"owner"}});
+      const pinned=await data(await renderGeneric(req({mode:"whiteboard"},owner.cookie,manualPath),manualCtx),202);
+      assert.equal(pinned.mode,"whiteboard");assert.equal(pinned.scope,"full");
+      assert.equal((await db.video.findUniqueOrThrow({where:{id:manualVideo.id}})).renderMode,"whiteboard");
+      assert.equal(await db.job.count({where:{entityId:manualVideo.id,kind:"whiteboard"}}),1);
+    }finally{await db.job.deleteMany({where:{entityId:manualVideo.id}});await db.video.delete({where:{id:manualVideo.id}});}
     console.log("Measured PCM slots: exact mapped/missing/unmapped WAV semantics, 24fps preview quantization, native automatic extension, manual/stale/over-budget refusals, CAS, paired metered quota and preserved audio passed; no actual renderer execution.");
    }finally{
     await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"owner"}});
