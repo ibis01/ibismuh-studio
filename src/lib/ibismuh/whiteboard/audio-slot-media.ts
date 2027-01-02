@@ -36,7 +36,7 @@ export async function measuredWhiteboardWavs(videoId:string,scenes:WhiteboardPro
  const measured=new Map<string,number>(),local=voFilesFor(scenes,videoId);
  for(const scene of scenes){
   const wav=await standingWav(videoId,scene.id,expected,local);if(!wav)continue;
-  const bytes=wav.localPath?await fs.readFile(wav.localPath):await get(wav.key);
+  const bytes=wav.localPath?await fs.readFile(/*turbopackIgnore: true*/ wav.localPath):await get(wav.key);
   const ms=wavDurationSec(bytes)*1000;
   if(bytes.length!==wav.size||!Number.isFinite(ms)||ms<=0)throw unavailable(scene.id);
   measured.set(scene.id,ms);
@@ -50,7 +50,7 @@ export async function materializedWhiteboardWavs(videoId:string,scenes:Whiteboar
  for(const scene of scenes){
   const wav=await standingWav(videoId,scene.id,expected,local);if(!wav)continue;
   const file=wav.localPath??await materialize(wav.key);
-  if(!existsSync(file))throw unavailable(scene.id);
+  if(!existsSync(/*turbopackIgnore: true*/ file))throw unavailable(scene.id);
   files.set(scene.id,file);
  }
  return files;
