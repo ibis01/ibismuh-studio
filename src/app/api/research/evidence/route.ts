@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {requireUser} from "@/lib/ibismuh/tenant";
 import {hitSharedBucket} from "@/lib/ibismuh/shared-rate-limit";
-import {retrieveTopicEvidence,reviewTopicEvidence,verifyReviewedTopicEvidence,TopicEvidenceError} from "@/lib/ibismuh/topic-evidence";
+import {retrieveTopicEvidence,retrieveTopicEvidencePages,reviewTopicEvidence,verifyReviewedTopicEvidence,TopicEvidenceError} from "@/lib/ibismuh/topic-evidence";
 import {directAuthoredSlides} from "@/lib/ibismuh/authored-slide-direction";
 import {claimSceneMap} from "@/lib/ibismuh/topic-evidence-contract";
 import {AuthoredSlidesError} from "@/lib/ibismuh/authored-slides-source";
@@ -20,10 +20,11 @@ export async function POST(req:NextRequest){
  try{
   const raw=await bounded(req);if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new TopicEvidenceError("Invalid request");
   const {action,...body}=raw;
-  if(action==="retrieve"){
-   if(Object.keys(body).length!==2||!Object.hasOwn(body,"topic")||!Object.hasOwn(body,"approved"))throw new TopicEvidenceError("Invalid retrieval fields");
+  if(action==="retrieve"||action==="retrieve-pages"){
+   const fields=action==="retrieve"?["topic","approved"]:["topic","pageIds","approved"];
+   if(Object.keys(body).length!==fields.length||!fields.every(k=>Object.hasOwn(body,k)))throw new TopicEvidenceError("Invalid retrieval fields");
    const limit=await hitSharedBucket("topic-evidence:"+auth.ctx.organizationId,4);if(!limit.ok)return response({error:"Public evidence rate limit; try later"},429);
-   return response({snapshot:await retrieveTopicEvidence(body.topic,body.approved)});
+   return response({snapshot:action==="retrieve"?await retrieveTopicEvidence(body.topic,body.approved):await retrieveTopicEvidencePages(body.topic,body.pageIds,body.approved)});
   }
   if(action==="review"){
    const limit=await hitSharedBucket("topic-evidence-review:"+auth.ctx.organizationId,20);if(!limit.ok)return response({error:"Evidence review rate limit; try later"},429);
@@ -38,5 +39,5 @@ export async function POST(req:NextRequest){
    return response({draft,sceneClaims:claimSceneMap(verified,draft.rows)});
   }
   throw new TopicEvidenceError("Unknown evidence action");
- }catch(e){return response({error:e instanceof TopicEvidenceError||e instanceof AuthoredSlidesError?e.message:"Evidence operation failed safely"},e instanceof TopicEvidenceError||e instanceof AuthoredSlidesError?e.status:503);}
+ }catch(e){return response({error:e instanceof TopicEvidenceError||e instanceof AuthoredSlidesError?e.message:"Evidence operation failed safely",...(e instanceof TopicEvidenceError&&e.sourceCategory?{sourceCategory:e.sourceCategory}:{})},e instanceof TopicEvidenceError||e instanceof AuthoredSlidesError?e.status:503);}
 }
