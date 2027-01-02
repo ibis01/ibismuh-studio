@@ -1,0 +1,218 @@
+# DISABLED PROPOSAL. Never publish until owner approves exact base, claims and ONE request.
+name: One-shot local Whiteboard illustration preview
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - '.github/workflows/qualify-local-illustration-preview.yml'
+      - 'scripts/qualify-illustration-preview.mts'
+      - 'scripts/camera-obscura-claims.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: local-illustration-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/local-preview-camera-obscura-20270102-r1' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      STUDIO_PROOF_BASE_SHA: 80a717681f33bd6b7d315d1940b6953db981a007
+      STUDIO_PROOF_CREATOR_REVIEW_APPROVED: 1
+      NEXT_TELEMETRY_DISABLED: '1'
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      IBISMUH_STUDIO_EMAIL_MODE: console
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '1'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+      IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS: '1'
+      IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST: 127.0.0.1
+      OLLAMA_MODEL: qwen2.5:7b-instruct-q4_K_M
+      OLLAMA_MANIFEST_SHA: 845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e
+      OLLAMA_RUNTIME_SHA: af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact approved parent and fresh private workspace
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$STUDIO_PROOF_BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$STUDIO_PROOF_CREATOR_REVIEW_APPROVED" = 1
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse HEAD^)" = "$STUDIO_PROOF_BASE_SHA"
+          test "$(git rev-list --count "$STUDIO_PROOF_BASE_SHA"..HEAD)" = 1
+          diff -u <(printf '%s\n' .github/workflows/qualify-local-illustration-preview.yml scripts/camera-obscura-claims.mjs scripts/qualify-illustration-preview.mts) <(git diff --name-only "$STUDIO_PROOF_BASE_SHA" HEAD | LC_ALL=C sort)
+          root="$(mktemp -d /tmp/studio-local-preview-XXXXXX)"
+          chmod 711 "$root"
+          mkdir -m 700 "$root/evidence" "$root/uploads"
+          printf '{"stage":"toolchain-preflight","complete":false,"qualityAccepted":false,"explicitGenerateRequests":0,"productionBase":"%s","appHead":"%s"}\n' "$STUDIO_PROOF_BASE_SHA" "$EXPECTED_HEAD" >"$root/evidence/receipt.json"
+          printf 'ROOT=%s\nDATABASE_URL=file:%s/studio.db\nIBISMUH_STUDIO_UPLOAD_ROOT=%s/uploads\nSTUDIO_PREVIEW_EVIDENCE_DIR=%s/evidence\n' "$root" "$root" "$root" "$root" >> "$GITHUB_ENV"
+          auth="$(openssl rand -hex 32)"
+          enc="$(openssl rand -hex 32)"
+          echo "::add-mask::$auth"; echo "::add-mask::$enc"
+          printf 'IBISMUH_STUDIO_AUTH_SECRET=%s\nIBISMUH_STUDIO_ENCRYPTION_KEY=%s\n' "$auth" "$enc" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Exact app, browser and resource preflight
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test "$(nproc)" -ge 4
+          for c in sudo iptables ip6tables curl tar zstd runuser python3; do command -v "$c" >/dev/null; done
+          # standard runner 4 CPU and 16GB; actual free bytes are authoritative.
+          test "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" -ge 9000000
+          test "$(df -B1 --output=avail "$ROOT" | tail -1 | tr -d ' ')" -ge 10500000000
+          # Cheap public drift check before 4.7GB model pull; this is not
+          # source approval. Normal authenticated signed retrieval still runs.
+          curl -fsSL --max-time 20 --retry 0 -A 'IbismuhStudioResearch/1.0 (https://github.com/ibis01/ibismuh-studio)' -G 'https://en.wikipedia.org/w/api.php' --data 'action=query&format=json&formatversion=2&generator=search&gsrsearch=Camera%20obscura&gsrnamespace=0&gsrlimit=2&prop=revisions%7Cextracts%7Cpageprops&rvprop=ids%7Ctimestamp&exintro=1&explaintext=1&exchars=1200&ppprop=disambiguation' -o "$ROOT/public-source-private.json"
+          node --input-type=module - <<'JS'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          import {source,sha} from "./scripts/camera-obscura-claims.mjs";
+          const pg=JSON.parse(fs.readFileSync(process.env.ROOT+"/public-source-private.json","utf8")).query.pages.filter(p=>p.title===source.title);
+          assert.equal(pg.length,1);const p=pg[0];
+          assert.equal(p.pageid,source.pageId);assert.equal(p.revisions[0].revid,source.revisionId);assert.equal(sha(p.extract),source.excerptSha256);
+          JS
+          npm ci
+          npm run db:push
+          npx playwright install chromium
+          npm run build >"$ROOT/build-private.log" 2>&1
+          ! grep -Fq 'Dynamic filesystem access' "$ROOT/build-private.log"
+          ! grep -Fq 'file convention is deprecated' "$ROOT/build-private.log"
+          # No full render, TTS, FFmpeg installation, provider-test or model preheat.
+          test "$(df -B1 --output=avail "$ROOT" | tail -1 | tr -d ' ')" -ge 8200000000
+          test "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" -ge 9000000
+          printf '{"cpus":%s,"availableMemKiB":%s,"freeDiskBytes":%s,"appBuilt":true}\n' "$(nproc)" "$(awk '/MemAvailable/ {print $2}' /proc/meminfo)" "$(df -B1 --output=avail "$ROOT" | tail -1 | tr -d ' ')" >"$ROOT/evidence/resource-preflight.json"
+      - name: Admit verified CPU Ollama runtime and model bytes
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          # Refuse tag drift BEFORE downloading model. The 858-byte registry manifest
+          # hash pins all layers; model weights are not sent anywhere.
+          curl -fsSL --max-time 25 --retry 0 -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' 'https://registry.ollama.ai/v2/library/qwen2.5/manifests/7b-instruct-q4_K_M' -o "$ROOT/evidence/model-manifest.json"
+          echo "$OLLAMA_MANIFEST_SHA  $ROOT/evidence/model-manifest.json" | sha256sum -c --strict -
+          curl -fsSL --max-time 240 --retry 0 'https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-amd64.tar.zst' -o "$ROOT/ollama.tar.zst"
+          echo "$OLLAMA_RUNTIME_SHA  $ROOT/ollama.tar.zst" | sha256sum -c --strict -
+          mkdir -m 755 "$ROOT/runtime"
+          tar --zstd -tf "$ROOT/ollama.tar.zst" >"$ROOT/runtime-members.txt"
+          # The official package contains multiple GPU libraries. Extract only
+          # binary and existing CPU-compatible lib/ollama files. No substitute.
+          python3 - "$ROOT/runtime-members.txt" "$ROOT/cpu-members.txt" <<'PY'
+          import pathlib,sys
+          rows=[]
+          for raw in pathlib.Path(sys.argv[1]).read_text().splitlines():
+              n=raw.removeprefix("./")
+              if n=="bin/ollama" or (n.startswith("lib/ollama/") and not n.endswith("/") and not any(x in n.lower() for x in ("cuda","rocm","vulkan","mlx","hip","nvidia"))):
+                  assert ".." not in n.split("/") and not n.startswith("/")
+                  rows.append(raw)
+          assert any(x.removeprefix("./")=="bin/ollama" for x in rows)
+          pathlib.Path(sys.argv[2]).write_text("\n".join(rows)+"\n")
+          PY
+          tar --zstd -xf "$ROOT/ollama.tar.zst" -C "$ROOT/runtime" -T "$ROOT/cpu-members.txt"
+          rm "$ROOT/ollama.tar.zst"
+          test -x "$ROOT/runtime/bin/ollama"
+          test "$(df -B1 --output=avail "$ROOT" | tail -1 | tr -d ' ')" -ge 6500000000
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin wb-preview-ollama
+          mkdir -m 700 "$ROOT/ollama-home" "$ROOT/models"
+          sudo chown wb-preview-ollama "$ROOT/ollama-home" "$ROOT/models"
+          # Minimal clean server env, no inherited auth, no cloud or GPU.
+          sudo runuser -u wb-preview-ollama -- env -i PATH=/usr/bin:/bin HOME="$ROOT/ollama-home" OLLAMA_MODELS="$ROOT/models" OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_MAX_QUEUE=1 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_VULKAN=0 CUDA_VISIBLE_DEVICES="" ROCR_VISIBLE_DEVICES="" "$ROOT/runtime/bin/ollama" serve >"$ROOT/ollama-private.log" 2>&1 &
+          echo $! >"$ROOT/ollama-launch.pid"
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 2 http://127.0.0.1:11434/api/version >"$ROOT/evidence/runtime-version.json"; then break; fi
+            sleep 1
+          done
+          python3 -c 'import json,sys;assert json.load(open(sys.argv[1]))["version"]=="0.40.26"' "$ROOT/evidence/runtime-version.json"
+          grep -Fq 'Ollama cloud disabled: true' "$ROOT/ollama-private.log"
+          # ONE model pull only, not an inference or preheat. Local server
+          # must use exact public digest; no retry/substitution on refusal.
+          timeout 480 env -i PATH=/usr/bin:/bin HOME="$ROOT" OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 "$ROOT/runtime/bin/ollama" pull "$OLLAMA_MODEL" >"$ROOT/pull-private.log" 2>&1
+          sudo python3 - "$ROOT/models" "$ROOT/evidence/model-manifest.json" <<'PY'
+          import pathlib,sys,json,hashlib
+          root=pathlib.Path(sys.argv[1]); expected=pathlib.Path(sys.argv[2]).read_bytes()
+          actual=(root/"manifests/registry.ollama.ai/library/qwen2.5/7b-instruct-q4_K_M").read_bytes()
+          assert actual==expected
+          m=json.loads(actual)
+          for d in [m["config"],*m["layers"]]:
+              digest=d["digest"].split(":")[1]; p=root/"blobs"/("sha256-"+digest)
+              assert p.stat().st_size==d["size"],p.name
+              with p.open("rb") as f: assert hashlib.file_digest(f,"sha256").hexdigest()==digest,p.name
+          PY
+          curl -fsS --max-time 5 http://127.0.0.1:11434/api/tags >"$ROOT/evidence/model-tags.json"
+          python3 - "$ROOT/evidence/model-tags.json" "$OLLAMA_MODEL" "$OLLAMA_MANIFEST_SHA" <<'PY'
+          import json,sys
+          rows=json.load(open(sys.argv[1]))["models"]
+          assert len(rows)==1 and rows[0]["name"]==sys.argv[2] and rows[0]["digest"].removeprefix("sha256:")==sys.argv[3]
+          PY
+          curl -fsS --max-time 5 http://127.0.0.1:11434/api/ps | python3 -c 'import json,sys;assert json.load(sys.stdin)["models"]==[]'
+          # Independent kernel on-runner egress guard: Ollama uid can only
+          # communicate over loopback. App/GitHub artifact network unaffected.
+          uid="$(id -u wb-preview-ollama)"
+          sudo iptables -I OUTPUT 1 -m owner --uid-owner "$uid" ! -o lo -j REJECT
+          sudo ip6tables -I OUTPUT 1 -m owner --uid-owner "$uid" ! -o lo -j REJECT
+          sudo iptables -C OUTPUT -m owner --uid-owner "$uid" ! -o lo -j REJECT
+          sudo ip6tables -C OUTPUT -m owner --uid-owner "$uid" ! -o lo -j REJECT
+          printf '{"runtimeSha":"%s","manifestSha":"%s","allLayersVerified":true,"cloudDisabledLogged":true,"localOnlyEgressV4V6":true,"noLoadedModelsBeforeCall":true,"paidKeys":false}\n' "$OLLAMA_RUNTIME_SHA" "$OLLAMA_MANIFEST_SHA" >"$ROOT/evidence/runtime-admission.json"
+          echo STUDIO_PROOF_LOCAL_RUNTIME_ADMITTED=1 >> "$GITHUB_ENV"
+      - name: Run exactly one normal authenticated illustration preview
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          PORT=3107 HOSTNAME=127.0.0.1 node .next/standalone/server.js >"$ROOT/studio-private.log" 2>&1 &
+          echo $! > "$ROOT/studio.pid"
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3107/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS --max-time 3 http://127.0.0.1:3107/api/health >/dev/null
+          # This script calls ONLY the ordinary authenticated Create/guided
+          # workflow, one generate-illustration-preview and read-only validation.
+          # It saves sanitized response and actual frame before strict audit.
+          node --import tsx scripts/qualify-illustration-preview.mts
+      - name: Observe actual local request count and preserve result before final audit
+        if: always() && env.ROOT != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=0
+          if [ -f "$ROOT/ollama-private.log" ]; then
+            # The server logs include request lines only below, never prompt,
+            # private logs, credentials or model-layer bytes.
+            grep -E 'POST[[:space:]]+"/v1/chat/completions"' "$ROOT/ollama-private.log" >"$ROOT/evidence/local-chat-request-lines.txt" || true
+            count="$(wc -l <"$ROOT/evidence/local-chat-request-lines.txt")"
+            printf '{"localChatRequestsObserved":%s,"noRetry":%s}\n' "$count" "$([ "$count" -le 1 ] && echo true || echo false)" >"$ROOT/evidence/dispatch-audit.json"
+            test "$count" -le 1 || stage=1
+            if [ -f "$ROOT/evidence/runtime-admission.json" ]; then
+              uid="$(id -u wb-preview-ollama)"
+              sudo iptables -C OUTPUT -m owner --uid-owner "$uid" ! -o lo -j REJECT || stage=1
+              sudo ip6tables -C OUTPUT -m owner --uid-owner "$uid" ! -o lo -j REJECT || stage=1
+            fi
+            # Successful candidate MUST have exactly one native local chat.
+            if python3 -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1])).get("complete"))' "$ROOT/evidence/receipt.json"; then
+              test "$count" -eq 1 || stage=1
+            fi
+          fi
+          test "$stage" -eq 0
+      - uses: actions/upload-artifact@v7
+        if: always() && env.ROOT != ''
+        with:
+          name: camera-obscura-local-preview-sanitized
+          path: ${{ env.STUDIO_PREVIEW_EVIDENCE_DIR }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Stop disposable local processes
+        if: always() && env.ROOT != ''
+        run: |
+          if [ -f "$ROOT/studio.pid" ]; then kill "$(cat "$ROOT/studio.pid")" || true; fi
+          if id wb-preview-ollama >/dev/null 2>&1; then sudo pkill -TERM -u wb-preview-ollama || true; fi
+          # Ephemeral runner discarded; leave egress fence in place until teardown.
