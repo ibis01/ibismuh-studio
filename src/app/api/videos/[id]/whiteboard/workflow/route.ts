@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/ibismuh/tenant-db";
-import { requireUser } from "@/lib/ibismuh/tenant";
+import { requireUser,sessionIdFromRequest } from "@/lib/ibismuh/tenant";
 import { log } from "@/lib/ibismuh/log";
 import {
   WorkflowError,
   applyFallbackScript,
   approveStageById,
+  previewReviewedIllustration,
   ensureWorkflow,
   getWorkflowView,
   guardStageRun,
@@ -104,6 +105,35 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       case "run-automatic": {
         const run = await runApprovalFreeStages(id, userId, { sourceDirected: true });
         result = { automaticRun: run };
+        break;
+      }
+      case "validate-illustration-preview": {
+        if(Object.keys(body).length!==3||typeof body.previewContext!=="string"||!/^[a-f0-9]{64}$/.test(body.previewContext))return NextResponse.json({error:"Invalid preview context"},{status:400});
+        const scope=body.scope as Record<string,unknown>|null|undefined;
+        if(!scope||typeof scope!=="object"||Array.isArray(scope)||scope.kind!=="preview"||Object.keys(scope).length!==3||typeof scope.startIndex!=="number"||!Number.isInteger(scope.startIndex)||scope.startIndex<1||scope.startIndex>16||typeof scope.count!=="number"||!Number.isInteger(scope.count)||scope.count<1||scope.count>2)return NextResponse.json({error:"Choose one or two reviewed beats"},{status:400});
+        const sessionIdentity=await sessionIdFromRequest(req);
+        if(!sessionIdentity)return NextResponse.json({error:"Browser session required for illustration previews"},{status:403});
+        await previewReviewedIllustration(id,undefined,{kind:"preview",startIndex:scope.startIndex,count:scope.count},false,body.previewContext,sessionIdentity);
+        return NextResponse.json({valid:true});
+      }
+      case "generate-illustration-preview": {
+        if(Object.keys(body).some(k=>!["action","scope"].includes(k)))return NextResponse.json({error:"Only preview scope is accepted"},{status:400});
+        const scope=body.scope as Record<string,unknown>|null|undefined;
+        if(!scope||typeof scope!=="object"||Array.isArray(scope)||scope.kind!=="preview"||Object.keys(scope).length!==3||typeof scope.startIndex!=="number"||!Number.isInteger(scope.startIndex)||scope.startIndex<1||scope.startIndex>16||typeof scope.count!=="number"||!Number.isInteger(scope.count)||scope.count<1||scope.count>2)return NextResponse.json({error:"Choose one or two reviewed beats"},{status:400});
+        const sessionIdentity=await sessionIdFromRequest(req);
+        if(!sessionIdentity)return NextResponse.json({error:"Browser session required for illustration previews"},{status:403});
+        result={semanticPreview:await previewReviewedIllustration(id,undefined,{kind:"preview",startIndex:scope.startIndex,count:scope.count},true,undefined,sessionIdentity)};
+        break;
+      }
+      case "preview-authored-illustration": {
+        if(Object.keys(body).some(k=>!["action","proposal","scope"].includes(k)))return NextResponse.json({error:"Unexpected illustration preview fields"},{status:400});
+        const scope=body.scope as Record<string,unknown>|null|undefined;
+        if(!scope||typeof scope!=="object"||Array.isArray(scope))return NextResponse.json({error:"Choose an exact preview scope"},{status:400});
+        if(scope.kind==="full"&&Object.keys(scope).length===1){
+          result={semanticPreview:await previewReviewedIllustration(id,body.proposal,{kind:"full"})};
+        }else if(scope.kind==="preview"&&Object.keys(scope).length===3&&typeof scope.startIndex==="number"&&Number.isInteger(scope.startIndex)&&scope.startIndex>=1&&scope.startIndex<=16&&typeof scope.count==="number"&&Number.isInteger(scope.count)&&scope.count>=1&&scope.count<=2){
+          result={semanticPreview:await previewReviewedIllustration(id,body.proposal,{kind:"preview",startIndex:scope.startIndex,count:scope.count})};
+        }else return NextResponse.json({error:"Choose a full reviewed plan or an exact one/two-beat preview"},{status:400});
         break;
       }
       case "record-run": {
