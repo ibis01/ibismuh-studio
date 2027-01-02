@@ -8,6 +8,8 @@ const mark="evidence-"+randomBytes(5).toString("hex"),secret=randomBytes(32).toS
 const {createPrisma}=await import("../src/lib/ibismuh/prisma-factory.mjs"),db=createPrisma();
 const {createSignedToken,SESSION_COOKIE}=await import("../src/lib/ibismuh/auth-token");
 const {POST}=await import("../src/app/api/research/evidence/route");
+const {POST:createVideo}=await import("../src/app/api/videos/route");
+const {POST:workflow}=await import("../src/app/api/videos/[id]/whiteboard/workflow/route");
 const {GET,PUT}=await import("../src/app/api/videos/authored-slides/creation-draft/route");
 const {blankPersonalCreation}=await import("../src/lib/ibismuh/personal-creation-draft-contract");
 const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
@@ -27,18 +29,27 @@ const fixtures=[
  {topic:"Fictional bridge",excerpt:"A model bridge in a fictional workshop rests on vertical supports, which transfer the weight of the deck to the floor. A wide deck allows two miniature carts to pass. A drawing of the crossing shows the supports and railing.",claims:["Imagine a little bridge model built at a demonstration bench, with the crossing surface raised above the ground below.","Upright pieces beneath the crossing carry its load down to the workshop floor rather than leaving the deck unsupported.","The model has enough width on its upper deck for two tiny carts to move past one another.","A sketch of the crossing can help the audience recognize each support and the barrier along the side.","Looking at the drawing and model together helps students identify the parts that keep this imaginary crossing stable."]},
  {topic:"Fictional plant growth",excerpt:"In an imaginary biology demonstration, a seed absorbs water before its root emerges. The young plant develops a stem and leaves as growth continues. Different light conditions can be compared by observing two seed trays.",claims:["The fictional plant lesson begins with a seed exposed to moisture so that water can enter the seed.","A root is among the first structures to appear as the imagined seed starts developing into a young plant.","Later, students can look for the stem and leaves as the emerging plant develops beyond its earliest stage.","Two separate trays provide an example of how students might compare young plants growing under different amounts of light.","This imaginary experiment encourages students to observe the changes in the plant over time rather than guess from one picture."]}
 ];
+const whiteboardClaims=[
+ ["Picture a bright star lighting a world in the distance.","A small moon moves around that world along its own orbit.","The moon can move between the bright star and the world.","This alignment can block light from reaching a small surface region.","A dark patch forms where the light is interrupted by the moon.","A viewer in that patch sees a change in the sky.","Viewers in separate places may see different parts of the star vanish.","The model helps explain how relative positions change what people see."],
+ ["A small bridge model stands above the floor at a workshop bench.","Upright supports beneath the deck transfer its load down to the floor.","The deck provides a crossing surface that rests on its supports.","Two tiny carts can pass on the wide crossing at the top.","A drawing can show the supports beneath the crossing very clearly.","The side barrier can also appear in a sketch of the model.","Students can compare their drawing with the small bridge on the bench.","The different parts of this model show how a crossing stays stable."],
+ ["The fictional plant lesson starts with a seed exposed to moisture.","Water can enter the seed at the start of this imaginary demonstration.","A root appears as the seed develops into a young plant.","Students can observe the stem and leaves as the plant grows.","Separate trays can hold young plants under different amounts of light.","The trays offer a way to compare growth in two light conditions.","The students can observe changes as time passes in this lesson.","A series of observations helps students compare plants instead of guessing."]
+];
 let transport=0,network=0,mode="ok";const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{network++;throw Error("No global network permitted");};
 __installTestTransport(async(url,init)=>{
- transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
+ transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.has("rvlimit"),false);assert.equal(u.searchParams.get("rvprop"),"ids|timestamp");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
  if(mode==="unavailable")return new Response(null,{status:503});if(mode==="redirect")return new Response(null,{status:302,headers:{Location:"https://example.test/unsafe"}});
  const f=fixtures.find(x=>x.topic===u.searchParams.get("gsrsearch"));assert.ok(f);
- return Response.json({query:{pages:[{ns:0,pageid:12,title:f.topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt}]}});
+ const first={ns:0,pageid:12,title:f.topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
+ const second={ns:0,pageid:13,title:f.topic+" second lead",revisions:[{revid:66,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
+ if(mode==="too-many-pages")return Response.json({query:{pages:[first,second,{...second,pageid:14}]}});
+ if(mode==="too-many-revisions")return Response.json({query:{pages:[{...first,revisions:[...first.revisions,...second.revisions]}]}});
+ return Response.json({query:{pages:[first,second]}});
 });
 try{
  const initial=transport;await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:false})),422);await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},viewer.cookie)),403);assert.equal(transport,initial);
  for(const [i,f] of fixtures.entries()){
   const {snapshot}=await data(await POST(req({action:"retrieve",topic:f.topic,approved:true})));
-  assert.equal(snapshot.kind,"retrieved-encyclopedia-excerpt");assert.equal(snapshot.sources[0].permalink,"https://en.wikipedia.org/w/index.php?oldid=65");
+  assert.equal(snapshot.kind,"retrieved-encyclopedia-excerpt");assert.deepEqual(snapshot.sources.map((x:{pageId:number;revisionId:number;permalink:string;id:string})=>[x.pageId,x.revisionId,x.permalink,x.id]),[[12,65,"https://en.wikipedia.org/w/index.php?oldid=65","wiki-12-65"],[13,66,"https://en.wikipedia.org/w/index.php?oldid=66","wiki-13-66"]]);
   const source=snapshot.sources[0],spans=completedEvidenceSpans(source.excerpt);
   const claims=f.claims.map((text,j)=>({sourceId:source.id,start:spans[j%spans.length].start,end:spans[j%spans.length].end,text}));
   const input={action:"review",topic:f.topic,snapshot,claims,reviewed:true};
@@ -55,6 +66,66 @@ try{
   const {review}=await data(await POST(req(input)));assert.equal(review.kind,"creator-reviewed-claims-not-fact-verified");assert.equal(review.script,f.claims.join(" "));
   const direct={action:"direct",topic:f.topic,script:review.script,aspect:"16:9",audience:"New students",purpose:"Explain a concept",contentPolicy:"standard",review};
   const {draft,sceneClaims}=await data(await POST(req(direct)));assert.equal(draft.rows.map((r:{narration:string})=>r.narration).join(" "),review.script);assert.deepEqual(sceneClaims,claimSceneMap(review,draft.rows));assert.equal(new Set(sceneClaims.flatMap((s:{claimIds:string[]})=>s.claimIds)).size,claims.length);
+  const wbClaims=whiteboardClaims[i].map((text,j)=>({sourceId:source.id,start:spans[j%spans.length].start,end:spans[j%spans.length].end,text}));
+  const wbReview=(await data(await POST(req({...input,claims:wbClaims})))).review;
+  const wbInput={topic:f.topic,niche:"Education",format:"story",renderMode:"whiteboard",lane:"whiteboard",reviewedEvidence:wbReview};
+  const beforeWb=await db.video.count({where:{organizationId:owner.org}});
+  if(i===0){
+   for(const [bad,who,status] of [
+     [{...wbInput,topic:"Changed topic"},owner.cookie,409],
+     [{...wbInput,reviewedEvidence:{...wbReview,script:"tampered"}},owner.cookie,409],
+     [wbInput,peer.cookie,409],[wbInput,foreign.cookie,409],[wbInput,viewer.cookie,403],
+     [{...wbInput,lane:"slides"},owner.cookie,400],
+   ] as const) await data(await createVideo(req(bad,who,"/api/videos")),status);
+   assert.equal(await db.video.count({where:{organizationId:owner.org}}),beforeWb);
+  }
+  if(i===0){
+    const rejected=await createVideo(req({...wbInput,reviewedEvidence:review},owner.cookie,"/api/videos"));
+    assert.equal(rejected.status,422,"Long unsupported claim refuses before create without truncation");
+    assert.equal(await db.video.count({where:{organizationId:owner.org}}),beforeWb);
+  }
+  const created=await data(await createVideo(req(wbInput,owner.cookie,"/api/videos")));
+  assert.equal(created.reviewedDraft,true);
+  const id=created.video.id;
+  const stored=await db.video.findUniqueOrThrow({where:{id}}),sceneRows=JSON.parse(stored.scenes??"[]");
+  assert.equal(stored.script,wbReview.script);assert.deepEqual(sceneRows.map((x:{narration:string})=>x.narration),whiteboardClaims[i]);
+  const genesis=await db.sceneRevision.findMany({where:{videoId:id}});
+  assert.equal(genesis.length,sceneRows.length);assert.ok(genesis.every(g=>g.version===1&&g.changeKind==="epoch"&&g.origin==="reviewed-whiteboard-create"));
+  const wf=await db.whiteboardWorkflow.findUniqueOrThrow({where:{videoId:id},include:{stages:true}});
+  const scriptStage=wf.stages.find(x=>x.stageId==="script");assert.ok(scriptStage);
+  const staged=scriptStage.outputArtifacts as Record<string,string>;
+  assert.deepEqual(JSON.parse(staged.reviewedReceipt),wbReview);
+  assert.deepEqual(JSON.parse(staged.reviewedSceneClaims).map((x:{sceneId:string;claimId:string})=>[x.sceneId,x.claimId]),sceneRows.map((x:{id:string},index:number)=>[x.id,wbReview.claims[index].id]));
+  const wfPath="/api/videos/"+id+"/whiteboard/workflow";
+  const ctx={params:Promise.resolve({id})};
+  if(i===0){
+    await data(await workflow(req({action:"run-automatic"},peer.cookie,wfPath),ctx),409);
+    await data(await workflow(req({action:"run-automatic"},foreign.cookie,wfPath),ctx),404);
+    await db.video.update({where:{id},data:{script:"Changed source script."}});
+    await data(await workflow(req({action:"run-automatic"},owner.cookie,wfPath),ctx),409);
+    assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,null);
+    await db.video.update({where:{id},data:{script:stored.script}});
+  }
+  const run=await data(await workflow(req({action:"run-automatic"},owner.cookie,wfPath),ctx));
+  assert.ok(run.automaticRun.ran.some((x:{stage:string})=>x.stage==="visuals"),JSON.stringify(run.automaticRun));
+  const boarded=await db.video.findUniqueOrThrow({where:{id}});
+  assert.ok(boarded.whiteboardProject);
+  const board=JSON.parse(boarded.whiteboardProject);
+  assert.deepEqual(board.project.scenes.map((x:{narration:string})=>x.narration),whiteboardClaims[i]);
+  assert.equal(await db.job.count({where:{organizationId:owner.org}}),0);
+  if(i===0){
+    // A deliberate manual re-record must lose current reviewed authority;
+    // downstream state is visibly invalidated, never silently reapproved.
+    await db.video.update({where:{id},data:{script:"New manual source after creator review."}});
+    await data(await workflow(req({action:"record-run",stage:"script"},owner.cookie,wfPath),ctx));
+    const edited=await db.whiteboardWorkflow.findUniqueOrThrow({where:{videoId:id},include:{stages:true}});
+    const editedScript=edited.stages.find(x=>x.stageId==="script");
+    assert.ok(editedScript);
+    assert.equal((editedScript.outputArtifacts as Record<string,string>).reviewedReceipt,undefined);
+    assert.equal(edited.stages.find(x=>x.stageId==="storyboard")?.status,"REVISION_REQUIRED");
+  }
+  await db.whiteboardWorkflow.delete({where:{id:wf.id}});
+  await db.video.delete({where:{id}});
   if(i===0){
    await data(await POST(req({...direct,script:"Unsupported model-generated claim."})),409);
    await data(await POST(req({...direct,review:{...review,script:"tampered"}})),409);
@@ -66,7 +137,12 @@ try{
    assert.ok(stale.warning);assert.equal((await data(await GET(req(null,owner.cookie,endpoint,"GET")))).draft.director.reviewedEvidence,null);
   }
  }
- assert.equal(transport,initial+3);mode="unavailable";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="redirect";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);assert.equal(transport,initial+5);assert.equal(network,0);
+ const classicInput={topic:"Fictional manual classic",format:"script",renderMode:"kenburns",lane:"classic",script:"An ordinary manual narration remains unchanged.",approved:true};
+ const classic=await data(await createVideo(req(classicInput,owner.cookie,"/api/videos")));
+ assert.equal(classic.video.script,classicInput.script);assert.equal(classic.reviewedDraft,undefined);
+ assert.equal(await db.whiteboardWorkflow.count({where:{videoId:classic.video.id}}),0);
+ await db.video.delete({where:{id:classic.video.id}});
+ assert.equal(transport,initial+3);mode="unavailable";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="redirect";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-pages";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-revisions";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),422);assert.equal(transport,initial+7);assert.equal(network,0);
  const where={organizationId:{in:orgs}};assert.equal(await db.video.count({where}),0);assert.equal(await db.job.count({where}),0);assert.equal(await db.usageRecord.count({where}),0);assert.equal(await db.spendReservation.count({where}),0);
- console.log("Topic evidence: 3 unrelated authenticated fixture topics, exact reviewed scripts and claim-to-scene mappings; consent, source/scope/actor/span/script and duplicate tamper refused; verified private draft roundtrip; no model/provider/job/video/spend.");
+ console.log("Topic evidence: 3 unrelated authenticated fixture topics, exact reviewed scripts and claim-to-scene mappings; consent, source/scope/actor/span/script and duplicate tamper refused; verified private draft roundtrip; exact reviewed Whiteboard creation + native scene plan and refusal; no model/provider/job/render/spend.");
 }finally{__installTestTransport(null);globalThis.fetch=oldFetch;await db.organization.deleteMany({where:{id:{in:orgs}}});await db.user.deleteMany({where:{id:{in:users}}});await db.$disconnect();}

@@ -1726,7 +1726,19 @@ async function openaiTts(
     );
   }
 
-  const voice = sanitizeVoice("openai", req.voice, model);
+  // This wire format serves several providers; Kokoro has its own raw stock
+  // identifiers, not OpenAI's aliases. Never silently substitute a different
+  // voice when a creator explicitly chose one of these local stock voices.
+  // Keep the historical OpenAI-compatible behavior for all other providers.
+  let voice: string;
+  if (config.provider === "kokoro") {
+    if (!KOKORO_VOICES.some((candidate) => candidate.id === req.voice)) {
+      throw new Error("Choose an exact supported Kokoro stock voice in Settings before generating narration");
+    }
+    voice = req.voice;
+  } else {
+    voice = sanitizeVoice("openai", req.voice, model);
+  }
   const speed = Math.min(4, Math.max(0.25, req.speed || 1)); // OpenAI range
 
   const headers: Record<string, string> = {

@@ -19,7 +19,9 @@ const int=(x:unknown,min:number,max:number):number=>typeof x==="number"&&Number.
 const digest=(x:unknown)=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x)?x:fail("Invalid evidence digest");
 function iso(x:unknown){const s=text(x,30);if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(s)||!Number.isFinite(Date.parse(s)))fail("Invalid source date");return s;}
 export function publicEvidenceQuery(raw:unknown){const q=normalizeEvidenceText(text(raw,120,3));if(q.length<3||q.length>100||q.split(" ").length>12||!/^[\p{L}\p{N} -]+$/u.test(q))fail("Use a short public topic, not private text or a URL");return q;}
-export function topicEvidenceUrl(topic:string){const u=new URL(API);u.search=new URLSearchParams({action:"query",format:"json",formatversion:"2",generator:"search",gsrsearch:publicEvidenceQuery(topic),gsrnamespace:"0",gsrlimit:"2",prop:"revisions|extracts|pageprops",rvprop:"ids|timestamp",rvlimit:"1",exintro:"1",explaintext:"1",exchars:"1200",ppprop:"disambiguation"}).toString();return u;}
+// MediaWiki API:Revisions mode 1 returns the latest revision for each page;
+// explicit rvlimit is for single-page mode (https://www.mediawiki.org/wiki/API:Revisions).
+export function topicEvidenceUrl(topic:string){const u=new URL(API);u.search=new URLSearchParams({action:"query",format:"json",formatversion:"2",generator:"search",gsrsearch:publicEvidenceQuery(topic),gsrnamespace:"0",gsrlimit:"2",prop:"revisions|extracts|pageprops",rvprop:"ids|timestamp",exintro:"1",explaintext:"1",exchars:"1200",ppprop:"disambiguation"}).toString();return u;}
 export function parseTopicEvidenceResponse(raw:unknown):TopicEvidenceSource[]{
  const root=object(raw);if(root.error)fail("Public evidence search refused or unavailable",503);
  const pages=root.query===undefined?[]:object(root.query).pages;

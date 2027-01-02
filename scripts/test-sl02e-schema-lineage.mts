@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {restoreAuthMembershipPredecessor,verifySL02DAuthFixtureLineage,restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
+import {restoreAuthMembershipPredecessor,verifySL02DAuthFixtureLineage,verifySL02DHeadlineDirectionLineage,restoreLntB3aPredecessor,verifySL02JSchemaLineage,verifySL02EProjectionLineage,verifySL02J5LockLineage,verifySL02DV8SourceLineage} from "./lib/sl02e-frozen-schema-lineage";
 import {reverseReviewedDependency206Lock,PRE_DEP206_J5_SHA256,SL02_DEP206_SHA256} from "./lib/sl02e-dependency-lineage-206";
 const schema=readFileSync("prisma/schema.sqlite.prisma","utf8"),projection=readFileSync("scripts/sl02e-tuning-projection.mts","utf8");
 const original="e2ae02e2ea29f6a531c30ee43aa0f993894ffb7f33d178242298ce0e711caeeb";
@@ -70,3 +70,11 @@ const baselineFixture=readFileSync("scripts/sl02d-tuning-baseline.mts","utf8"),b
 assert.equal(verifySL02DAuthFixtureLineage(baselineFixture,baselineFixtureSha).originalSha256,baselineFixtureSha);
 assert.throws(()=>verifySL02DAuthFixtureLineage(baselineFixture.replace("organizationId:org.id,jti:","jti:"),baselineFixtureSha),/Unreviewed/);
 assert.throws(()=>verifySL02JSchemaLineage(schema.replace("membershipId   String?","membershipId   String"),original),/Unreviewed/);
+
+const direction=readFileSync("src/lib/ibismuh/authored-slide-direction.ts","utf8"),headlineHelper=readFileSync("src/lib/ibismuh/authored-slide-direction-headline.ts","utf8");
+const directionSha="d24f1ff8bff618ca676019f053ec2bb94612b27c9d25ab38b71516d31bcf8dea";
+assert.equal(verifySL02DHeadlineDirectionLineage(direction,headlineHelper,directionSha).originalSha256,directionSha);
+assert.throws(()=>verifySL02DHeadlineDirectionLineage(direction+"\n// unreviewed",headlineHelper,directionSha),/Unreviewed headline direction source/);
+assert.throws(()=>verifySL02DHeadlineDirectionLineage(direction,headlineHelper+"\n// unreviewed",directionSha),/Unreviewed headline helper/);
+assert.throws(()=>verifySL02DHeadlineDirectionLineage(direction,headlineHelper,"0".repeat(64)),/Unexpected frozen/);
+console.log("SL02E exact reversible headline lineage PASS; frozen receipt and parser unchanged, helper and direction tampering refused");

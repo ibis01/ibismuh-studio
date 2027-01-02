@@ -90,10 +90,47 @@ try{
  // sends exactly one hermetic POST, even redirects/429. No shared cache.
  for(const [failure,status] of [["307",502],["bad",502]] as const){mode=failure;const before=captures.length;assert.equal((await up(c.token,"af_bella")).status,status);assert.equal(captures.length,before+1);}
  mode="ok";await expectWav(await down(c.token,"af_heart"));await expectWav(await down(c.token,"af_heart"));mode="429";assert.equal((await up(c.token,"af_bella")).status,429);assert.equal(captures.length,untouched+5);
+ // Production synthesis shares the OpenAI-compatible transport, but the
+ // selected Kokoro stock voice must not be rewritten to the OpenAI catalog.
+ // Real saved tenant config + production adapter, hermetic transport only.
+ const {withCtx}=await import("../src/lib/ibismuh/tenant");
+ const {ttsSynthesize}=await import("../src/lib/ibismuh/providers/tts");
+ const {OPENAI_VOICES}=await import("../src/lib/ibismuh/providers/registry");
+ const ctx={userId:a.id,organizationId:a.org,role:"owner" as const};
+ const productionWire:{model:string;voice:string}[]=[];
+ __installTestTransport(async(raw,init)=>{
+   assert.equal(String(raw),"http://127.0.0.1:8880/v1/audio/speech");
+   assert.equal(init?.method,"POST");
+   assert.equal(new Headers(init?.headers as HeadersInit).has("authorization"),false);
+   const body=JSON.parse(String(init?.body));
+   assert.equal(body.input,"Fictional production narration");assert.equal(body.response_format,"wav");
+   productionWire.push({model:body.model,voice:body.voice});
+   return new Response(new Uint8Array(pcm),{headers:{"content-type":"audio/wav"}});
+ });
+ const spoken="Fictional production narration";
+ for(const voice of KOKORO_HTTP_STOCK_IDS){
+   const wav=await withCtx(ctx,()=>ttsSynthesize({input:spoken,voice,speed:1}));
+   assert.deepEqual(wav,pcm);
+ }
+ assert.deepEqual(productionWire,KOKORO_HTTP_STOCK_IDS.map(voice=>({model:"kokoro",voice})));
+ const beforeRejected=productionWire.length;
+ for(const voice of ["alloy","unknown"," am_michael ","AM_MICHAEL","kokoro:am_michael"]){
+   await assert.rejects(withCtx(ctx,()=>ttsSynthesize({input:spoken,voice,speed:1})),/Kokoro|Installed local voice/);
+ }
+ assert.equal(productionWire.length,beforeRejected,"Unknown or direct-local voices must not dispatch");
+ // Preserve historical OpenAI stock sanitization and transport exactly.
+ const openAiFixture={provider:"openai" as const,model:"gpt-4o-mini-tts",baseUrl:initial.baseUrl};
+ for(const voice of [OPENAI_VOICES[0].id,"unknown"]){
+   await withCtx(ctx,()=>ttsSynthesize({input:spoken,voice,speed:1},openAiFixture));
+ }
+ assert.deepEqual(productionWire.slice(beforeRejected),[
+   {model:"gpt-4o-mini-tts",voice:OPENAI_VOICES[0].id},
+   {model:"gpt-4o-mini-tts",voice:OPENAI_VOICES[0].id},
+ ]);
  assert.equal(stray,0);assert.equal(await db.job.count(),0);assert.equal(await db.video.count(),0);assert.equal(await db.spendReservation.count(),0);
  // The existing starter meter records synthetic attempts asynchronously;
  // they are NOT real provider charges or verified concurrent attribution.
- console.log(JSON.stringify({actualAuthenticatedRoutes:true,upperVoices:13,lowerVoices:13,wireAttempts:captures.length,queuedRotationRefusedBeforeSend:true,actualDispatch:false,providerCharge:"not-measured",jobs:0,videoRows:0,spendReservations:0}));
+ console.log(JSON.stringify({actualAuthenticatedRoutes:true,upperVoices:13,lowerVoices:13,productionKokoroVoices:13,productionUnknownRefusals:5,openAiWirePreserved:true,wireAttempts:captures.length,productionWireAttempts:productionWire.length,queuedRotationRefusedBeforeSend:true,actualDispatch:false,providerCharge:"not-measured",jobs:0,videoRows:0,spendReservations:0}));
  // Let ordinary fixture-only fire-and-forget usage bookkeeping finish.
  await new Promise(r=>setTimeout(r,500));
 }finally{latch.release?.();if(queued)await queued.catch(()=>undefined);clear?.();globalThis.fetch=originalFetch;if(close)await close();rmSync(scratch,{recursive:true,force:true});}
