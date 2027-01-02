@@ -297,11 +297,13 @@ async function main(): Promise<void> {
     const renderRoute = fs.readFileSync("src/app/api/videos/[id]/render/route.ts", "utf8");
     const gateAt = renderRoute.indexOf("await gateTierRequest({");
     const laneAt = renderRoute.indexOf("resolveRenderLane(bodyMode");
-    ok(gateAt > 0 && laneAt > gateAt, "the render route gates BEFORE the lane contract dispatches");
-    const pinAt = renderRoute.indexOf("lane.pinRenderMode");
-    ok(pinAt > gateAt, "the render route gates BEFORE any write (a quota-refused click must not flip the render mode)");
+    const sharedAt=renderRoute.indexOf("return admitWhiteboardRender(");
+    ok(laneAt>0 && sharedAt>laneAt && gateAt>sharedAt,"generic render resolves the pure lane first, delegates Whiteboard before generic quota, and gates other lanes before dispatch");
+    const pinAt = renderRoute.indexOf("if (lane.pinRenderMode)");
+    ok(pinAt > gateAt, "the non-Whiteboard render route gates BEFORE its lane pin (a quota-refused click must not flip the render mode)");
     ok(renderRoute.includes("sceneScopedRender"), "the render route exempts the scene-scoped grammars from the daily quota (preview-class work)");
     ok(renderRoute.includes("tier: tierGate.tier"), "the render route resolves the tier ONCE and reuses it (one read per request)");
+    ok(renderRoute.includes('"sceneLimit","sceneIndex","boundaryAfter","sceneId"')&&renderRoute.indexOf("wb_full_render_scope")>laneAt&&renderRoute.indexOf("wb_full_render_scope")<sharedAt,"generic Whiteboard refuses Story and native preview flags before delegating a full render");
 
     const graphicsRoute = fs.readFileSync("src/app/api/videos/[id]/graphics/render/route.ts", "utf8");
     const fullAt = graphicsRoute.indexOf("---- the full render ----");
@@ -310,8 +312,15 @@ async function main(): Promise<void> {
     ok(gGateAt > 0 && gQuotaAt > fullAt && gQuotaAt > gGateAt, "the graphics route ceilings every POST and quotas ONLY the full-render branch (drafts are looks, not renders)");
 
     const whiteboardRoute = fs.readFileSync("src/app/api/videos/[id]/whiteboard/render/route.ts", "utf8");
-    ok(whiteboardRoute.includes('scope: "whiteboard"'), "the whiteboard route ceilings its lane");
-    ok(whiteboardRoute.includes("if (!sceneId)") && whiteboardRoute.indexOf("await gateTierRenderQuota({") > whiteboardRoute.indexOf("if (!sceneId)"), "the whiteboard route quotas only the FULL render (single-scene previews stay quota-free)");
+    const whiteboardAdmission=fs.readFileSync("src/lib/ibismuh/whiteboard/render-admission.ts","utf8");
+    ok(whiteboardRoute.includes("return admitWhiteboardRender(")&&renderRoute.includes("return admitWhiteboardRender("),"both Whiteboard HTTP entries share the same authenticated admission");
+    ok(whiteboardAdmission.includes('scope: "whiteboard"'), "the shared Whiteboard admission ceilings its lane");
+    const wbFullAt=whiteboardAdmission.indexOf("if (!sceneId)");
+    const wbQuotaAt=whiteboardAdmission.indexOf("await gateTierRenderQuota(");
+    const wbGuardAt=whiteboardAdmission.indexOf("await guardStageRun(");
+    const wbPinAt=whiteboardAdmission.indexOf("await tx.video.updateMany(");
+    ok(wbFullAt>0&&wbQuotaAt>wbFullAt&&wbQuotaAt>wbGuardAt&&whiteboardAdmission.includes("if(!timingReconciled)"),"Whiteboard quotas only full render after workflow and measured-audio guard; successful retime is not billed twice");
+    ok(wbPinAt>wbQuotaAt&&whiteboardAdmission.includes("if(changed.count!==1)")&&whiteboardAdmission.includes("db.$transaction"),"explicit Whiteboard pin is CAS-guarded in quota transaction after admission; refused/stale pin rolls back");
 
     const scriptRoute = fs.readFileSync("src/app/api/videos/[id]/script/route.ts", "utf8");
     const scriptGateAt = scriptRoute.indexOf('scope: "script"');
