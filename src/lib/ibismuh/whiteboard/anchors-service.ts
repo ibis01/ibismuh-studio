@@ -87,6 +87,15 @@ export async function computeWhiteboardAnchors(
 // The editor-side resolution + the process-local memo.
 // ---------------------------------------------------------------------------
 
+/** Shared exact story index mapping. Unnamed/manual ids have no implied
+ * narration source; never infer one from their position in the board. */
+export function whiteboardSceneWavIndex(sceneId:string):number|null {
+ const m=/^scene-(\d+)$/.exec(sceneId);
+ if(!m)return null;
+ const index=Number(m[1]);
+ return Number.isInteger(index)&&index>=1&&index<=999?index:null;
+}
+
 /** voFilesFor — the ONE scene→WAV mapping law both engine lanes ride (moved
  *  verbatim from video-jobs.ts): the scaffold names scenes `scene-<index>`
  *  after the STORY scene index — the only mapping the WAV layout
@@ -98,10 +107,8 @@ export function voFilesFor(
 ): Map<string, string> {
   const voFiles = new Map<string, string>();
   for (const scene of scenes) {
-    const m = /^scene-(\d+)$/.exec(scene.id);
-    if (!m) continue;
-    const index = Number(m[1]);
-    if (!Number.isInteger(index) || index < 1 || index > 999) continue;
+    const index=whiteboardSceneWavIndex(scene.id);
+    if(index===null)continue;
     const wav = path.join(videoDir(videoId), sceneWavFile(index));
     if (fs.existsSync(wav)) voFiles.set(scene.id, wav);
   }

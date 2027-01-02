@@ -30,11 +30,14 @@
 // their executor. Idempotent on retry by construction.
 
 import { db } from "@/lib/ibismuh/tenant-db";
+import {sha256Hex} from "../canonical";
 import { scaffoldWhiteboardProject, serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { validateWhiteboardProject, WB_BUDGETS, type WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
 import { ASSETS } from "./assets";
 import { loadVideoLibrary, listVideoUploads, saveVideoUpload, uploadCountWalls } from "./asset-store";
-import { prepareSourceSceneVisuals } from "./source-scaffold";
+import { prepareSourceSceneVisuals, type SourceSceneVisual } from "./source-scaffold";
+import {beatSceneEvents} from "./beat-plan";
+import {resolveQualityLaws} from "./quality-profile";
 import { buildGeometry } from "./timing";
 import { parseScenes } from "@/lib/ibismuh/story";
 import { reviewedWhiteboardPlan, reviewedWhiteboardBinding } from "./reviewed-topic-plan";
@@ -127,6 +130,7 @@ export async function runApprovalFreeStages(
       const current = reviewedWhiteboardBinding(plan.review,scenes,heads);
       if (working.reviewedBindingHash!==current.reviewedBindingHash || working.reviewedSceneClaims!==current.reviewedSceneClaims)
         throw Error("Review scene revisions changed");
+      return plan.review;
     } catch {
       throw new WorkflowError("wb_reviewed_source_stale","The creator-reviewed source or scene revision is no longer current. Review again or explicitly record a manual script stage before building visuals.",409);
     }
@@ -207,7 +211,7 @@ export async function runApprovalFreeStages(
           break;
         }
         case "visuals": {
-          await verifyWorkingReview(video,handle.state.stages.script.outputArtifacts);
+          const reviewed=await verifyWorkingReview(video,handle.state.stages.script.outputArtifacts);
           // The engine's native rule-table planner seam — the SAME deterministic
           // scaffold the Visuals stage endpoint uses ($0, no provider). Reused,
           // not reimplemented; the outcome records with the planner provenance.
@@ -225,7 +229,7 @@ export async function runApprovalFreeStages(
             ran.push({ stage, note: null });
             break;
           }
-          const sceneInputs=scenes.map((s)=>({index:s.index,title:s.title,narration:s.narration}));
+          const sceneInputs=scenes.map((s)=>({index:s.index,title:s.title,narration:s.narration,...(reviewed?{claimId:reviewed.claims[s.index-1].id}:{})}));
           // The normal workflow route opts into the source-directed method.
           // Explicit legacy callers and existing project choices stay intact.
           if(scenes.length>WB_BUDGETS.scenesPerProject) {
@@ -234,6 +238,8 @@ export async function runApprovalFreeStages(
           }
           let sourceOptions: Partial<Parameters<typeof scaffoldWhiteboardProject>[0]> = {};
           let admitted: Awaited<ReturnType<typeof loadVideoLibrary>> | undefined;
+          let relationVisuals: SourceSceneVisual[]=[];
+          let reviewedVisuals: SourceSceneVisual[]=[];
           if(opts.sourceDirected===true && opts.productionIntent!=="legacy"){
             if(!by){
               stop("visuals","wb_source_actor_missing","Sign in before creating source-directed assets.");
@@ -245,6 +251,8 @@ export async function runApprovalFreeStages(
               stop("visuals","wb_source_visual_unavailable",error instanceof Error?error.message:"Source-directed visual unavailable.");
               break;
             }
+            relationVisuals=[...prepared.visuals.values()].filter(v=>v.kind==="source-relation");
+            if(reviewed)reviewedVisuals=[...prepared.visuals.values()];
             // Authenticated per-video storage is the same seam as the manual
             // scaffold route. Prepare ALL scenes before any storage write.
             const prior = new Set((await listVideoUploads(videoId)).map(a=>a.assetId));
@@ -280,7 +288,21 @@ export async function runApprovalFreeStages(
             const checked=validateWhiteboardProject(project,admitted.lib.libraryIndex);
             if(!checked.project)throw new WorkflowError("wb_source_visual_invalid",`The source-directed storyboard failed validation: ${checked.errors.join("; ")}`,409);
             project=checked.project;
+            // The actual reloaded library must produce the exact admitted
+            // relation timing, labels and completing event count. Do not
+            // publish stale or over-budget semantic visuals.
+            for(const v of relationVisuals){
+              const scene=project.scenes.find(s=>s.id==="scene-"+v.index),intent=v.relation,geometry=sourceOptions.geometry;
+              if(!scene||!intent||!geometry||scene.durationMs!==intent.drawClockMs||scene.durationMs+intent.pauseMs>intent.budgetMs)
+                throw new WorkflowError("wb_source_relation_stale","Reviewed relation timing changed during admission.",409);
+              const events=beatSceneEvents(scene,scene.durationMs,geometry,new Map([...admitted.lib.assets.values()].map(a=>[a.id,a.tags])),undefined,undefined,resolveQualityLaws(project.qualityProfile),{fps:project.fps});
+              if(events.filter(e=>e.type==="draw_path").length!==intent.pathCount||events.filter(e=>e.type==="write_text").length!==intent.textCount||
+                 scene.durationMs+intent.pauseMs-Math.ceil(Math.max(...events.map(e=>e.startMs+e.durationMs)))!==intent.visibleTailMs||intent.visibleTailMs<600)
+                throw new WorkflowError("wb_source_relation_incomplete","Reviewed relation cannot complete every admitted drawing and label event.",409);
+              if(intent.pauseMs>0)scene.pauseBeforeNextMs=intent.pauseMs;
+            }
           }
+          if(admitted){const final=validateWhiteboardProject(project,admitted.lib.libraryIndex);if(!final.project)throw new WorkflowError("wb_source_visual_invalid","Reviewed relation hold is invalid.",409);project=final.project;}
           const doc=serializeWhiteboardDoc({rev:1,project});
           if(admitted){
             // Recheck exact reviewed scene heads after storage preparation.
@@ -301,7 +323,9 @@ export async function runApprovalFreeStages(
           }
           await recordStageOutcome(videoId, "visuals", {
             by,
-            extraArtifacts: { planner: admitted?"native (source-directed storyboard)":"native (deterministic rule-table planner)" },
+            extraArtifacts: { planner: admitted?"native (source-directed storyboard)":"native (deterministic rule-table planner)",
+              ...(relationVisuals.length?{reviewedGeneratedDocHash:sha256Hex(doc),reviewedRelations:JSON.stringify(relationVisuals.map(v=>({index:v.index,assetId:v.assetId,...v.relation})))}:{}),
+              ...(reviewedVisuals.length?{reviewedVisualTreatments:JSON.stringify(reviewedVisuals.map(v=>({index:v.index,assetId:v.assetId,kind:v.kind,...(v.relationRefusal?{relationRefusal:v.relationRefusal}:{})})))}:{}) },
           });
           ran.push({ stage, note: admitted?"scaffolded source-directed verified visuals":"scaffolded via the engine's rule-table planner seam" });
           break;

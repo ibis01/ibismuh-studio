@@ -25,10 +25,12 @@ export function reviewedWhiteboardPlan(raw: unknown, topic: string) {
 
 /** Preview the exact existing visual gate, without persisting any asset or
  * hiding unsupported text. A source claim is never shortened or rewritten. */
-export function reviewedWhiteboardVisualReadiness(scenes: Scene[]) {
+export function reviewedWhiteboardVisualReadiness(scenes: Scene[], claims?:readonly {id:string;text:string}[]) {
   return scenes.map(scene => {
     try {
-      const prepared = prepareSourceSceneVisuals({ videoId: "review-preview", scenes: [scene], catalog: ASSETS });
+      const claim=claims?.[scene.index-1];
+      if(claim&&claim.text!==scene.narration)throw Error("Reviewed visual claim differs");
+      const prepared = prepareSourceSceneVisuals({ videoId: "review-preview", scenes: [{...scene,...(claim?{claimId:claim.id}:{})}], catalog: ASSETS });
       return { index: scene.index, treatment: prepared.visuals.get(scene.index)?.kind ?? null, reason: null };
     } catch (e) {
       return { index: scene.index, treatment: null, reason: e instanceof Error ? e.message : "Unsupported drawable claim" };

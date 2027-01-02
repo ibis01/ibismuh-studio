@@ -66,6 +66,8 @@ import { captionCuesForScene, validateCaptionCues, type WhiteboardCaptionCue, ty
 // W2 — the semantic beat compiler: the render seam schedules through the
 // same beatSceneEvents the editor preview runs (the one-source law).
 import { beatSceneEvents, choreographyReportOf } from "./beat-plan";
+import {assertWhiteboardAudioFits} from "./audio-slot-clock";
+import {PermanentJobError} from "../permanent-failure";
 import type { ScheduleFeasibilityReport } from "./schedule-capacity";
 // P2B — the narration-aware choreography integration: the ONE shared
 // preparation seam. The render and the editor preview run the SAME function
@@ -751,7 +753,8 @@ export async function renderWhiteboard(
     const voPath = await normalizeVoSlot(voRaw, voNormDir, scene.id, audioTargets, delivery.audio.lufsWindow);
     voResolved.set(scene.id, voPath);
     const voDurSec = await probeDurationSec(voPath);
-    if (voDurSec !== null) voMsBySceneId.set(scene.id, voDurSec * 1000);
+    if (voDurSec === null || voDurSec<=0) throw new PermanentJobError(`Scene ${scene.id} has no measurable normalized narration; refusing to render audio without its clock.`);
+    voMsBySceneId.set(scene.id, voDurSec * 1000);
   }
   // WB-P3 — the ink floors ride the pre-flight: the geometry builds BEFORE
   // the estimator (it did, later in the loop's setup — hoisted here; pure
@@ -801,6 +804,7 @@ export async function renderWhiteboard(
     // editor preview builds (the parity law).
     [...lib.extracted.entries()].map(([id, ex]) => ({ id, paths: ex.paths, guides: guideMetaFromAsset(ex.asset) }))
   );
+  assertWhiteboardAudioFits(project,voMsBySceneId,preflightGeometry);
   const { totalFrames, sceneMs, scenePauseMs } = estimateProjectFrames(project, voMsBySceneId, preflightGeometry);
   if (totalFrames > WB_RENDER_FRAME_BUDGET) {
     throw new Error(

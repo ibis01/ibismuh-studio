@@ -11,6 +11,16 @@ const {POST}=await import("../src/app/api/research/evidence/route");
 const {POST:createVideo}=await import("../src/app/api/videos/route");
 const {POST:workflow}=await import("../src/app/api/videos/[id]/whiteboard/workflow/route");
 const {GET,PUT}=await import("../src/app/api/videos/authored-slides/creation-draft/route");
+const {POST:renderWhiteboard}=await import("../src/app/api/videos/[id]/whiteboard/render/route");
+const {GET:readBoard,PUT:saveBoard}=await import("../src/app/api/videos/[id]/whiteboard/route");
+const {withCtx}=await import("../src/lib/ibismuh/tenant");
+const {put,remove}=await import("../src/lib/ibismuh/storage");
+const {pcmToWav}=await import("../src/lib/ibismuh/wav");
+const {setClaiming,resolveNoClaim}=await import("../src/lib/ibismuh/queue");
+const {measuredWhiteboardWavs,materializedWhiteboardWavs}=await import("../src/lib/ibismuh/whiteboard/audio-slot-media");
+const {whiteboardSceneWavIndex}=await import("../src/lib/ibismuh/whiteboard/anchors-service");
+const {tierRenderDayLimit}=await import("../src/lib/ibismuh/tier-limits");
+const {resolveUserTier}=await import("../src/lib/ibismuh/billing");
 const {blankPersonalCreation}=await import("../src/lib/ibismuh/personal-creation-draft-contract");
 const {__installTestTransport}=await import("../src/lib/ibismuh/net-guard");
 const orgs:string[]=[],users:string[]=[];
@@ -19,7 +29,7 @@ async function actor(suffix:string,role="owner",orgId?:string){
  const user=await db.user.create({data:{email:mark+suffix+"@fixture.test",name:"Fictional actor",passwordHash:"fixture",emailVerifiedAt:new Date()}});users.push(user.id);
  await db.membership.create({data:{userId:user.id,organizationId:org.id,role}});
  const sess=await db.session.create({data:{userId:user.id,organizationId:org.id,expiresAt:new Date(Date.now()+3600000)}});
- return {org:org.id,cookie:await createSignedToken("session",3600,secret,{uid:user.id,jti:sess.id})};
+ return {org:org.id,userId:user.id,cookie:await createSignedToken("session",3600,secret,{uid:user.id,jti:sess.id})};
 }
 const owner=await actor("one"),foreign=await actor("two"),peer=await actor("peer","editor",owner.org),viewer=await actor("view","viewer",owner.org);
 const req=(body:unknown,cookie=owner.cookie,path="/api/research/evidence",method="POST")=>new NextRequest("http://localhost"+path,{method,headers:{cookie:SESSION_COOKIE+"="+cookie,"content-type":"application/json"},...(method==="GET"?{}:{body:JSON.stringify(body)})});
@@ -32,7 +42,7 @@ const fixtures=[
 const whiteboardClaims=[
  ["Picture a bright star lighting a world in the distance.","A small moon moves around that world along its own orbit.","The moon can move between the bright star and the world.","This alignment can block light from reaching a small surface region.","A dark patch forms where the light is interrupted by the moon.","A viewer in that patch sees a change in the sky.","Viewers in separate places may see different parts of the star vanish.","The model helps explain how relative positions change what people see."],
  ["A small bridge model stands above the floor at a workshop bench.","Upright supports beneath the deck transfer its load down to the floor.","The deck provides a crossing surface that rests on its supports.","Two tiny carts can pass on the wide crossing at the top.","A drawing can show the supports beneath the crossing very clearly.","The side barrier can also appear in a sketch of the model.","Students can compare their drawing with the small bridge on the bench.","The different parts of this model show how a crossing stays stable."],
- ["The fictional plant lesson starts with a seed exposed to moisture.","Water can enter the seed at the start of this imaginary demonstration.","A root appears as the seed develops into a young plant.","Students can observe the stem and leaves as the plant grows.","Separate trays can hold young plants under different amounts of light.","The trays offer a way to compare growth in two light conditions.","The students can observe changes as time passes in this lesson.","A series of observations helps students compare plants instead of guessing."]
+ ["The fictional plant lesson starts with a seed exposed to moisture.","Water can enter the seed at the start of this imaginary demonstration.","A root appears as the seed develops into a young plant.","Students can observe the stem and leaves as the plant grows.","Separate trays allow an observational comparison of young plants experiencing different light.","The trays offer a way to compare growth in two light conditions.","The students can observe changes as time passes in this lesson.","A series of observations helps students compare plants instead of guessing."]
 ];
 let transport=0,network=0,mode="ok";const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{network++;throw Error("No global network permitted");};
 __installTestTransport(async(url,init)=>{
@@ -112,7 +122,121 @@ try{
   assert.ok(boarded.whiteboardProject);
   const board=JSON.parse(boarded.whiteboardProject);
   assert.deepEqual(board.project.scenes.map((x:{narration:string})=>x.narration),whiteboardClaims[i]);
+  const visualStage=await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}});
+  const artifacts=visualStage.outputArtifacts as Record<string,string>;
+  const treatments=JSON.parse(artifacts.reviewedVisualTreatments);
+  assert.equal(treatments.length,wbReview.claims.length);
+  const relations=JSON.parse(artifacts.reviewedRelations??"[]");
+  if(i===1)assert.ok(relations.length>0,"a supported reviewed bridge relation must persist through the normal route");
+  for(const relation of relations){
+   const claim=wbReview.claims[relation.index-1],native=board.project.scenes[relation.index-1];
+   assert.equal(relation.claimId,claim.id);assert.equal(native.narration,claim.text);
+   assert.equal(native.placements[0].assetId,relation.assetId);
+   assert.equal(native.durationMs+(native.pauseBeforeNextMs??0),relation.plannedMs);
+   assert.ok(relation.plannedMs<=relation.budgetMs&&relation.visibleTailMs>=600);
+   const spans=[...relation.labels,...(relation.arrowConnector?[relation.arrowConnector]:[])].sort((a,b)=>a.start-b.start);
+   assert.equal(spans.map(s=>s.text).join(" ")+".",claim.text);
+   for(const span of spans)assert.equal(claim.text.slice(span.start,span.end),span.text);
+  }
   assert.equal(await db.job.count({where:{organizationId:owner.org}}),0);
+  if(i===1){
+   // Measured PCM fixture only, no provider/inference or render worker. Test
+   // the real full-render admission and transactional source-clock authority.
+   const relation=relations[0],index=relation.index,root="/api/videos/"+id;
+   const key=(n:number)=>id+"/scene-"+String(n).padStart(2,"0")+".wav";
+   const putWav=(n:number,ms:number)=>withCtx({userId:owner.userId,organizationId:owner.org,role:"owner"},()=>put(key(n),pcmToWav(Buffer.alloc(Math.ceil(ms*24)*2),24000,1,16)));
+   const measuredMs=relation.plannedMs+1500;
+   const keys=board.project.scenes.map((_s,j)=>key(j+1));
+   setClaiming(false);
+   try{
+    for(let j=1;j<=keys.length;j++)await putWav(j,j===index?measuredMs:500);
+    await db.video.update({where:{id},data:{hasVoiceover:true,voiceSource:"tts",audioDuration:(measuredMs+500*(keys.length-1))/1000}});
+    await data(await workflow(req({action:"record-run",stage:"audio"},owner.cookie,wfPath),ctx));
+    const readStage=()=>db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"audio"}});
+    const initialAudio=await readStage(),initial=await db.video.findUniqueOrThrow({where:{id}});
+    const render=()=>renderWhiteboard(req({},owner.cookie,root+"/whiteboard/render"),ctx);
+    const deny=async()=>{
+      const snapshot=await db.video.findUniqueOrThrow({where:{id}});
+      const v=await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}});
+      const r=await data(await render(),409);assert.equal(r.code,"wb_scene_audio_exceeds_clock");
+      assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,snapshot.whiteboardProject);
+      assert.equal((await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}})).revision,v.revision);
+      assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
+    };
+    const preview=(sceneId:string)=>renderWhiteboard(req({sceneId},owner.cookie,root+"/whiteboard/render"),ctx);
+    const actorCtx={userId:owner.userId,organizationId:owner.org,role:"owner"};
+    // Known source slot with no WAV refuses before any job.
+    await withCtx(actorCtx,()=>remove(key(index)));
+    const missing=await data(await preview("scene-"+index),409);assert.equal(missing.code,"wb_scene_audio_unavailable");
+    assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
+    await putWav(index,measuredMs);
+    assert.equal(whiteboardSceneWavIndex("scene-01"),1);assert.equal(whiteboardSceneWavIndex("scene-999"),999);
+    for(const x of ["scene-0","scene-1000","manual-canvas","scene-1-extra"])assert.equal(whiteboardSceneWavIndex(x),null);
+    // Numbered addition without a story row/WAV and manual noncanonical ID
+    // remain silent. A real existing extra mapped WAV must not be skipped.
+    const added={...board.project,scenes:[...board.project.scenes,...["scene-98","scene-99","manual-canvas"].map(id=>({...board.project.scenes[0],id,durationMs:2000,pauseBeforeNextMs:0,narration:"Manual drawing."}))]};
+    const savedAdded=await data(await saveBoard(req({rev:board.rev,project:added},owner.cookie,root+"/whiteboard","PUT"),ctx));
+    await putWav(98,3000);keys.push(key(98));
+    const expected=new Set<number>(board.project.scenes.map((_s,j)=>j+1));
+    const measured=await withCtx(actorCtx,()=>measuredWhiteboardWavs(id,savedAdded.project.scenes,expected));
+    const paths=await withCtx(actorCtx,()=>materializedWhiteboardWavs(id,savedAdded.project.scenes,expected));
+    assert.equal(measured.get("scene-98"),3000);assert.ok(paths.has("scene-98"));
+    for(const silent of ["scene-99","manual-canvas"]){assert.equal(measured.has(silent),false);assert.equal(paths.has(silent),false);const p=await data(await preview(silent),202);assert.equal(p.scope,"preview");}
+    const extra=await data(await preview("scene-98"),409);assert.equal(extra.code,"wb_scene_audio_exceeds_clock");
+    await db.job.deleteMany({where:{organizationId:owner.org,kind:"whiteboard"}});
+    await db.video.update({where:{id},data:{whiteboardProject:initial.whiteboardProject}});
+    // At 2018ms the 30fps main slot is 2033.333ms, but the actual 24fps
+    // preview slot is 2000ms. At 2022ms the preview slot is 2041.667ms.
+    const atClock=(durationMs:number)=>({...board.project,fps:30,scenes:board.project.scenes.map((s,j)=>j===index-1?{...s,durationMs,pauseBeforeNextMs:0}:s)});
+    const savedPreview=await data(await saveBoard(req({rev:board.rev,project:atClock(2018)},owner.cookie,root+"/whiteboard","PUT"),ctx));
+    await putWav(index,2020);
+    const shortPreview=await data(await preview("scene-"+index),409);assert.equal(shortPreview.code,"wb_scene_audio_exceeds_clock");assert.equal(shortPreview.slotMs,2000);
+    await data(await saveBoard(req({rev:savedPreview.rev,project:atClock(2022)},owner.cookie,root+"/whiteboard","PUT"),ctx));
+    await putWav(index,2038);assert.equal((await data(await preview("scene-"+index),202)).scope,"preview");
+    await db.job.deleteMany({where:{organizationId:owner.org,kind:"whiteboard"}});
+    await db.video.update({where:{id},data:{whiteboardProject:initial.whiteboardProject}});
+    await putWav(index,measuredMs);
+    await putWav(index,relation.drawClockMs+20000);await deny();await putWav(index,measuredMs);
+    const manual={...board.project,scenes:board.project.scenes.map((s,j)=>j===index-1?{...s,background:"#f4efe7"}:s)};
+    await data(await saveBoard(req({rev:board.rev,project:manual},owner.cookie,root+"/whiteboard","PUT"),ctx));await deny();
+    // Restore only the isolated test's earlier exact doc for the success case.
+    await db.video.update({where:{id},data:{whiteboardProject:initial.whiteboardProject,script:"Changed source."}});await deny();
+    await db.video.update({where:{id},data:{script:initial.script}});
+    // Same signed actor/tenant, but a metered fixture membership. An exhausted
+    // daily budget must refuse before changing the board or the workflow.
+    await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"editor"}});
+    const day=new Date().toISOString().slice(0,10),limit=tierRenderDayLimit(await resolveUserTier(owner.userId));
+    assert.ok(limit>0);
+    const counter={organizationId:owner.org,day};
+    await db.tierRenderCounter.upsert({where:{organizationId_day:counter},create:{...counter,count:limit},update:{count:limit}});
+    const refusedQuota=await data(await render(),429);assert.equal(refusedQuota.code,"tier_render_quota");
+    assert.equal((await db.video.findUniqueOrThrow({where:{id}})).whiteboardProject,initial.whiteboardProject);
+    assert.equal((await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}})).revision,visualStage.revision);
+    assert.equal(await db.job.count({where:{organizationId:owner.org,kind:"whiteboard"}}),0);
+    await db.tierRenderCounter.update({where:{organizationId_day:counter},data:{count:limit-1}});
+    const simultaneous=await Promise.all([render(),render()]);
+    assert.equal(simultaneous.filter(r=>r.status===202).length,1);
+    assert.ok(simultaneous.every(r=>[200,202,409,429].includes(r.status)));
+    assert.equal((await db.tierRenderCounter.findUniqueOrThrow({where:{organizationId_day:counter}})).count,limit);
+    await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"owner"}});
+    const acceptedResponse=simultaneous.find(r=>r.status===202);assert.ok(acceptedResponse);
+    const accepted=await data(acceptedResponse,202);assert.equal(accepted.timingReconciled.rev,board.rev+1);
+    const revised=await data(await readBoard(req(null,owner.cookie,root+"/whiteboard","GET"),ctx));
+    assert.equal(revised.rev,board.rev+1);assert.equal(revised.project.scenes[index-1].durationMs,board.project.scenes[index-1].durationMs);
+    assert.deepEqual(revised.project.scenes[index-1].placements,board.project.scenes[index-1].placements);
+    assert.deepEqual(revised.project.scenes[index-1].narration,board.project.scenes[index-1].narration);
+    assert.ok(revised.project.scenes[index-1].durationMs+revised.project.scenes[index-1].pauseBeforeNextMs>=measuredMs);
+    const finalAudio=await readStage();assert.equal(finalAudio.revision,initialAudio.revision);assert.deepEqual(finalAudio.outputArtifacts,initialAudio.outputArtifacts);
+    const jobs=await db.job.findMany({where:{organizationId:owner.org,kind:"whiteboard"}});assert.equal(jobs.length,1);assert.equal(jobs[0].status,"pending");assert.equal(jobs[0].attempts,0);
+    console.log("Measured PCM slots: exact mapped/missing/unmapped WAV semantics, 24fps preview quantization, native automatic extension, manual/stale/over-budget refusals, CAS, paired metered quota and preserved audio passed; no actual renderer execution.");
+   }finally{
+    await db.membership.updateMany({where:{organizationId:owner.org,userId:owner.userId},data:{role:"owner"}});
+    await db.tierRenderCounter.deleteMany({where:{organizationId:owner.org}});
+    await db.job.deleteMany({where:{organizationId:owner.org,kind:"whiteboard"}});
+    for(const wav of keys)await withCtx({userId:owner.userId,organizationId:owner.org,role:"owner"},()=>remove(wav));
+    setClaiming(!resolveNoClaim());
+   }
+  }
   if(i===0){
     // A deliberate manual re-record must lose current reviewed authority;
     // downstream state is visibly invalidated, never silently reapproved.

@@ -189,6 +189,30 @@ async function main() {
     }
   });
 
+  // Actual normalized WAV exceeds the fixed frame-quantized scene slot.
+  // No Chromium or MP4 is needed to prove this refusal is permanent.
+  await pin("audio slot: actual renderer refuses overlong measured narration before launch",async()=>{
+    const {renderWhiteboard}=await import("../src/lib/ibismuh/whiteboard/render");
+    const {scaffoldWhiteboardProject}=await import("../src/lib/ibismuh/whiteboard/whiteboard-planner");
+    const {WhiteboardAudioClockError,measuredAudioSlots}=await import("../src/lib/ibismuh/whiteboard/audio-slot-clock");
+    const {isPermanentFailure}=await import("../src/lib/ibismuh/permanent-failure");
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),"wb-proc-audio-slot-"));
+    try{
+      const project=scaffoldWhiteboardProject({topic:"Diagnostic fixture",scenes:[{index:1,title:"Fixture",narration:"A fictional short statement."}]});
+      project.scenes[0].durationMs=2100;project.scenes[0].pauseBeforeNextMs=200;
+      const wav=path.join(dir,"fixture.wav");
+      await runProcess("ffmpeg",["-f","lavfi","-i","sine=frequency=400:duration=4","-ar","24000","-ac","1","-y",wav],{timeoutMs:30000,label:"battery-measured-slot"});
+      const sceneId=project.scenes[0].id,expected=measuredAudioSlots(project,new Map([[sceneId,4000]]))[0];
+      await assert.rejects(renderWhiteboard(project,{outDir:dir,voFiles:new Map([[sceneId,wav]])}),e=>{
+        assert.ok(e instanceof WhiteboardAudioClockError);
+        assert.equal(e.code,"wb_scene_audio_exceeds_clock");assert.equal(e.sceneId,sceneId);
+        assert.equal(e.slotMs,expected.deliveredMs);assert.ok(Math.abs(e.measuredMs-4000)<10);
+        assert.ok(isPermanentFailure(e));return true;
+      });
+      assert.ok(!fs.readdirSync(dir).some(f=>f.endsWith(".mp4")||f.startsWith("frames")));
+    }finally{fs.rmSync(dir,{recursive:true,force:true});}
+  });
+
   // 10 — the source pins (the seams cannot silently regress).
   await pin("source pins: every whiteboard ffmpeg/ffprobe seam rides runProcess + the tolerant close", async () => {
     const src = await fs.promises.readFile("src/lib/ibismuh/whiteboard/render.ts", "utf8");
