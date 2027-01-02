@@ -60,23 +60,30 @@ function statementAsset(scene:SourceSceneInput): {asset:WhiteboardAsset; evidenc
   const escape=(s:string)=>s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]??c));
   for(const sentence of sentences){
     if(!sentence || sentence.length>110 || !/^[\x20-\x7e]+$/.test(sentence))continue;
-    try {
-      const size=66;
-      const lines:string[]=[];
-      let line="";
-      for(const word of sentence.split(" ")){
-        const next=line?line+" "+word:word;
-        if(measureHandWidth(next,size)>920 && line){lines.push(line);line=word;}
-        else line=next;
-      }
-      if(line)lines.push(line);
-      if(lines.length>4 || lines.some(l=>measureHandWidth(l,size)>920))continue;
-      const h=70+lines.length*90;
-      const textSvg=lines.map((l,i)=>`<text id="claim${i}" x="56" y="${92+i*90}" font-size="${size}" fill="#193554">${escape(l)}</text>`).join("");
-      const {svg}=applyHandTextMode(textSvg);
-      if(!svg.includes("<path") || svg.includes("<text"))continue;
-      return {asset:{id:sourceAssetId("wb-kw",scene.index,svg,{w:1032,h}),viewBox:{w:1032,h},tags:["source-statement"],svg},evidence:sentence};
-    } catch { /* unsupported glyph: try another COMPLETE sentence */ }
+    // Keep the original 66-unit layout byte-for-byte when it fits.
+    // Otherwise take the largest readable size in this bounded family.
+    // Whole words, the 920-unit measure, four lines, the 110-character
+    // source cap and the existing hand-stroke compiler all stay intact.
+    // At the native hero seat even the 56-unit floor is well above the
+    // engine's text readability wall; never squeeze into smaller type.
+    for(const size of [66,64,62,60,58,56]){
+      try {
+        const lines:string[]=[];
+        let line="";
+        for(const word of sentence.split(" ")){
+          const next=line?line+" "+word:word;
+          if(measureHandWidth(next,size)>920 && line){lines.push(line);line=word;}
+          else line=next;
+        }
+        if(line)lines.push(line);
+        if(lines.length>4 || lines.some(l=>measureHandWidth(l,size)>920))continue;
+        const h=70+lines.length*90;
+        const textSvg=lines.map((l,i)=>`<text id="claim${i}" x="56" y="${92+i*90}" font-size="${size}" fill="#193554">${escape(l)}</text>`).join("");
+        const {svg}=applyHandTextMode(textSvg);
+        if(!svg.includes("<path") || svg.includes("<text"))continue;
+        return {asset:{id:sourceAssetId("wb-kw",scene.index,svg,{w:1032,h}),viewBox:{w:1032,h},tags:["source-statement"],svg},evidence:sentence};
+      } catch { /* unsupported glyph: try another readable whole-sentence layout */ }
+    }
   }
   return null;
 }

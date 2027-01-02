@@ -5,6 +5,8 @@ import { handPoseSvgFor } from "../src/lib/ibismuh/whiteboard/wrist-hand";
 import { writingSequence } from "../src/lib/ibismuh/graphics/writing-art";
 import { beatSceneEvents } from "../src/lib/ibismuh/whiteboard/beat-plan";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { applyHandTextMode, measureHandWidth } from "../src/lib/ibismuh/whiteboard/text-draw";
 import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { scaffoldGraphicsDoc } from "../src/lib/ibismuh/graphics/planner";
@@ -233,4 +235,69 @@ console.log("Process selection, document round trip and three aspect ratios pass
   assert.equal(namedLibraryEvidence("The lunar observatory is not open.",[sample]),null);
   assert.equal(namedLibraryEvidence("The lunar observatory opens.",[sample,{...sample,id:"other-observatory",alts:["lunar observatory"]}]),null);
   console.log("Source-directed scaffold: explicit source, unrelated topics, actual path and clock validation passed");
+}
+
+
+// Bounded source handwriting layout: the real reviewed proof exposed a
+// complete draw-capable sentence that needed five lines at the former fixed
+// font. Exercise unrelated subjects and the explicit minimum font as well.
+{
+  const old=prepareSourceSceneVisuals({videoId:"source-directed",scenes:[{index:4,narration:"Quizzical material can change color."}],catalog:ASSETS});
+  assert.equal(old.assets[0].id,"wb-kw-source-4-6ddf1bba1a5da244b3f02759");
+  assert.equal(createHash("sha256").update(old.assets[0].svg).digest("hex"),"5c8af5db7c7cd193cd9b5313da1119a7a250c35deb4d161fd63cd0a922ed99c8","the original 66-unit statement must retain exact bytes");
+  const fixture=[
+    {size:58,lines:["Oxygen producing","photosynthesis has an","important role in maintaining","oxygen in our air."]},
+    {size:60,lines:["Long atmospheric circulation","patterns redistribute heat","between distant regions of","the planet."]},
+    {size:64,lines:["International transportation","infrastructure requires","coordination between","independent operators."]},
+    {size:56,lines:["Environmental researchers","document atmospheric","circulation through systematic","meteorological observations."]},
+  ];
+  const scenes=fixture.map((f,i)=>({index:i+1,title:"Source claim",narration:f.lines.join(" ")}));
+  const prepared=prepareSourceSceneVisuals({videoId:"bounded-wrap",scenes,catalog:[]});
+  for(const [i,f] of fixture.entries()){
+    const scene=scenes[i],asset=prepared.assets[i];
+    assert.equal(prepared.visuals.get(scene.index)?.kind,"source-statement");
+    assert.equal(prepared.visuals.get(scene.index)?.evidence,scene.narration);
+    assert.equal(f.lines.length,4);
+    assert.ok(f.lines.every(line=>measureHandWidth(line,f.size)<=920));
+    assert.deepEqual(asset.viewBox,{w:1032,h:430});
+    const expected=f.lines.map((line,j)=>`<text id="claim${j}" x="56" y="${92+j*90}" font-size="${f.size}" fill="#193554">${line}</text>`).join("");
+    assert.equal(asset.svg,applyHandTextMode(expected).svg,"all original line glyphs must compile exactly");
+  }
+  const lib=loadLibrary(prepared.assets);
+  const geometry=buildGeometry([...lib.extracted].map(([id,ex])=>({id,paths:ex.paths})));
+  const project=scaffoldWhiteboardProject({videoId:"bounded-wrap",topic:"Unrelated source topics",scenes,fitSceneClockToInk:true,readabilityHold:true,geometry,viewBoxByAsset:lib.libraryIndex.viewBoxByAsset,sourceVisuals:prepared.visuals});
+  assert.ok(validateWhiteboardProject(project,lib.libraryIndex).project);
+  assert.equal(project.width,1920);assert.equal(project.height,1080);
+  for(const [i,scene] of project.scenes.entries()){
+    const asset=prepared.assets[i];const extracted=lib.extracted.get(asset.id);
+    assert.ok(extracted&&extracted.paths.length>0&&extracted.texts.length===0&&extracted.rejected.length===0);
+    const {placement}=scene.placements[0];
+    assert.ok(fixture[i].size*placement.scale>=56,"nominal native 1080p font must not shrink below 56px");
+    assert.equal(scene.narration,scenes[i].narration);
+    for(const p of extracted.paths){
+      // The native Hershey line compiler yields only M/L paths. Confirm
+      // actual stroke envelope fits the asset and its native hero placement.
+      assert.ok(/^[ML0-9. ,+-]+$/u.test(p.d));
+      const xy=p.d.match(/-?\d+(?:\.\d+)?/gu)?.map(Number)??[];
+      assert.ok(xy.length>=4&&xy.length%2===0);
+      const radius=p.strokeWidth/2;
+      for(let j=0;j<xy.length;j+=2){
+        const x=xy[j],y=xy[j+1];
+        assert.ok(x-radius>=0&&x+radius<=asset.viewBox.w&&y-radius>=0&&y+radius<=asset.viewBox.h,"ink clipped in source asset");
+        assert.ok(placement.x+(x-radius)*placement.scale>=0&&placement.x+(x+radius)*placement.scale<=project.width);
+        assert.ok(placement.y+(y-radius)*placement.scale>=0&&placement.y+(y+radius)*placement.scale<=project.height);
+      }
+    }
+    assert.ok(scene.durationMs&&scene.durationMs>0);
+    assert.ok(beatSceneEvents(scene,scene.durationMs,geometry).length>0);
+  }
+  for(const narration of [
+    "Computer technicians investigate intermittent faults through systematic documentation and measurement.",
+    "An exceptionallylongunbrokenwordidentificationtokenrequiresmorethanonewholelinewidth.",
+    "This is a long sentence that is deliberately constructed so that it exceeds the one hundred and ten characters limit by enough.",
+    "Unsupported typography uses 漢字 in a complete statement.",
+  ]){
+    assert.throws(()=>prepareSourceSceneVisuals({videoId:"refused-wrap",scenes:[{index:1,narration}],catalog:[]}),/no unambiguous drawable/);
+  }
+  console.log("Bounded source handwriting: exact legacy bytes, complete 58/60/64/56-unit statements, native 1080p ink geometry and refusal guards passed");
 }
