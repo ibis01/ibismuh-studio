@@ -1,0 +1,126 @@
+# PROPOSAL ONLY. Do not commit/open branch until owner approves exact base,
+# eight source-reviewed claim texts and single $0 proof attempt.
+name: One-shot reviewed native Whiteboard proof
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - 'scripts/native-whiteboard-reviewed-proof.mts'
+      - 'scripts/claim-preflight.mjs'
+      - '.github/workflows/native-whiteboard-reviewed-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: whiteboard-reviewed-native-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  native-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/native-whiteboard-reviewed-photosynthesis' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APPROVED_BASE: e5a1b020e8a41d31058d5a0b334cc56b09581f9e
+      STUDIO_PROOF_BASE_SHA: e5a1b020e8a41d31058d5a0b334cc56b09581f9e
+      STUDIO_PROOF_CREATOR_REVIEW_APPROVED: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      IBISMUH_STUDIO_EMAIL_MODE: console
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '0'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+      IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS: '1'
+      IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST: 127.0.0.1
+      IBISMUH_STUDIO_TIMEOUT_TTS: '60000'
+      KOKORO_IMAGE: ghcr.io/remsky/kokoro-fastapi-cpu@sha256:7929310c16edc45cdac134cba824e2bba8c47c831472d3be23d0dfc63c773935
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit reviewed exact tree and isolate proof
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_BASE" =~ ^[a-f0-9]{40}$ ]]
+          test "$APPROVED_BASE" = "$STUDIO_PROOF_BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse HEAD^)" = "$APPROVED_BASE"
+          test "$(git rev-list --count "$APPROVED_BASE"..HEAD)" = 1
+          diff -u <(printf '%s\n' .github/workflows/native-whiteboard-reviewed-proof.yml scripts/claim-preflight.mjs scripts/native-whiteboard-reviewed-proof.mts) <(git diff --name-only "$APPROVED_BASE" HEAD | LC_ALL=C sort)
+          root="$(mktemp -d /tmp/studio-wb-reviewed-XXXXXX)"
+          chmod 700 "$root"
+          mkdir -m 700 "$root/evidence" "$root/uploads"
+          printf 'ROOT=%s\nDATABASE_URL=file:%s/studio.db\nIBISMUH_STUDIO_UPLOAD_ROOT=%s/uploads\nSTUDIO_WB_EVIDENCE_DIR=%s/evidence\n' "$root" "$root" "$root" "$root" >> "$GITHUB_ENV"
+          auth="$(openssl rand -hex 32)"
+          enc="$(openssl rand -hex 32)"
+          echo "::add-mask::$auth"
+          echo "::add-mask::$enc"
+          printf 'IBISMUH_STUDIO_AUTH_SECRET=%s\nIBISMUH_STUDIO_ENCRYPTION_KEY=%s\n' "$auth" "$enc" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install exact app and native renderer dependencies
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run db:push
+          command -v ffmpeg
+          command -v ffprobe
+          npx playwright install --with-deps chromium
+      - name: Pull verified CPU Kokoro and check health
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          docker pull "$KOKORO_IMAGE"
+          docker run --rm -d --name wb-proof-kokoro --cpus=2 --memory=4g \
+            -p 127.0.0.1:8880:8880 -e USE_GPU=false -e DOWNLOAD_MODEL=false \
+            -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
+            -e ENABLE_VOICE_TAGS=false -e ENABLE_SSML=false "$KOKORO_IMAGE" >/dev/null
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 4 http://127.0.0.1:8880/health >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          echo "Exact pinned Kokoro failed to become healthy; no alternate model"
+          exit 1
+      - name: Start real Studio and run normal creator requests once
+        timeout-minutes: 38
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next dev --hostname 127.0.0.1 -p 3107 >"$ROOT/studio-private.log" 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          ready=false
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3107/ >/dev/null; then ready=true; break; fi
+            sleep 2
+          done
+          test "$ready" = true
+          node --import tsx scripts/native-whiteboard-reviewed-proof.mts
+          # Do not upload private service logs. Count original Kokoro output requests.
+          docker logs wb-proof-kokoro >"$ROOT/kokoro-private.log" 2>&1
+          calls="$(grep -c 'POST /v1/audio/speech ' "$ROOT/kokoro-private.log" || true)"
+          test "$calls" = 8
+          printf 'Kokoro speech request count: %s\n' "$calls" >"$STUDIO_WB_EVIDENCE_DIR/provider-audit.txt"
+      - name: Stop CPU Kokoro
+        if: always()
+        run: docker stop wb-proof-kokoro >/dev/null 2>&1 || true
+      - name: Upload actual sanitized proof only
+        if: always() && env.STUDIO_WB_EVIDENCE_DIR != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-reviewed-whiteboard-proof
+          retention-days: 5
+          if-no-files-found: warn
+          path: |
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/final.mp4
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/receipt.json
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/ffprobe.json
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/contact.jpg
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/decode-diagnostics.txt
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/provider-audit.txt
