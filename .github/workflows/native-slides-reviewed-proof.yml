@@ -1,0 +1,274 @@
+# PROPOSAL ONLY. Do not publish until owner explicitly approves exact base,
+# 9 reviewed claims, 2 exact reviewed photographs and one $0 proof attempt.
+name: One-shot reviewed native Slides proof
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - 'scripts/native-slides-reviewed-proof.mts'
+      - '.github/workflows/native-slides-reviewed-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: slides-reviewed-native-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  native-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/native-slides-reviewed-wind-turbine-r5-2c483b7e' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 91
+    env:
+      APPROVED_BASE: 2c483b7e0bb54757f81668210e1e227ba406893c
+      STUDIO_PROOF_BASE_SHA: 2c483b7e0bb54757f81668210e1e227ba406893c
+      STUDIO_PROOF_CREATOR_REVIEW_APPROVED: '1'
+      STUDIO_PROOF_MEASURED_RETIME_APPROVED: '1'
+      IBISMUH_STUDIO_EMAIL_MODE: console
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '0'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      NEXT_TELEMETRY_DISABLED: '1'
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate owner scope and isolate disposable database
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_BASE" =~ ^[a-f0-9]{40}$ ]]
+          test "$APPROVED_BASE" = "$STUDIO_PROOF_BASE_SHA"
+          test "$STUDIO_PROOF_CREATOR_REVIEW_APPROVED" = 1
+          test "$STUDIO_PROOF_MEASURED_RETIME_APPROVED" = 1
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse HEAD^)" = "$APPROVED_BASE"
+          test "$(git rev-list --count "$APPROVED_BASE"..HEAD)" = 1
+          diff -u <(printf '%s\n' .github/workflows/native-slides-reviewed-proof.yml scripts/native-slides-reviewed-proof.mts) <(git diff --name-only "$APPROVED_BASE" HEAD | LC_ALL=C sort)
+          root="$(mktemp -d /tmp/studio-slides-reviewed-XXXXXX)"
+          chmod 700 "$root"
+          mkdir -m 700 "$root/evidence" "$root/uploads" "$root/models"
+          printf '{"kind":"reviewed-topic-native-slides-proof","appHead":"%s","complete":false,"stage":"toolchain-setup"}\n' "$EXPECTED_HEAD" > "$root/evidence/receipt.json"
+          printf 'ROOT=%s\nDATABASE_URL=file:%s/studio.db\nIBISMUH_STUDIO_UPLOAD_ROOT=%s/uploads\nSTUDIO_SLIDES_REVIEWED_PROOF_DIR=%s/evidence\nIBISMUH_LOCAL_TTS_MODEL_DIR=%s/models\nIBISMUH_LOCAL_TTS_PYTHON=%s/one-shot-python\n' "$root" "$root" "$root" "$root" "$root" "$root" >> "$GITHUB_ENV"
+          auth="$(openssl rand -hex 32)"
+          enc="$(openssl rand -hex 32)"
+          echo "::add-mask::$auth"
+          echo "::add-mask::$enc"
+          printf 'IBISMUH_STUDIO_AUTH_SECRET=%s\nIBISMUH_STUDIO_ENCRYPTION_KEY=%s\n' "$auth" "$enc" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install ffmpeg (QC fixtures + render pipeline)
+        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
+        # whole job budget and surfaced as a confusing "cancelled" job.
+        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
+        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
+        # produces ZERO output and hangs past its own per-request timeouts;
+        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
+        # which is the boot-time unattended-upgrades dpkg-lock race):
+        # wait the lock out explicitly (GitHub's documented pattern — an
+        # apt lock wait has no timeout of its own), then try apt twice with
+        # per-request timeouts. Distro ffmpeg stays the source of truth.
+        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
+        # the bounded apt-daily wait deserve room inside the step budget.
+        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
+        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
+        # by the cap); 14 lets both attempts actually finish.
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
+          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
+          # then per-index 000/404 flaps (noble answered 200 while
+          # noble-updates and noble-security failed in the same minute).
+          # The first fix — appending canonical as a second mirror — did
+          # NOT rescue attempt 4: apt's mirror method kept reporting azure
+          # for every index and burned 6 of the 8 step minutes on DNS
+          # timeouts, killing attempt 2 mid-flight. The failover is now
+          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
+          # ANY failure swaps the runner's mirror list wholesale to the
+          # canonical archive BEFORE apt runs — same Ubuntu packages, a
+          # different host, no dependence on apt's rotation semantics.
+          # Healthy days keep the fast azure mirror untouched. Distro
+          # ffmpeg stays the source of truth.
+          AZURE_OK=true
+          for DIST in noble noble-updates noble-backports noble-security; do
+            curl -fsS --retry 1 --max-time 8 -o /dev/null \
+              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
+          done
+          if [ "$AZURE_OK" = false ]; then
+            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
+          # azure starved for 90+ minutes — apt produced ZERO output inside the
+          # whole step window (silent, not slow), so neither the mirror swap nor
+          # per-request timeouts can rescue it. The distro-first law stays; below
+          # is the outage net: a PINNED static build from BtbN's DATED release
+          # tag (assets never change once published — but the TAGS themselves
+          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
+          # tag vanished; the run-time fallback below covers that), with the
+          # sha256 from the release's asset digest checked before install.
+          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
+          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
+          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
+          # for the whole step — azure recovered for curl mid-flap, but
+          # unattended-upgrades (started at VM boot during the outage) stayed
+          # stuck, and "an apt lock wait has no timeout of its own" applied to
+          # systemd-run --wait too. Bounded at 60s; apt itself gets
+          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
+          # instead of silently eating the step budget.
+          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
+          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
+          # retry, and a HARD 240s wall around each apt command — the 87599d3
+          # coverage run (134642862505) showed the third shape: a CRAWLING
+          # mirror that answers each request just under the ceiling, so apt
+          # never fails, never prints, and eats any number of minutes. The
+          # probe above already swapped the mirror; the static net below
+          # replaces the old second attempt entirely.
+          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
+             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          echo "apt exhausted — installing the pinned static ffmpeg outage net"
+          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
+             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
+            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
+          # tags — the 2026-11-17 pin vanished from the releases list between
+          # the morning green run (11:53, E2E passed on that asset) and this
+          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
+          # pin is reviewed whenever the net fires. This fallback rides the
+          # `latest` tag, which survives pruning but REBUILDS its assets
+          # (name stable, bytes rotate) — so its digest is fetched AT RUN
+          # TIME from the GitHub API's own asset-digest field and verified;
+          # never trusted blindly.
+          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
+            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
+            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
+          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
+          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
+          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+          ffmpeg -version | head -1
+
+      - name: Install locked app and isolated local database
+        timeout-minutes: 10
+        run: npm ci --no-audit --no-fund
+      - name: Install exact lock-pinned Chromium
+        timeout-minutes: 8
+        run: ./node_modules/.bin/playwright install chromium
+      - name: Provision official verified offline Kokoro CPU model
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python -m venv "$ROOT/venv"
+          "$ROOT/venv/bin/pip" install --disable-pip-version-check kokoro-onnx==0.7.0 onnxruntime==1.32.0
+          for file in kokoro-v1.0.onnx voices-v1.0.bin; do
+            curl -fsSL --max-time 240 -o "$ROOT/models/$file" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$file"
+          done
+          (cd "$ROOT/models" && printf '%s\n' 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx' 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin' | sha256sum -c --strict)
+          "$ROOT/venv/bin/python" - <<'PYTHON'
+          from importlib.metadata import version
+          import onnxruntime, kokoro_onnx
+          assert version('kokoro-onnx') == '0.7.0'
+          assert version('onnxruntime') == '1.32.0'
+          assert 'CPUExecutionProvider' in onnxruntime.get_available_providers()
+          PYTHON
+          # Pin the exact reviewed sentence batch and unchanged worker bytes
+          # before starting Studio. The executable gate does not synthesize or
+          # supply media; it execs the official venv Python with original args.
+          STUDIO_PROOF_EXPECTED_BATCH_FILE="$ROOT/expected-batch.json" node --import tsx scripts/native-slides-reviewed-proof.mts --static-contract
+          python3 - "$ROOT" "$(realpath scripts/story-local-tts.py)" <<'PYTHON'
+          import pathlib,sys,hashlib,json
+          root=pathlib.Path(sys.argv[1]); worker=pathlib.Path(sys.argv[2])
+          config={"worker":str(worker),"workerSha256":hashlib.sha256(worker.read_bytes()).hexdigest(),"modelDir":str((root/"models").resolve())}
+          (root/"gate-config.json").write_text(json.dumps(config))
+          PYTHON
+          cat > "$ROOT/one-shot-python" <<'PYTHON'
+          #!/usr/bin/python3
+          import pathlib,sys,os,json,hashlib
+          root=pathlib.Path(__file__).resolve().parent
+          def note(line):
+              with (root/"one-shot-launch.log").open("a") as f: f.write(line+"\n")
+          note("attempt")
+          try:
+              config=json.loads((root/"gate-config.json").read_text())
+              expected=json.loads((root/"expected-batch.json").read_text())
+              args=sys.argv[1:]
+              assert len(args)==7 and args[1]=="--model-dir" and args[3]=="--request" and args[5]=="--out"
+              worker=pathlib.Path(args[0]).resolve()
+              assert str(worker)==config["worker"] and hashlib.sha256(worker.read_bytes()).hexdigest()==config["workerSha256"]
+              assert str(pathlib.Path(args[2]).resolve())==config["modelDir"]
+              request_file=pathlib.Path(args[4]).resolve()
+              assert request_file.parent==pathlib.Path(args[6]).resolve() and request_file.name=="request.json"
+              request=json.loads(request_file.read_text())
+              assert request["voice"]==expected["voice"] and set(request).issubset({"voice","texts","purpose"})
+              assert request.get("purpose") in (None,"project")
+              assert len(request["texts"])==9
+              assert [hashlib.sha256(t.encode("utf-8")).hexdigest() for t in request["texts"]]==expected["sentenceHashes"]
+              (root/"one-shot-admitted").mkdir(mode=0o700)
+          except Exception:
+              note("refused-before-inference")
+              sys.exit("Proof one-shot gate refused (invalid or duplicate request); no inference")
+          note("exec-official-worker")
+          official=str(root/"venv/bin/python")
+          os.execv(official,[official,*args])
+          PYTHON
+          chmod 700 "$ROOT/one-shot-python"
+      - name: Start ordinary local Studio and run one approved native proof
+        timeout-minutes: 51
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next dev --hostname 127.0.0.1 -p 3108 >"$ROOT/studio-private.log" 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          ready=false
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3108/ >/dev/null; then ready=true; break; fi
+            sleep 2
+          done
+          test "$ready" = true
+          node --import tsx scripts/native-slides-reviewed-proof.mts
+      - name: Preserve one-shot gate evidence on refusals too
+        if: always() && env.ROOT != ''
+        run: |
+          if [ -f "$ROOT/one-shot-launch.log" ]; then
+            cp "$ROOT/one-shot-launch.log" "$ROOT/evidence/inference-launch.log"
+          else
+            printf 'no-inference-launch\n' > "$ROOT/evidence/inference-launch.log"
+          fi
+      - name: Preserve actual sanitized output even if secondary checks fail
+        if: always() && env.STUDIO_SLIDES_REVIEWED_PROOF_DIR != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-reviewed-slides-proof
+          retention-days: 5
+          if-no-files-found: warn
+          path: |
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/receipt.json
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/inference-launch.log
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/final.mp4
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/measured-narration.wav
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/measured-provisional.wav
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/captions.srt
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/ffprobe.json
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/contact-sheet.jpg
+            ${{ env.STUDIO_SLIDES_REVIEWED_PROOF_DIR }}/scene-*.jpg
