@@ -112,7 +112,7 @@ export interface LLMChatBody {
 }
 
 export interface LLMCompletion {
-  choices: { message: { content?: string; reasoning_content?: string } }[];
+  choices: { message: { content?: string; reasoning_content?: string }; finish_reason?: string | null }[];
   /** S27 — the provider's reported token usage, normalized off the wire
    *  (openai/anthropic/gemini/zai shapes) when the provider sent one.
    *  budget.ts records it into UsageRecord and prices it. */
@@ -163,7 +163,7 @@ async function openaiFetch(
   const msg = completion?.choices?.[0]?.message as
     | { content?: string; reasoning_content?: string }
     | undefined;
-  if (msg && !msg.content && msg.reasoning_content) msg.content = msg.reasoning_content;
+  if (!localPreviewOnly && msg && !msg.content && msg.reasoning_content) msg.content = msg.reasoning_content;
   return completion;
 }
 
@@ -204,7 +204,7 @@ async function gated<T>(
  * operator has not pinned an explicit chat model: the operator's Settings
  * pick always wins, the hint just upgrades the platform gateway default
  * for work that has proven to need a director-grade model. */
-async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, modelHint?: string, localPreviewOnly = false): Promise<LLMCompletion> {
+async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, modelHint?: string, localPreviewOnly = false, localPreviewOutputTokens?: 768 | 1536): Promise<LLMCompletion> {
   const model = resolveChatModel(s.model, modelHint);
   assertSelectionLifecycle("chat",{provider:s.meterProvider??s.provider,model,baseUrl:s.baseUrl});
   if (s.provider === "openai") {
@@ -212,7 +212,7 @@ async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, 
     // estimate prices all 8192, so reported usage can never exceed it.
     const payload: Record<string, unknown> = {
       messages: body.messages,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      max_tokens: localPreviewOnly && localPreviewOutputTokens ? localPreviewOutputTokens : MAX_OUTPUT_TOKENS,
     };
     if (model) payload.model = model;
     if (typeof body.temperature === "number") payload.temperature = body.temperature;
@@ -294,13 +294,15 @@ export async function explicitLocalPreviewSettings(): Promise<LLMSettings> {
  * operator's Settings pick. */
 export async function llmChat(
   body: LLMChatBody,
-  opts?: { modelHint?: string; localPreviewOnly?: boolean; expectedLocalPreview?: LLMSettings }
+  opts?: { modelHint?: string; localPreviewOnly?: boolean; expectedLocalPreview?: LLMSettings; localPreviewOutputTokens?: 768 | 1536 }
 ): Promise<LLMCompletion> {
+  if(opts?.localPreviewOutputTokens!==undefined && (!opts.localPreviewOnly || ![768,1536].includes(opts.localPreviewOutputTokens)))
+    throw new Error("Invalid local preview token budget.");
   if (opts?.localPreviewOnly) {
     const settings=await explicitLocalPreviewSettings();
     if(!opts.expectedLocalPreview || JSON.stringify(settings)!==JSON.stringify(opts.expectedLocalPreview))
       throw new Error("Local chat settings changed before dispatch; reopen the illustration preview.");
-    return chatWith(settings, body, 90_000, undefined, true);
+    return chatWith(settings, body, 90_000, undefined, true, opts.localPreviewOutputTokens);
   }
   const settings = await effectiveSettings();
   const provider = settings.meterProvider;
