@@ -19,7 +19,7 @@ import {compileGuidedDeckPlans} from "./authored-guided-flow-deck";
 import type {GuidedFlowPlan} from "./authored-guided-flow-plan";
 import { resolveAuthoredMusicBinding,verifyAuthoredDeckMusic,getApprovedAuthoredMusic,authoredMusicStamp,verifyApprovedAuthoredMusicAdmission } from "./authored-slide-music-service";
 import type { AuthoredSlideMusicQc } from "./authored-slide-music";
-import { getApprovedAuthoredNarration,authoredNarrationStamp,prepareInheritedNarration,verifyInheritedNarrationAdmission } from "./authored-slide-narration";
+import { getApprovedAuthoredNarration,authoredNarrationStamp,prepareInheritedNarration,verifyInheritedNarrationAdmission,getMeasuredRetime } from "./authored-slide-narration";
 import type { AuthoredSlideNarrationQc } from "./authored-slide-audio";
 import { renderAuthoredSlides,type AuthoredDiagramQc,type AuthoredPhotoEditorialQc,type AuthoredGuidedFlowQc,type AuthoredPhotoSignalQc } from "./authored-slide-renderer";
 import { AUTHORED_MAX_REVISIONS,authoredSlideLineage,requireCurrentAuthoredSlide,hasAuthoredRevisionLineage } from "./authored-slide-lineage";
@@ -68,7 +68,7 @@ async function authoredHistory(video:Video,reader:HistoryReader=db):Promise<Auth
  return {rootId:lineage.rootId,currentId:versions[versions.length-1].videoId,versions:versions.reverse()};
 }
 export async function getAuthoredSlideHistory(video:Video):Promise<AuthoredSlideRevisionHistory>{return authoredHistory(video);}
-export async function saveAuthoredSlideRevision(video:Video,raw:unknown):Promise<Video>{
+export async function saveAuthoredSlideRevision(video:Video,raw:unknown,measured?:Awaited<ReturnType<typeof getMeasuredRetime>>):Promise<Video>{
  const ctx=assertCtx("save authored deck revision");
  if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);
  if(video.organizationId!==ctx.organizationId)return refuse("Deck not found",404);
@@ -81,7 +81,8 @@ export async function saveAuthoredSlideRevision(video:Video,raw:unknown):Promise
  if(deck.version===6&&video.contentPolicy!==null&&video.contentPolicy!=="standard")return refuse("Music is not allowed by current content policy",409);
  if(topic===video.topic&&deck.fingerprint===prior.fingerprint)return refuse("No authored changes to save",409);
  const nextId=randomUUID(),inheritance=await prepareInheritedNarration(video,prior,deck,nextId);
- return db.$transaction(async tx=>{
+ if(measured){if(measured.deck.fingerprint!==prior.fingerprint||measured.next.fingerprint!==deck.fingerprint||inheritance)return refuse("Measured retime revision differs",409);const tier=await gateTierRequest({organizationId:ctx.organizationId,userId:ctx.userId,role:ctx.role,scope:"render"});if(!tier.ok)return refuse(String(tier.body.error),tier.status);}
+ const result=await db.$transaction(async tx=>{
    await lockStudioAdmission(tx,ctx.organizationId);
    const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});
    if(!fresh)return refuse("Deck not found",404);
@@ -101,16 +102,23 @@ export async function saveAuthoredSlideRevision(video:Video,raw:unknown):Promise
      const source=await tx.video.findUnique({where:{id:inheritance.sourceId,organizationId:ctx.organizationId}});
      if(!source||fresh.authoredSlideNarrationJson!==inheritance.priorJson||source.authoredSlideNarrationJson!==inheritance.sourceJson||!history.versions.some(v=>v.videoId===source.id))return refuse("Approved narration lineage changed; reload",409);
    }
+   if(measured){
+     const j=await tx.job.findUnique({where:{id:measured.job.id,organizationId:ctx.organizationId}});if(!j||j.userId!==ctx.userId||j.status!=="done"||j.cancelRequested||j.resultJson!==measured.job.resultJson||j.leaseToken!==measured.job.leaseToken||fresh.authoredSlideNarrationJson)return refuse("Measured retime take changed",409);
+     if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,kind:"voiceover",status:{in:["pending","running"]}}}))return refuse("A voiceover job is active",429);
+   }
    const updated=await tx.video.updateMany({where:{id:fresh.id,organizationId:ctx.organizationId,authoredSlideDeckJson:fresh.authoredSlideDeckJson,
      authoredSlideRootId:fresh.authoredSlideRootId,authoredSlideRevision:fresh.authoredSlideRevision,authoredSlideCurrentRootId:fresh.authoredSlideCurrentRootId},
      data:{authoredSlideRootId:current.rootId,authoredSlideRevision:current.revision,authoredSlideCurrentRootId:null}});
    if(updated.count!==1)return refuse("Authored revision compare-and-swap refused",409);
    // New Video owns its own artifact and job history. Only the explicit
    // same-clock caption workflow can reference an earlier verified take.
-   return tx.video.create({data:{...(inheritance?{id:nextId,authoredSlideNarrationJson:inheritance.json}:{}),organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",
+   const next=await tx.video.create({data:{...(inheritance?{id:nextId,authoredSlideNarrationJson:inheritance.json}:{}),organizationId:ctx.organizationId,topic,title:topic,niche:"Education",format:"story",lane:"slides",renderMode:"slides",
      aspectRatio:authoredDeckAspect(deck),frameRate:30,musicEnabled:deck.version===6,burnCaptions:isAuthoredCaptionedDeck(deck),hasVoiceover:!!inheritance,...(deck.version===6?{contentPolicy:video.contentPolicy??"standard"}:{}),
      authoredSlideDeckJson:JSON.stringify(deck),authoredSlideRootId:current.rootId,authoredSlideParentId:fresh.id,authoredSlideRevision:current.revision+1,authoredSlideCurrentRootId:current.rootId}});
+   if(measured)await tx.job.create({data:{organizationId:ctx.organizationId,userId:ctx.userId,entityId:next.id,kind:"voiceover",status:"pending",payload:JSON.stringify({authoredNarration:{version:2,deckFingerprint:deck.fingerprint,sourceVideoId:fresh.id,sourceJobId:measured.job.id,sourceTakeFingerprint:measured.take.fingerprint}}),maxAttempts:2}});
+   return next;
  });
+ if(measured)kickQueue();return result;
 }
 interface LegacyReceipt {fingerprint:string;sceneRef:string|null;key:string;sha256:string;bytes:number;frames:number;jobId:string;leaseToken:number;}
 interface LandscapeReceipt extends LegacyReceipt {version:2;aspect:"16:9";width:1920;height:1080;fps:30;audioStreams:0;blackFrames:0;}

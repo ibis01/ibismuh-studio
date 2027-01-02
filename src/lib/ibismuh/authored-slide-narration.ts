@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp,writeFile,rm } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import type { Video } from "@prisma/client";
+import type { Job,Video } from "@prisma/client";
 import { db } from "./tenant-db";
 import { assertCtx } from "./tenant";
 import { currentJobLease,kickQueue,LeaseLostError } from "./queue";
@@ -28,6 +28,7 @@ import { isAuthoredNarratedDeck,isAuthoredCaptionedDeck,type AuthoredNarrationRo
 import { compileAuthoredSlideCaptions } from "./authored-slide-caption-contract";
 import {compilePhotoSignalDeckPlans} from "./authored-photo-signal-deck";
 import {compileGuidedDeckPlans} from "./authored-guided-flow-deck";
+import { makeMeasuredTake,recoverMeasuredParts,retimedDeck,measuredTakeKey,type MeasuredTake } from "./authored-slide-measured-retime";
 import type { StudioRenderTx } from "./studio-render-queue";
 const hash=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
 const rate=48000;
@@ -42,9 +43,9 @@ interface InheritedNarrationBinding {version:2;deckFingerprint:string;targetVide
 interface InheritedNarrationReference extends InheritedNarrationBinding {fingerprint:string;}
 type NarrationReader=Pick<StudioRenderTx,"video">;
 function sameNarrationClock(a:AuthoredNarratedDeck,b:AuthoredNarratedDeck){return a.voice===b.voice&&canonicalStringify(a.rows.map(r=>({sceneRef:r.sceneRef,durationMs:r.durationMs,narration:r.narration})))===canonicalStringify(b.rows.map(r=>({sceneRef:r.sceneRef,durationMs:r.durationMs,narration:r.narration})));}
-export interface AuthoredNarrationPayload {version:1;deckFingerprint:string;}
+export type AuthoredNarrationPayload={version:1;deckFingerprint:string}|{version:2;deckFingerprint:string;sourceVideoId:string;sourceJobId:string;sourceTakeFingerprint:string};
 export function parseAuthoredNarrationPayload(raw:unknown):AuthoredNarrationPayload{
- const p=obj(raw);exact(p,["version","deckFingerprint"]);if(p.version!==1||typeof p.deckFingerprint!=="string"||!hex.test(p.deckFingerprint))return refuse("Invalid authored narration payload");
+ const p=obj(raw);if(p.version===2){exact(p,["version","deckFingerprint","sourceVideoId","sourceJobId","sourceTakeFingerprint"]);if(typeof p.deckFingerprint!=="string"||!hex.test(p.deckFingerprint)||typeof p.sourceTakeFingerprint!=="string"||!hex.test(p.sourceTakeFingerprint)||typeof p.sourceVideoId!=="string"||typeof p.sourceJobId!=="string"||! /^[\w-]+$/.test(p.sourceVideoId)||! /^[\w-]+$/.test(p.sourceJobId))return refuse("Invalid measured retime payload");return {version:2,deckFingerprint:p.deckFingerprint,sourceVideoId:p.sourceVideoId,sourceJobId:p.sourceJobId,sourceTakeFingerprint:p.sourceTakeFingerprint};}exact(p,["version","deckFingerprint"]);if(p.version!==1||typeof p.deckFingerprint!=="string"||!hex.test(p.deckFingerprint))return refuse("Invalid authored narration payload");
  return {version:1,deckFingerprint:p.deckFingerprint};
 }
 function deckFor(video:Video):AuthoredNarratedDeck{
@@ -160,12 +161,29 @@ export async function getApprovedAuthoredNarration(video:Video,scratch?:string){
  if(file)await writeFile(file,bytes,{flag:"wx",mode:0o600});
  return {fingerprint:resolved.fingerprint,receipt:r.receipt,rows:r.rows,source:{path:file,sha256:r.receipt.sourceHash,samples:totalSamples(deck)},...(isAuthoredCaptionedDeck(deck)?{captions:compileAuthoredSlideCaptions(deck,r.rows,r.receipt)}:{})};
 }
+async function decodeMeasuredTake(video:Video,deck:AuthoredNarratedDeck,j:Job,allowRunning=false){
+ const ctx=assertCtx("measured narration");if(!j.resultJson||j.organizationId!==ctx.organizationId||j.userId!==ctx.userId||j.entityId!==video.id||j.kind!=="voiceover"||j.cancelRequested||(!allowRunning&&j.status!=="done")||(allowRunning&&j.status!=="running")||j.payload!==JSON.stringify({authoredNarration:{version:1,deckFingerprint:deck.fingerprint}}))return refuse("Measured take is unavailable",409);
+ let take:MeasuredTake;try{take=JSON.parse(j.resultJson);}catch{return refuse("Measured take receipt corrupt",409);}
+ if(!take||take.sourceVideoId!==video.id||take.jobId!==j.id||take.deckFingerprint!==deck.fingerprint||take.leaseToken>j.leaseToken||take.key!==measuredTakeKey(video.id,deck.fingerprint,j.id,take.leaseToken)||!Number.isSafeInteger(take.bytes)||take.bytes<46||take.bytes>5_000_000)return refuse("Measured take job changed",409);
+ if((await stat(take.key))?.size!==take.bytes)return refuse("Measured take bytes missing",409);
+ const parts=recoverMeasuredParts(deck,take,await get(take.key));return {take,parts};
+}
+export async function getMeasuredRetime(video:Video,expectedFingerprint:unknown,expectedTake:unknown){
+ requireEditor();requireCurrentAuthoredSlide(video);const deck=deckFor(video);
+ if(deck.version!==5||deck.fingerprint!==expectedFingerprint||video.authoredSlideNarrationJson)return refuse("Measured retime deck changed",409);
+ const j=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",status:"done",resultJson:{not:null}},orderBy:{createdAt:"desc"}});
+ if(!j)return refuse("No measured retime take",409);const {take}=await decodeMeasuredTake(video,deck,j);
+ if(take.fingerprint!==expectedTake)return refuse("Measured retime receipt changed",409);
+ return {deck,take,job:j,next:retimedDeck(deck,take.rows)};
+}
 export async function authoredNarrationState(video:Video):Promise<AuthoredSlidesNarrationState>{
  const deck=deckFor(video),job=await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",payload:{startsWith:'{"authoredNarration":'}},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{status:true,error:true,progress:true,label:true}});
  await verifyAuthoredDeckImages(deck,job?.status!=="pending"&&job?.status!=="running");
  const resolved=await resolveNarration(video,deck),r=resolved?.receipt;if(r)await verifiedBytes(r);
+ const measuredJob=deck.version===5&&!r?await db.job.findFirst({where:{entityId:video.id,kind:"voiceover",status:"done",resultJson:{not:null}},orderBy:{createdAt:"desc"}}):null;
+ const measured=measuredJob&&measuredJob.userId===assertCtx("measured narration").userId?await decodeMeasuredTake(video,deck,measuredJob):null;
  const captions=isAuthoredCaptionedDeck(deck)&&r?.approval?{...compileAuthoredSlideCaptions(deck,r.rows,r.receipt),srtUrl:`/api/videos/${video.id}/authored-slides/narration/captions`}:null;
- return {narration:r&&resolved?{fingerprint:resolved.fingerprint,receipt:r.receipt,approved:!!r.approval,voice:r.voice,rows:r.rows,audioUrl:`/api/videos/${video.id}/authored-slides/narration/audio`,...(resolved.inherited?{inheritedFromVideoId:resolved.sourceVideo.id}:{})}:null,job,...(isAuthoredCaptionedDeck(deck)?{captions}:{})};
+ return {narration:r&&resolved?{fingerprint:resolved.fingerprint,receipt:r.receipt,approved:!!r.approval,voice:r.voice,rows:r.rows,audioUrl:`/api/videos/${video.id}/authored-slides/narration/audio`,...(resolved.inherited?{inheritedFromVideoId:resolved.sourceVideo.id}:{})}:null,job,...(measured?{retimeRequired:{fingerprint:measured.take.fingerprint,rows:measured.take.rows.map(({sceneRef,oldMs,nextMs,sourceSamples})=>({sceneRef,oldMs,nextMs,measuredMs:Math.ceil(sourceSamples*1000/measured.take.sampleRate)}))}}:{}),...(isAuthoredCaptionedDeck(deck)?{captions}:{})};
 }
 function requireEditor(){const ctx=assertCtx("author narration");if(!["owner","admin","editor"].includes(ctx.role))return refuse("Editor permission required",403);return ctx;}
 export async function enqueueAuthoredNarration(video:Video,expectedFingerprint:unknown){
@@ -180,6 +198,7 @@ export async function enqueueAuthoredNarration(video:Video,expectedFingerprint:u
    if(!fresh||deckFor(fresh).fingerprint!==deck.fingerprint||fresh.authoredSlideNarrationJson)return refuse("Authored narration version changed",409);
    requireCurrentAuthoredSlide(fresh);await verifyAuthoredDeckImages(deck,false,tx);
    if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,entityId:video.id,status:active}}))return refuse("A deck job is active",409);
+   if(await tx.job.findFirst({where:{entityId:video.id,kind:"voiceover",OR:[{resultJson:{not:null}},{payload:{startsWith:'{"authoredNarration":{"version":2,'}}]}}))return refuse("Measured narration recovery already exists; reload the recovery or make an explicit new revision",409);
    // One active narration per organization across worker processes. Keep the
    // legacy durable voiceover kind and process-local pinned model semaphore.
    if(await tx.job.findFirst({where:{organizationId:ctx.organizationId,kind:"voiceover",status:active}}))return refuse("A voiceover job is active for this organization",429);
@@ -239,10 +258,32 @@ export async function runAuthoredNarrationJob(videoId:string,raw:unknown){
  const deck=deckFor(video);requireCurrentAuthoredSlide(video);if(deck.fingerprint!==payload.deckFingerprint)return refuse("Authored narration version changed",409);
  await verifyAuthoredDeckImages(deck,true);if(readInheritedReference(video,deck))return refuse("Inherited narration has already been approved",409);const delivered=readAuthoredNarrationReceipt(video,deck);
  if(delivered){if(delivered.jobId!==lease.jobId)return refuse("Narration already measured",409);await verifiedBytes(delivered);return;}
- const scratch=await mkdtemp(path.join(tmpdir(),"authored-narration-"));const key=narrationKey(video.id,deck.fingerprint,lease.jobId,lease.leaseToken);let published=false,committed=false;
+ const scratch=await mkdtemp(path.join(tmpdir(),"authored-narration-"));let key=narrationKey(video.id,deck.fingerprint,lease.jobId,lease.leaseToken);let published=false,committed=false;
  try{
-   const batch=await synthesizeLocalNarrationParts(deck.rows.flatMap(r=>classicLocalSentences(r.narration)),deck.voice);
-   await checkCancelled();const {wav,rows,receipt,sourceSampleRate}=await assembleAuthoredNarration(deck,batch.parts,scratch,checkCancelled);
+   let parts:readonly TtsResult[];
+   if(payload.version===2){
+     const source=await db.video.findUnique({where:{id:payload.sourceVideoId,organizationId:ctx.organizationId}}),sourceJob=await db.job.findUnique({where:{id:payload.sourceJobId}});
+     if(!source||!sourceJob||deck.version!==5||authoredSlideLineage(video).parentId!==source.id||authoredSlideLineage(source).rootId!==authoredSlideLineage(video).rootId)return refuse("Measured retime lineage changed",409);
+     const original=deckFor(source),recovered=await decodeMeasuredTake(source,original,sourceJob);
+     if(original.version!==5||recovered.take.fingerprint!==payload.sourceTakeFingerprint||retimedDeck(original,recovered.take.rows).fingerprint!==deck.fingerprint)return refuse("Measured retime revision changed",409);
+     parts=recovered.parts;
+   }else{
+     const existing=await db.job.findUnique({where:{id:lease.jobId}});
+     if(existing?.resultJson){await decodeMeasuredTake(video,deck,existing,true);return;}
+     const batch=await synthesizeLocalNarrationParts(deck.rows.flatMap(r=>classicLocalSentences(r.narration)),deck.voice);parts=batch.parts;
+     await checkCancelled();const provisional=makeMeasuredTake(deck,parts,video.id,lease.jobId,lease.leaseToken);
+     if(provisional){
+       key=provisional.take.key;const file=path.join(scratch,"measured.wav");await writeFile(file,provisional.wav,{flag:"wx",mode:0o600});
+       await checkCancelled();await verifyAuthoredDeckImages(deck,true);published=true;await publishLeasedArtifact(video.id,key,file);recoverMeasuredParts(deck,provisional.take,await get(key));
+       await db.$transaction(async tx=>{await lockStudioAdmission(tx,ctx.organizationId);
+         const fresh=await tx.video.findUnique({where:{id:video.id,organizationId:ctx.organizationId}});if(!fresh||deckFor(fresh).fingerprint!==deck.fingerprint||fresh.authoredSlideNarrationJson)return refuse("Measured take deck changed",409);
+         requireCurrentAuthoredSlide(fresh);await verifyAuthoredDeckImages(deck,false,tx);
+         const membership=await tx.membership.findFirst({where:{organizationId:ctx.organizationId,userId:ctx.userId},select:{role:true}});if(!membership||!["owner","admin","editor"].includes(membership.role))return refuse("Measured take editor no longer authorized",403);
+         const saved=await tx.job.updateMany({where:{id:lease.jobId,userId:ctx.userId,organizationId:ctx.organizationId,entityId:video.id,kind:"voiceover",status:"running",leaseToken:lease.leaseToken,cancelRequested:false,leaseExpiresAt:{gt:new Date()},payload:serialized,resultJson:null},data:{resultJson:JSON.stringify(provisional.take),label:"Measured narration needs longer slots"}});if(saved.count!==1)throw new LeaseLostError("Measured take publication refused");
+       });committed=true;return;
+     }
+   }
+   await checkCancelled();const {wav,rows,receipt,sourceSampleRate}=await assembleAuthoredNarration(deck,parts,scratch,checkCancelled);
    const binding:NarrationBinding={version:1,deckFingerprint:deck.fingerprint,voice:deck.voice,sourceSampleRate,rows,receipt,key,bytes:wav.length,jobId:lease.jobId,leaseToken:lease.leaseToken};
    const r:AuthoredNarrationReceipt={...binding,fingerprint:hash(canonicalStringify(binding)),approval:null};
    const file=path.join(scratch,"narration.wav");await writeFile(file,wav,{flag:"wx",mode:0o600});
