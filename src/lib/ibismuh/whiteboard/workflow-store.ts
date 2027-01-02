@@ -19,6 +19,7 @@ import { parseWhiteboardDoc,serializeWhiteboardDoc } from "@/lib/ibismuh/whitebo
 import {validateWhiteboardProject} from "./storyboard";
 import {sha256Hex} from "../canonical";
 import {reviewedWhiteboardPlan,reviewedWhiteboardBinding} from "./reviewed-topic-plan";
+import {compileReviewedIllustrationProposal, generateReviewedIllustrationPreview,type ReviewedIllustrationProposal} from "./reviewed-illustration-director";
 import {extendReviewedAudioSlots} from "./audio-slot-clock";
 import type {AssetGeometry} from "./timing";
 import {currentCtx} from "../tenant";
@@ -354,6 +355,47 @@ async function persist(
 ): Promise<void> {
   await db.$transaction((tx) => persistIn(handle, result, tx));
   handle.state = result.state;
+}
+
+/** Read-only guided semantic visual proposal. This deliberately does not
+ * record a visuals stage outcome or write Video.whiteboardProject/assets:
+ * source/creator review and multipart measured narration/worker authority
+ * have not been activated. Only the exact current reviewed draft is usable. */
+export async function previewReviewedIllustration(videoId:string,proposal:unknown,scope:ReviewedIllustrationProposal["scope"],generate=false,expectedContext?:string,sessionIdentity?:string){
+ const actor=currentCtx();
+ if(!actor||!["owner","admin","editor"].includes(actor.role))throw new WorkflowError("wb_workflow_forbidden","Editor permission required.",403);
+ const handle=await loadWorkflow(videoId);
+ if(!handle||handle.organizationId!==actor.organizationId)throw new WorkflowError("wb_workflow_missing","Reviewed workflow not found.",404);
+ if(handle.state.mode!=="guided")throw new WorkflowError("wb_illustration_guided_required","Switch to guided visual review first.",409);
+ const guard=canRunStage("visuals",handle.state);
+ if(!guard.ok)throw new WorkflowError(guard.code,guard.message,409);
+ const artifacts=handle.state.stages.script.outputArtifacts;
+ async function current(){
+  const video=await db.video.findUnique({where:{id:videoId}});
+  if(!video||video.organizationId!==actor?.organizationId||video.format!=="story"||video.renderMode!=="whiteboard"||video.authoredSlideDeckJson!=null||video.contentPolicy==="islamic-history")throw new WorkflowError("wb_illustration_unsupported","Current standard Whiteboard draft is required.",409);
+  try{
+   const {review}=reviewedWhiteboardPlan(JSON.parse(artifacts.reviewedReceipt),video.topic);
+   const scenes=parseScenes(video.scenes);
+   if(video.script!==review.script||scenes.some(s=>!s.id))throw Error("source changed");
+   const heads=await Promise.all(scenes.map(s=>db.sceneRevision.findFirstOrThrow({where:{videoId,sceneId:s.id??""},orderBy:{version:"desc"},select:{sceneId:true,version:true}})));
+   const binding=reviewedWhiteboardBinding(review,scenes,heads);
+   if(binding.reviewedBindingHash!==artifacts.reviewedBindingHash||binding.reviewedSceneClaims!==artifacts.reviewedSceneClaims)throw Error("source revision changed");
+   return {review,scenes,heads,storedBindingHash:binding.reviewedBindingHash,storedSceneClaims:binding.reviewedSceneClaims,scope};
+  }catch{throw new WorkflowError("wb_reviewed_source_stale","Creator-reviewed source or scene revision is no longer current.",409);}
+ }
+ const inputs=await current();
+ const previewContext=sha256Hex(JSON.stringify([actor.userId,actor.organizationId,sessionIdentity??null,videoId,handle.workflowId,handle.stateVersion,inputs.storedBindingHash,scope]));
+ if(expectedContext!==undefined){
+  if(expectedContext!==previewContext)throw new WorkflowError("wb_reviewed_source_stale","Illustration preview context changed.",409);
+  return {previewContext,valid:true as const};
+ }
+ let preview:ReturnType<typeof compileReviewedIllustrationProposal>;
+ try{preview=generate?await generateReviewedIllustrationPreview(inputs):compileReviewedIllustrationProposal(proposal,inputs);}
+ catch(e){throw new WorkflowError("wb_illustration_unavailable",e instanceof Error?e.message:"Illustrated preview unavailable",422);}
+ const latest=await loadWorkflow(videoId);
+ if(!latest||latest.stateVersion!==handle.stateVersion)throw workflowConflict();
+ await current(); // fail closed if source changed while CPU compiled the board
+ return {...preview,previewContext};
 }
 
 // ---------- the guard (used by the existing stage endpoints) ----------

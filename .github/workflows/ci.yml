@@ -553,6 +553,9 @@ jobs:
       - name: Whiteboard workflow API battery (route-level, PR #97)
         run: npm run test:whiteboard-workflow-api
 
+      - name: Reviewed illustration native preview gate
+        run: npm run test:whiteboard-reviewed-illustration
+
       # PR #97 — the workflow panel's stabilization-state pins (pure
       # source scan): server-authoritative client, saving/blocked/conflict
       # recovery states, honest fallback + automatic-subset labels, the

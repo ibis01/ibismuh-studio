@@ -15,6 +15,41 @@
 // boundary) — no server module is imported into the client.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import WbCanvas from "./wb-canvas";
+import type {WhiteboardProject} from "@/lib/ibismuh/whiteboard/storyboard";
+import type {WhiteboardAsset} from "@/lib/ibismuh/whiteboard/assets";
+type IllustrationPreview={project:WhiteboardProject;assets:WhiteboardAsset[];pacingBlocked:boolean;approvalState:"unapproved-native-preview";renderAuthority:false;previewFingerprint:string;previewContext:string;estimates:{sceneId:string;speechMs:number;inkMs:number;durationMs:number;withinPacingBudget:boolean}[]};
+
+function IllustrationDialog({preview,close,validate}:{preview:IllustrationPreview;close:()=>void;validate:()=>Promise<boolean>}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [sceneIndex,setSceneIndex]=useState(0);
+  const [playing,setPlaying]=useState(false);
+  const [time,setTime]=useState(0);
+  const [seek,setSeek]=useState<{tMs:number;nonce:number}|null>(null);
+  useEffect(()=>{const el=dialog.current;el?.showModal();return()=>el?.close();},[]);
+  useEffect(()=>{
+    let alive=true;
+    const check=async()=>{if(!await validate()&&alive)close();};
+    const interval=setInterval(()=>void check(),5000);
+    const focus=()=>void check();
+    window.addEventListener("focus",focus);
+    document.addEventListener("visibilitychange",focus);
+    return()=>{alive=false;clearInterval(interval);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);};
+  },[close,validate]);
+  return <dialog ref={dialog} onCancel={e=>{e.preventDefault();close();}} aria-label="Proposed illustration preview" className="m-auto max-h-[95vh] w-[min(960px,96vw)] overflow-auto rounded-lg bg-white p-4 text-neutral-900 backdrop:bg-neutral-900/70">
+    <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">Proposed illustration — unapproved, not saved</h3><button type="button" onClick={close} className="rounded border px-3 py-1 text-xs">Close preview</button></div>
+    <p className="mt-2 text-xs">Estimated silent drawing preview only. This is not an approved or renderable board. Review factual meaning and originality before any production use.</p>
+    {preview.pacingBlocked&&<p role="alert" className="mt-2 rounded bg-amber-100 p-2 text-xs text-amber-900">Pacing blocked: the illustration needs longer narration or simpler drawing. No export is available.</p>}
+    <div className="mt-2"><WbCanvas project={preview.project} uploadedAssets={preview.assets} sceneIndex={sceneIndex} playing={playing} seek={seek} onTime={setTime} onEnded={()=>setPlaying(false)}/></div>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      {preview.project.scenes.map((scene,i)=><button key={scene.id} type="button" aria-pressed={i===sceneIndex} onClick={()=>{setPlaying(false);setSceneIndex(i);setTime(0);setSeek({tMs:0,nonce:Date.now()});}} className="rounded border px-2 py-1 text-xs">{scene.id}</button>)}
+      <button type="button" onClick={()=>setPlaying(p=>!p)} className="rounded border px-2 py-1 text-xs">{playing?"Pause":"Play"}</button>
+      <input aria-label="Illustration preview time" type="range" min={0} max={preview.project.scenes[sceneIndex]?.durationMs??0} value={time} onChange={e=>{setPlaying(false);setSeek({tMs:Number(e.target.value),nonce:Date.now()});setTime(Number(e.target.value));}}/>
+    </div>
+    <p className="mt-2 text-xs">{preview.project.scenes[sceneIndex]?.narration}</p>
+  </dialog>;
+}
+
 
 // ---------- boundary types (mirror the GET /whiteboard/workflow view) ----------
 
@@ -133,6 +168,9 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [autoRun, setAutoRun] = useState<AutomaticRunSummary | null>(null);
+  const [illustrationStart,setIllustrationStart]=useState(1);
+  const [illustration,setIllustration]=useState<{key:string;preview:IllustrationPreview;scope:{kind:"preview";startIndex:number;count:number}}|null>(null);
+  const illustrationKey=JSON.stringify([videoId,initialTopic,initialScript,view?.workflowId,view?.mode,view?.state.stages.script.revision,view?.state.stages.storyboard.revision,view?.state.stages.visuals.revision,view?.state.stages.script.outputArtifacts.reviewedBindingHash]);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // brief form
@@ -194,6 +232,7 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
 
   const act = useCallback(
     async (action: string, body: Record<string, unknown> = {}, opts: { quiet?: boolean } = {}) => {
+      setIllustration(null);
       setSaving("saving");
       setError(null);
       const res = await postJson(`/api/videos/${videoId}/whiteboard/workflow`, { action, ...body });
@@ -333,7 +372,7 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
           type="button"
           aria-current={tab === "overview"}
           className={`rounded px-2 py-1 text-xs font-medium ${tab === "overview" ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
-          onClick={() => setTab("overview")}
+          onClick={() => {setIllustration(null);setTab("overview");}}
         >
           Overview
         </button>
@@ -345,7 +384,7 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
               type="button"
               aria-current={tab === s.id}
               className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${tab === s.id ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
-              onClick={() => setTab(s.id)}
+              onClick={() => {setIllustration(null);setTab(s.id);}}
             >
               {rt.fallbackUsed ? <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" /> : null}
               {s.label}
@@ -652,6 +691,30 @@ export default function WhiteboardWorkflowPanel({ videoId, initialScript, initia
                 </button>
               ) : null}
             </div>
+            {view.mode==="guided"&&st.brief.status==="APPROVED"&&st.script.status==="APPROVED"&&st.storyboard.status==="APPROVED"&&st.script.outputArtifacts.reviewedBindingHash ? (
+              <div className="rounded border border-neutral-200 p-2">
+                <p className="text-xs">Draft a source-grounded illustration with your configured local Ollama or LM Studio model. This runs one local request and never saves or approves the drawing.</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <label className="text-xs">Start scene <input aria-label="Illustration start scene" type="number" min={1} max={Math.min(16,view.video.sceneCount)} value={illustrationStart} onChange={e=>setIllustrationStart(Number(e.target.value))} className="w-16 rounded border p-1"/></label>
+                  <button type="button" disabled={busyLabel!==null||!Number.isInteger(illustrationStart)||illustrationStart<1||illustrationStart>Math.min(16,view.video.sceneCount)} className="rounded bg-neutral-900 px-3 py-1.5 text-xs text-white disabled:opacity-50" onClick={async()=>{
+                    setIllustration(null);setBusyLabel("Generating local illustration preview");setError(null);
+                    try {
+                      const scope={kind:"preview" as const,startIndex:illustrationStart,count:Math.min(2,view.video.sceneCount-illustrationStart+1)};
+                      const res=await postJson(`/api/videos/${videoId}/whiteboard/workflow`,{action:"generate-illustration-preview",scope});
+                      if(!res.ok){setError(String(res.data.error??"No suitable illustration returned."));return;}
+                      const p=res.data.semanticPreview as IllustrationPreview|undefined;
+                      if(!p||p.renderAuthority!==false||p.approvalState!=="unapproved-native-preview"){setError("Invalid illustration preview response.");return;}
+                      const current=await postJson(`/api/videos/${videoId}/whiteboard/workflow`,{action:"validate-illustration-preview",scope,previewContext:p.previewContext});
+                      if(!current.ok||current.data.valid!==true){setError("The reviewed illustration context changed. Reopen the preview.");return;}
+                      setIllustration({key:illustrationKey,preview:p,scope});
+                    } catch {setError("Local illustration preview unavailable.");} finally {setBusyLabel(null);}
+                  }}>Generate illustration preview</button>
+                </div>
+                {illustration?.key===illustrationKey&&<IllustrationDialog key={illustration.preview.previewFingerprint} preview={illustration.preview} close={()=>setIllustration(null)} validate={async()=>{
+                  try{const current=await postJson(`/api/videos/${videoId}/whiteboard/workflow`,{action:"validate-illustration-preview",scope:illustration.scope,previewContext:illustration.preview.previewContext});return current.ok&&current.data.valid===true;}catch{return false;}
+                }}/>}
+              </div>
+            ):null}
             <p className="text-xs text-neutral-400">The scaffold is the engine's deterministic rule-table planner ($0, no provider). Placement editing, choreography and behaviour controls live in the Whiteboard Studio below.</p>
           </div>
         ) : null}

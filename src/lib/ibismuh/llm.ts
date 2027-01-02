@@ -3,7 +3,7 @@ import { safeFetch } from "./net-guard";
 import { allowPrivateProviderHosts, privateProviderAllowlist } from "./providers/http";
 import { selectedCapability } from "./providers/settings";
 import { assertSelectionLifecycle } from "./providers/lifecycle";
-import { assertProviderSettingsTest } from "./providers/test-admission";
+import { assertProviderSettingsTest, isExplicitLocalTest } from "./providers/test-admission";
 import { providerMeta } from "./providers/registry";
 
 
@@ -123,7 +123,8 @@ async function openaiFetch(
   s: LLMSettings,
   path: string,
   payload: Record<string, unknown>,
-  timeoutMs: number
+  timeoutMs: number,
+  localPreviewOnly = false
 ): Promise<LLMCompletion> {
   // safeFetch: destination validated (public hosts unless the operator
   // enabled the restricted self-hosted policy — master switch AND explicit
@@ -133,11 +134,12 @@ async function openaiFetch(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${s.apiKey}`,
+      ...(!localPreviewOnly ? { Authorization: `Bearer ${s.apiKey}` } : {}),
     },
     body: JSON.stringify(payload),
     timeoutMs,
-    maxBytes: 256 * 1024 * 1024,
+    maxBytes: localPreviewOnly ? 512 * 1024 : 256 * 1024 * 1024,
+    ...(localPreviewOnly ? { maxRedirects: 0 } : {}),
     privateDestinations: allowPrivateProviderHosts()
       ? privateProviderAllowlist()
       : undefined,
@@ -202,7 +204,7 @@ async function gated<T>(
  * operator has not pinned an explicit chat model: the operator's Settings
  * pick always wins, the hint just upgrades the platform gateway default
  * for work that has proven to need a director-grade model. */
-async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, modelHint?: string): Promise<LLMCompletion> {
+async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, modelHint?: string, localPreviewOnly = false): Promise<LLMCompletion> {
   const model = resolveChatModel(s.model, modelHint);
   assertSelectionLifecycle("chat",{provider:s.meterProvider??s.provider,model,baseUrl:s.baseUrl});
   if (s.provider === "openai") {
@@ -214,9 +216,11 @@ async function chatWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000, 
     };
     if (model) payload.model = model;
     if (typeof body.temperature === "number") payload.temperature = body.temperature;
-    return gated(s, body.messages.map((m) => contentText(m.content)), () =>
-      openaiFetch(s, "/chat/completions", payload, timeoutMs)
-    );
+    return gated(s, body.messages.map((m) => contentText(m.content)), async () => {
+      if(localPreviewOnly && JSON.stringify(await explicitLocalPreviewSettings())!==JSON.stringify(s))
+        throw new Error("Local chat settings changed before dispatch; reopen the illustration preview.");
+      return openaiFetch(s, "/chat/completions", payload, timeoutMs, localPreviewOnly);
+    });
   }
   const zai = await getZai();
   // An explicit chat-model pick (Settings → AI Providers) rides to the
@@ -271,14 +275,33 @@ async function visionWith(s: LLMSettings, body: LLMChatBody, timeoutMs = 300_000
 
 // ---------- public API used by the pipeline ----------
 
+/** Exact current local selection; never synthesize a model or accept cloud
+ * pricing claims. Operator private-provider allowlist remains authoritative. */
+export async function explicitLocalPreviewSettings(): Promise<LLMSettings> {
+  const cap=await selectedCapability("chat");
+  const baseUrl=cap.baseUrl?.trim();
+  if(cap.apiKey || !cap.model.trim() || /(?:^|[:/_-])cloud(?:$|[:/_-])/i.test(cap.model) || !baseUrl || !isExplicitLocalTest("chat",cap))
+    throw new Error("Choose an explicitly configured no-key loopback Ollama or LM Studio chat model in Settings.");
+  const endpoint=new URL(baseUrl);
+  if(endpoint.search || endpoint.hash || endpoint.pathname.replace(/\/+$/, "")!=="/v1")
+    throw new Error("Local illustration preview needs the configured /v1 loopback endpoint.");
+  return {provider:"openai",meterProvider:cap.provider,model:cap.model,baseUrl:baseUrl.replace(/\/+$/, ""),apiKey:""};
+}
+
 /** Provider-agnostic chat completion. Drop-in for zai.chat.completions.create.
  * S48: the optional model hint upgrades the gateway default (see
  * resolveChatModel) for director-grade callers — never overrides the
  * operator's Settings pick. */
 export async function llmChat(
   body: LLMChatBody,
-  opts?: { modelHint?: string }
+  opts?: { modelHint?: string; localPreviewOnly?: boolean; expectedLocalPreview?: LLMSettings }
 ): Promise<LLMCompletion> {
+  if (opts?.localPreviewOnly) {
+    const settings=await explicitLocalPreviewSettings();
+    if(!opts.expectedLocalPreview || JSON.stringify(settings)!==JSON.stringify(opts.expectedLocalPreview))
+      throw new Error("Local chat settings changed before dispatch; reopen the illustration preview.");
+    return chatWith(settings, body, 90_000, undefined, true);
+  }
   const settings = await effectiveSettings();
   const provider = settings.meterProvider;
   if (provider === "anthropic" || provider === "gemini") {
