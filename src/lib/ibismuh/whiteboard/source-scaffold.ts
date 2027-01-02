@@ -7,14 +7,17 @@ import { splitSentences } from "../render-kernel/text";
 import type { WhiteboardAsset } from "./assets";
 import { buildProcessAssets } from "./process-diagram";
 import { applyHandTextMode, measureHandWidth } from "./text-draw";
+import { sourceRelation, relationCard, relationBudget, type SourceRelationIntent } from "./source-relation";
 
 export interface SourceSceneVisual {
   index: number;
   assetId: string;
-  kind: "explicit-process" | "named-library" | "source-statement";
+  kind: "explicit-process" | "named-library" | "source-statement" | "source-relation";
+  relation?:SourceRelationIntent;
+  relationRefusal?:"no-supported-grammar"|"label-layout"|"semantic-admission";
   evidence: string;
 }
-export interface SourceSceneInput { index:number; narration:string }
+export interface SourceSceneInput { index:number; narration:string; claimId?:string }
 export interface SourceScenePreparation {
   assets: WhiteboardAsset[];
   visuals: Map<number, SourceSceneVisual>;
@@ -111,10 +114,31 @@ export function prepareSourceSceneVisuals(input:{videoId:string;scenes:readonly 
       visuals.set(scene.index,{index:scene.index,assetId:named.assetId,kind:"named-library",evidence:named.phrase});
       continue;
     }
+    // Only an already verified creator-reviewed claim may get a semantic
+    // diagram. Existing ordered process and exact named illustrations stay
+    // senior; unreviewed callers keep their previous visual choices.
+    let relationRefusal:SourceSceneVisual["relationRefusal"];
+    if(scene.claimId){
+      const extracted=sourceRelation(scene.narration);
+      const card=extracted?relationCard(extracted):null;
+      relationRefusal=extracted?"label-layout":"no-supported-grammar";
+      if(extracted&&card){
+        try{
+          const asset:WhiteboardAsset={...card,id:sourceAssetId("wb-flow",scene.index,card.svg,card.viewBox),tags:["source-relation"]};
+          const relation=relationBudget(asset,scene,scene.claimId,extracted);
+          if(relation){
+            assets.push(asset);
+            visuals.set(scene.index,{index:scene.index,assetId:asset.id,kind:"source-relation",evidence:scene.narration,relation});
+            continue;
+          }
+        }catch{ /* explicit semantic refusal; prior source-statement law still applies */ }
+        relationRefusal="semantic-admission";
+      }
+    }
     const statement=statementAsset(scene);
     if(!statement)throw new Error(`Scene ${scene.index}: no unambiguous drawable process, named illustration, or complete supported source sentence. Edit the source or create the board manually.`);
     assets.push(statement.asset);
-    visuals.set(scene.index,{index:scene.index,assetId:statement.asset.id,kind:"source-statement",evidence:statement.evidence});
+    visuals.set(scene.index,{index:scene.index,assetId:statement.asset.id,kind:"source-statement",evidence:statement.evidence,...(relationRefusal?{relationRefusal}:{})});
   }
   return {assets,visuals};
 }

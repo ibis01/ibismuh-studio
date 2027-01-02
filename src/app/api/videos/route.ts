@@ -198,7 +198,7 @@ export async function POST(req: NextRequest) {
           (body.contentPolicy !== undefined && body.contentPolicy !== "standard") || characterId || customScript)
         throw new TopicEvidenceError("Reviewed claims currently support standard Whiteboard creation only");
       const plan = reviewedWhiteboardPlan(body.reviewedEvidence, topic);
-      const unsupported = reviewedWhiteboardVisualReadiness(plan.scenes).find(s => !s.treatment);
+      const unsupported = reviewedWhiteboardVisualReadiness(plan.scenes,plan.review.claims).find(s => !s.treatment);
       if (unsupported) throw new TopicEvidenceError("Claim " + unsupported.index + " is not yet drawable by the native planner. Revise the reviewed claim without changing its meaning, then review it again.", 422);
       return plan;
     })();
