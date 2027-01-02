@@ -15,6 +15,7 @@ import { beatSceneEvents } from "./beat-plan";
 import { effectiveCameraKeys,carryRectFor } from "./camera-director";
 import { resolveQualityLaws } from "./quality-profile";
 import { serializeWhiteboardDoc } from "./whiteboard-planner";
+import {COMPACT_ILLUSTRATION_PROMPT,COMPACT_TOKENS_PER_BEAT,expandCompactIllustration} from "./compact-illustration";
 const hash=z.string().regex(/^[a-f0-9]{64}$/u);
 const id=z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_/-]{0,95}$/u);
 const words=z.string().min(1).max(250);
@@ -96,28 +97,39 @@ export function authoredIllustrationResponseValidator(inputs:ReviewedIllustratio
  return (response:Record<string,unknown>)=>compileReviewedIllustrationProposal(response,inputs);
 }
 
-/** Explicit local-only Director action. No retry, fallback or provider override;
- * input is only the signed current reviewed claims. */
+/** Same V1 native compiler, source binding and safety laws after expanding
+ * only declarative compact wire geometry. Retain the exact compact digest. */
+export function compileCompactReviewedIllustration(raw:unknown,inputs:ReviewedIllustrationInputs){
+ const admitted=compileReviewedIllustrationProposal(expandCompactIllustration(raw,inputs),inputs);
+ const receipt={...admitted.receipt,wireEncoding:"compact-illustration/v2",wireProposalHash:sha256Hex(canonicalStringify(raw))};
+ return {...admitted,receipt,previewFingerprint:sha256Hex(canonicalStringify(receipt))};
+}
+
+/** Explicit local-only Director action, one bounded request. Current local
+ * adapter selection is not a negotiated structured-output capability; use
+ * the ordinary compatible JSON transport, exact strict parser, no repair. */
 export async function generateReviewedIllustrationPreview(inputs:ReviewedIllustrationInputs){
   if(inputs.scope.kind!=="preview")return refuse("only one/two-beat local preview is available");
-  const {aiCallJson}=await import("../ai");
+  const {aiCall}=await import("../budget");
   const {llmChat,explicitLocalPreviewSettings}=await import("../llm");
   const expectedLocalPreview=await explicitLocalPreviewSettings();
   const {DATA_FENCE_RULE,fenceUntrusted}=await import("../prompt-fence");
   const start=inputs.scope.startIndex-1,count=inputs.scope.count;
   if(start+count>inputs.review.claims.length)return refuse("requested scene scope outside reviewed claims");
-  const claims=inputs.review.claims.slice(start,start+count).map(c=>({id:c.id,text:c.text,narrationHash:sha256Hex(c.text)}));
-  const system=[
-    "Design a legible continuous educational whiteboard illustration of supplied exact reviewed claims. Show recognizable subjects and factual relationships, not generic nodes or text cards. Never invent details; if no supported drawing is possible return {}.",
-    "Return only JSON object version reviewed-illustration-director/v1; sourceBindingHash and scope exactly as supplied; groups array with 1 or 2 adjacent ordered beats (every requested claim exactly once).",
-    "Each beat {claimId,narrationHash,part:{partId,subject,action,support,definition},labels:[],relation?}. Every support is {claimId,start,end,text}, exact JS string offsets and verbatim substring. Label object {id,support,x,y,size} short source words, 34–54 px, separated from strokes, maximum 4.",
-    "definition {id,version:1,viewBox:{x:0,y:0,width:1600,height:820},semanticTags:[],root,anchors:[],provenance:{author:'Original illustration draft',license:'Unreviewed original draft'}}. root is a group {kind:'group',id,children:[...]}; paths {kind:'path',id,commands:[{cmd:'M',coords:[x,y]},{cmd:'L',coords:[x,y]}],stroke:'#142f46',strokeWidth:4}. Allowed M,L,Q,C,Z commands (coords arity 2,2,4,6,0); one M at start per path. Stroke palette #142f46,#176b70,#217249,#a96c13,#2866a1,#943d3f. 64 paths total, 512 total commands, coordinates inside canvas. No fill, images, URLs, SVG, code or arbitrary CSS. Anchor {id,position:[x,y]} must touch real ink.",
-    "Second beat in group must draw a real connector path joining prior anchor to current anchor, preserving carried ink; relation {fromAnchor,toAnchor,connectorNodeId,support,meaning:'magnification'|'flow'|'connection'}. If no source-supported connection use separate groups.",
-    DATA_FENCE_RULE
-  ].join("\n");
-  const user=fenceUntrusted("verified-current-reviewed-claims",JSON.stringify({sourceBindingHash:inputs.storedBindingHash,scope:inputs.scope,claims}));
-  return aiCallJson("llm","whiteboard reviewed illustration preview",async()=>{
-    const completion=await llmChat({messages:[{role:"system",content:system},{role:"user",content:user}],temperature:0.3},{localPreviewOnly:true,expectedLocalPreview});
-    return completion.choices?.[0]?.message?.content??"";
-  },{validate:authoredIllustrationResponseValidator(inputs),retry:{attempts:1}});
+  const claims=inputs.review.claims.slice(start,start+count).map((c,j)=>({i:start+j+1,text:c.text}));
+  const system=COMPACT_ILLUSTRATION_PROMPT+"\n"+DATA_FENCE_RULE;
+  const user=fenceUntrusted("verified-current-reviewed-claims",JSON.stringify({claims}));
+  return aiCall("llm","whiteboard compact reviewed illustration preview",async()=>{
+    const tokenCap=count===1?COMPACT_TOKENS_PER_BEAT:1536;
+    const completion=await llmChat({messages:[{role:"system",content:system},{role:"user",content:user}],temperature:0.3},{localPreviewOnly:true,expectedLocalPreview,localPreviewOutputTokens:tokenCap});
+    if(completion.usage && completion.usage.outputTokens>tokenCap)return refuse("provider exceeded compact token budget");
+    if(completion.choices?.length!==1)return refuse("expected one compact response");
+    const choice=completion.choices[0];
+    if(choice?.finish_reason!=="stop")return refuse("compact response did not finish normally");
+    const raw=choice.message?.content;
+    if(typeof raw!=="string"||Buffer.byteLength(raw,"utf8")>8_000*count)return refuse("compact response byte budget");
+    let parsed:unknown;
+    try{parsed=JSON.parse(raw);}catch{return refuse("compact response must be complete JSON");}
+    return compileCompactReviewedIllustration(parsed,inputs);
+  },{attempts:1});
 }
