@@ -105,6 +105,7 @@ export interface AuthoredNarrationRow {sceneRef:string;startSample:number;speech
 export interface AuthoredSlidesNarrationState {
   narration:{fingerprint:string;receipt:AudioReceipt;approved:boolean;voice:AuthoredSlideVoice;rows:AuthoredNarrationRow[];audioUrl:string;inheritedFromVideoId?:string}|null;
   captions?:AuthoredSlideCaptionDTO|null;
+  retimeRequired?:{fingerprint:string;rows:{sceneRef:string;oldMs:number;nextMs:number;measuredMs:number}[]};
   job:{status:string;error:string|null;progress:number|null;label:string|null}|null;
 }
 export function authoredDeckAspect(deck:AuthoredSlidesDeck):AuthoredSlideAspect {
