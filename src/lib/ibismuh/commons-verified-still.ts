@@ -86,15 +86,46 @@ export async function verifyCommonsStillBytes(candidate:CommonsStillCandidate,by
 // Shared, bounded network boundary. Only the fixed API origin and validated
 // original upload URL can be used. The UI/route must separately enforce tenant
 // authority, explicit public query authorization and human visual review.
-import {safeFetchBuffer} from "./net-guard";
+import {safeFetch} from "./net-guard";
 import {canonicalStringify} from "./canonical";
 const UA="IbismuhStudioResearch/1.0 (https://github.com/ibis01/ibismuh-studio)";
-async function commonsJson(url:URL){
- const raw=await safeFetchBuffer(url,{timeoutMs:12_000,maxBytes:250_000,maxRedirects:0,allowPrivateHosts:false,headers:{"User-Agent":UA,"Accept":"application/json"}});
- const data=object(JSON.parse(raw.toString("utf8")));
- if(!data||data.error)fail("Commons source unavailable or rate limited; no automatic retry");
+// Sanitized categories only. The Action API can return HTTP 200 with an
+// overloaded search backend error; distinguish that from an invalid image.
+type CommonsSourceCategory="busy"|"timeout"|"http"|"invalid";
+const SOURCE_MESSAGES:Record<CommonsSourceCategory,string>={
+ busy:"Wikimedia is busy. Choose a known public Commons page ID or try again later.",
+ timeout:"Wikimedia did not respond within the bounded source request. No unverified photo was imported.",
+ http:"Wikimedia could not serve the source. No unverified photo was imported.",
+ invalid:"Wikimedia source unavailable or changed. No unverified photo was imported.",
+};
+export class CommonsSourceError extends Error{
+ constructor(public readonly category:CommonsSourceCategory){super(SOURCE_MESSAGES[category]);this.name="CommonsSourceError";}
+}
+async function commonsBuffer(url:URL|string,timeoutMs:number,maxBytes:number,accept:string){
+ try{
+  const res=await safeFetch(url,{timeoutMs,maxBytes,maxRedirects:0,allowPrivateHosts:false,headers:{"User-Agent":UA,"Accept":accept}});
+  if(!res.ok)throw new CommonsSourceError("http");
+  return Buffer.from(await res.arrayBuffer());
+ }catch(e){
+  if(e instanceof CommonsSourceError)throw e;
+  if(e instanceof Error&&(e.name==="TimeoutError"||e.name==="AbortError"))throw new CommonsSourceError("timeout");
+  // DNS/redirect/size/refused transport details are not safe user output.
+  throw new CommonsSourceError("invalid");
+ }
+}
+async function commonsJson(url:URL,exactPage=false){
+ // The direct one-page metadata request measured 12.34s in a read-only
+ // check. It does not depend on CirrusSearch, and receives a bounded 20s.
+ // Preserve the existing stricter 12s search, 250KB and no retries.
+ const raw=await commonsBuffer(url,exactPage?20_000:12_000,250_000,"application/json");
+ let data:Obj|null;try{data=object(JSON.parse(raw.toString("utf8")));}catch{throw new CommonsSourceError("invalid");}
+ if(!data)throw new CommonsSourceError("invalid");
+ if(data.error){
+  const code=object(data.error)?.code;
+  throw new CommonsSourceError(code==="cirrussearch-too-busy-error"||code==="ratelimited"||code==="maxlag"?"busy":"invalid");
+ }
  const pages=object(data.query)?.pages;
- if(!Array.isArray(pages)||pages.length>6)fail("Unexpected Commons response bounds");
+ if(!Array.isArray(pages)||pages.length>(exactPage?1:6))throw new CommonsSourceError("invalid");
  return pages;
 }
 export async function searchCommonsVerifiedStills(publicQuery:string){
@@ -110,14 +141,30 @@ export async function searchCommonsVerifiedStills(publicQuery:string){
  }
  return {candidates,rejected};
 }
+/** Resolve only a creator-selected numeric page ID at the fixed API origin.
+ * This is an unapproved candidate: source rights and decoded bytes are still
+ * required before preview, and creator/HMAC review before catalog admission.
+ */
+async function currentCommonsStill(pageId:number):Promise<CommonsStillCandidate>{
+ const pages=await commonsJson(commonsStillPageUrl(pageId),true);
+ if(pages.length!==1)throw new CommonsSourceError("invalid");
+ let current:CommonsStillCandidate;try{current=readCommonsStillCandidate(pages[0]);}catch{throw new CommonsSourceError("invalid");}
+ if(current.pageId!==pageId)throw new CommonsSourceError("invalid");
+ return current;
+}
+async function acquireCurrentStill(current:CommonsStillCandidate){
+ const bytes=await commonsBuffer(current.originalUrl,20_000,current.sourceBytes,current.mime);
+ let receipt:Awaited<ReturnType<typeof verifyCommonsStillBytes>>;
+ try{receipt=await verifyCommonsStillBytes(current,bytes);}catch{throw new CommonsSourceError("invalid");}
+ return {candidate:current,bytes,receipt};
+}
+export async function fetchCommonsStillByPageId(pageId:number){
+ return acquireCurrentStill(await currentCommonsStill(pageId));
+}
 /** The exact creator-reviewed metadata is refreshed before retrieval. This
  * does not itself grant import approval or change catalogue/storage. */
 export async function fetchReviewedCommonsStill(reviewed:CommonsStillCandidate){
- const pages=await commonsJson(commonsStillPageUrl(reviewed.pageId));
- if(pages.length!==1)fail("Reviewed source page unavailable");
- const current=readCommonsStillCandidate(pages[0]);
- if(canonicalStringify(current)!==canonicalStringify(reviewed))fail("Source or rights metadata changed; review the current candidate");
- const bytes=await safeFetchBuffer(current.originalUrl,{timeoutMs:20_000,maxBytes:current.sourceBytes,maxRedirects:0,allowPrivateHosts:false,headers:{"User-Agent":UA,"Accept":current.mime}});
- const receipt=await verifyCommonsStillBytes(current,bytes);
- return {candidate:current,bytes,receipt};
+ const current=await currentCommonsStill(reviewed.pageId);
+ if(canonicalStringify(current)!==canonicalStringify(reviewed))throw new CommonsSourceError("invalid");
+ return acquireCurrentStill(current);
 }
