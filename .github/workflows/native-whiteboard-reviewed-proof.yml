@@ -1,0 +1,275 @@
+# PROPOSAL ONLY. Do not commit/open branch until owner approves exact base,
+# eight source-reviewed claim texts and single $0 proof attempt.
+name: One-shot reviewed native Whiteboard proof
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths:
+      - 'scripts/native-whiteboard-reviewed-proof.mts'
+      - 'scripts/claim-preflight.mjs'
+      - '.github/workflows/native-whiteboard-reviewed-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: whiteboard-reviewed-native-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  native-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'proof/native-whiteboard-reviewed-photosynthesis-r5-20270102' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APPROVED_BASE: 24e6aa78cf3b36cff29d8927e9cf264990fd373a
+      STUDIO_PROOF_BASE_SHA: 24e6aa78cf3b36cff29d8927e9cf264990fd373a
+      STUDIO_PROOF_CREATOR_REVIEW_APPROVED: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      CHECKPOINT_DISABLE: '1'
+      PRISMA_TELEMETRY_INFORMATION: none
+      IBISMUH_STUDIO_EMAIL_MODE: console
+      IBISMUH_STUDIO_ENQUEUE_ONLY: '0'
+      IBISMUH_STUDIO_STORAGE_DRIVER: local
+      IBISMUH_STUDIO_ALLOW_PRIVATE_HOSTS: '1'
+      IBISMUH_STUDIO_PRIVATE_PROVIDER_ALLOWLIST: 127.0.0.1
+      IBISMUH_STUDIO_TIMEOUT_TTS: '60000'
+      KOKORO_IMAGE: ghcr.io/remsky/kokoro-fastapi-cpu@sha256:7929310c16edc45cdac134cba824e2bba8c47c831472d3be23d0dfc63c773935
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit reviewed exact tree and isolate proof
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_BASE" =~ ^[a-f0-9]{40}$ ]]
+          test "$APPROVED_BASE" = "$STUDIO_PROOF_BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git rev-parse HEAD^)" = "$APPROVED_BASE"
+          test "$(git rev-list --count "$APPROVED_BASE"..HEAD)" = 1
+          diff -u <(printf '%s\n' .github/workflows/native-whiteboard-reviewed-proof.yml scripts/claim-preflight.mjs scripts/native-whiteboard-reviewed-proof.mts) <(git diff --name-only "$APPROVED_BASE" HEAD | LC_ALL=C sort)
+          root="$(mktemp -d /tmp/studio-wb-reviewed-XXXXXX)"
+          chmod 700 "$root"
+          mkdir -m 700 "$root/evidence" "$root/uploads"
+          printf '{"kind":"source-reviewed-native-whiteboard-proof","appHead":"%s","productionBase":"%s","complete":false,"stage":"toolchain-setup"}\n' "$EXPECTED_HEAD" "$APPROVED_BASE" >"$root/evidence/receipt.json"
+          printf 'ROOT=%s\nDATABASE_URL=file:%s/studio.db\nIBISMUH_STUDIO_UPLOAD_ROOT=%s/uploads\nSTUDIO_WB_EVIDENCE_DIR=%s/evidence\n' "$root" "$root" "$root" "$root" >> "$GITHUB_ENV"
+          auth="$(openssl rand -hex 32)"
+          enc="$(openssl rand -hex 32)"
+          echo "::add-mask::$auth"
+          echo "::add-mask::$enc"
+          printf 'IBISMUH_STUDIO_AUTH_SECRET=%s\nIBISMUH_STUDIO_ENCRYPTION_KEY=%s\n' "$auth" "$enc" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install ffmpeg (QC fixtures + render pipeline)
+        # S47/T-47.10: step-level timeout — run #81's apt step stalled for the
+        # whole job budget and surfaced as a confusing "cancelled" job.
+        # 2026-11-10 (5 stalls across 4 runs — 42697192000, 42811386568,
+        # 42816234222, 42828406739, 42829548961 — all the same shape: apt
+        # produces ZERO output and hangs past its own per-request timeouts;
+        # two jobs' fresh runners stalled SIMULTANEOUSLY in 42829548961,
+        # which is the boot-time unattended-upgrades dpkg-lock race):
+        # wait the lock out explicitly (GitHub's documented pattern — an
+        # apt lock wait has no timeout of its own), then try apt twice with
+        # per-request timeouts. Distro ffmpeg stays the source of truth.
+        # 2026-11-11: 8 → 10 minutes — the probe (≤65s on a dead mirror) plus
+        # the bounded apt-daily wait deserve room inside the step budget.
+        # 2026-11-18: 10 → 14 minutes — 44253588577/44258467391 both starved
+        # on a slow azure mirror (zero apt output, attempt 2 killed mid-flight
+        # by the cap); 14 lets both attempts actually finish.
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          # 2026-11-11 (43051204925 attempts 1-3, 43060056294 attempt 4):
+          # azure.archive.ubuntu.com flapped for 60+ minutes — DNS failures,
+          # then per-index 000/404 flaps (noble answered 200 while
+          # noble-updates and noble-security failed in the same minute).
+          # The first fix — appending canonical as a second mirror — did
+          # NOT rescue attempt 4: apt's mirror method kept reporting azure
+          # for every index and burned 6 of the 8 step minutes on DNS
+          # timeouts, killing attempt 2 mid-flight. The failover is now
+          # PROBE-AND-SWAP: health-probe the four indexes apt update needs;
+          # ANY failure swaps the runner's mirror list wholesale to the
+          # canonical archive BEFORE apt runs — same Ubuntu packages, a
+          # different host, no dependence on apt's rotation semantics.
+          # Healthy days keep the fast azure mirror untouched. Distro
+          # ffmpeg stays the source of truth.
+          AZURE_OK=true
+          for DIST in noble noble-updates noble-backports noble-security; do
+            curl -fsS --retry 1 --max-time 8 -o /dev/null \
+              "http://azure.archive.ubuntu.com/ubuntu/dists/$DIST/InRelease" || AZURE_OK=false
+          done
+          if [ "$AZURE_OK" = false ]; then
+            echo "azure apt mirror unhealthy — swapping the runner to the canonical archive"
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          # 2026-11-18 (db2241e 44253588577/44258467391, 473db65's check+coverage):
+          # azure starved for 90+ minutes — apt produced ZERO output inside the
+          # whole step window (silent, not slow), so neither the mirror swap nor
+          # per-request timeouts can rescue it. The distro-first law stays; below
+          # is the outage net: a PINNED static build from BtbN's DATED release
+          # tag (assets never change once published — but the TAGS themselves
+          # get pruned after some weeks, observed 2026-12-08: the 2026-11-17
+          # tag vanished; the run-time fallback below covers that), with the
+          # sha256 from the release's asset digest checked before install.
+          FF_STATIC_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1.tar.xz"
+          FF_STATIC_SHA256="b979d3dc0e574da03186e30704e220a12118ea631adb5cdaf5f26704c9c3a019"
+          # 2026-11-11 (attempt 5, e2e job): the UNBOUNDED apt-daily wait hung
+          # for the whole step — azure recovered for curl mid-flap, but
+          # unattended-upgrades (started at VM boot during the outage) stayed
+          # stuck, and "an apt lock wait has no timeout of its own" applied to
+          # systemd-run --wait too. Bounded at 60s; apt itself gets
+          # DPkg::Lock::Timeout=120 so a still-held lock fails apt FAST
+          # instead of silently eating the step budget.
+          timeout 60 sudo systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true 2>/dev/null || true
+          # Fail fast on a black-holing mirror: 10s per-request ceilings, one
+          # retry, and a HARD 240s wall around each apt command — the 87599d3
+          # coverage run (134642862505) showed the third shape: a CRAWLING
+          # mirror that answers each request just under the ceiling, so apt
+          # never fails, never prints, and eats any number of minutes. The
+          # probe above already swapped the mirror; the static net below
+          # replaces the old second attempt entirely.
+          if timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 update -qq && \
+             timeout 240 sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=1 install -y -qq ffmpeg; then
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          echo "apt exhausted — installing the pinned static ffmpeg outage net"
+          if curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_STATIC_URL" && \
+             echo "$FF_STATIC_SHA256  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -; then
+            tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+            sudo install /tmp/ffmpeg-n8.1.4-6-gb017be31ff-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+            ffmpeg -version | head -1
+            exit 0
+          fi
+          # 2026-12-08 (8ca75096's e2e job): BtbN PRUNES old dated autobuild
+          # tags — the 2026-11-17 pin vanished from the releases list between
+          # the morning green run (11:53, E2E passed on that asset) and this
+          # job (15:07, 404). The dated pins are immutable UNTIL pruned; the
+          # pin is reviewed whenever the net fires. This fallback rides the
+          # `latest` tag, which survives pruning but REBUILDS its assets
+          # (name stable, bytes rotate) — so its digest is fetched AT RUN
+          # TIME from the GitHub API's own asset-digest field and verified;
+          # never trusted blindly.
+          FF_LATEST_URL="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz"
+          FF_LATEST_SHA=$(curl -fsSL --retry 2 --max-time 30 -H "Authorization: token ${{ github.token }}" \
+            "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" \
+            | python3 -c "import json,sys; print(next(a['digest'].split(':')[1] for a in json.load(sys.stdin)['assets'] if a['name']=='ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz'))")
+          curl -fsSL --retry 2 --max-time 300 -o /tmp/ffmpeg-static.tar.xz "$FF_LATEST_URL"
+          echo "$FF_LATEST_SHA  /tmp/ffmpeg-static.tar.xz" | sha256sum -c --strict -
+          tar -xf /tmp/ffmpeg-static.tar.xz -C /tmp
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffmpeg /usr/local/bin/ffmpeg
+          sudo install /tmp/ffmpeg-n8.1-latest-linux64-gpl-8.1/bin/ffprobe /usr/local/bin/ffprobe
+          ffmpeg -version | head -1
+
+      - name: Install exact app and native renderer dependencies
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run db:push
+          command -v ffmpeg
+          command -v ffprobe
+          # Pure isolated refusal test (separate process, no production route
+          # injection). Both real adapters must reject before any transport
+          # for the exact unsupported inherited local ASR provider.
+          node --import tsx --input-type=module -e '
+            import assert from "node:assert/strict";
+            import net from "node:net";
+            import {asrTranscribe,asrTranscribeDetailed} from "./src/lib/ibismuh/providers/asr.ts";
+            import {selectedCapability} from "./src/lib/ibismuh/providers/settings.ts";
+            import {llmVision} from "./src/lib/ibismuh/llm.ts";
+            let outbound=0;
+            const trip=()=>{outbound++;throw Error("Hermetic transport sentinel");};
+            globalThis.fetch=trip;
+            net.Socket.prototype.connect=trip;
+            const opt={provider:"kokoro",model:"",baseUrl:"http://127.0.0.1:8880/v1",apiKey:""};
+            await assert.rejects(asrTranscribe(Buffer.alloc(0),opt),/Choose a provider for asr/);
+            await assert.rejects(asrTranscribeDetailed(Buffer.alloc(0),opt),/Choose a provider for asr/);
+            await assert.rejects(selectedCapability("chat"),/Choose a provider for chat/);
+            await assert.rejects(llmVision({messages:[{role:"user",content:"isolated refusal probe"}]}),/Choose a provider for chat/);
+            assert.equal(outbound,0);
+          ' >"$ROOT/provider-refusal-private.log" 2>&1
+          echo 'STUDIO_PROOF_LOCAL_REFUSAL_PREFLIGHT=passed' >> "$GITHUB_ENV"
+          npx playwright install chromium
+          node --import tsx --input-type=module -e '
+            import {assertFfmpegAvailable, launchRenderBrowser, newRenderPage} from "./src/lib/ibismuh/render-kernel/chromium.ts";
+            await assertFfmpegAvailable("whiteboard");
+            const {browser}=await launchRenderBrowser("whiteboard");
+            try {
+              const {context,page}=await newRenderPage(browser,"whiteboard",{width:64,height:64});
+              try {
+                await context.route("**/*",route=>route.abort());
+                await page.setContent("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"white\"/></svg>");
+                const b=await page.screenshot({type:"png"});
+                if(b.length<64)throw Error("Chromium raster preflight failed");
+              } finally {await context.close();}
+            } finally {await browser.close();}
+          '
+          ffmpeg -hide_banner -v error -f lavfi -i color=c=white:s=16x16:r=24:d=1 -f lavfi -i anullsrc=r=24000:cl=mono -t 1 -c:v libx264 -c:a aac -y "$ROOT/toolchain-smoke.mp4"
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$ROOT/toolchain-smoke.mp4" | sort > "$ROOT/toolchain-codecs.txt"
+          diff -u <(printf '%s\n' aac h264) "$ROOT/toolchain-codecs.txt"
+          rm "$ROOT/toolchain-smoke.mp4" "$ROOT/toolchain-codecs.txt"
+      - name: Pull verified CPU Kokoro and check health
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          timeout 300 docker pull "$KOKORO_IMAGE"
+          docker run --pull never --rm -d --name wb-proof-kokoro --cpus=2 --memory=4g \
+            -p 127.0.0.1:8880:8880 -e USE_GPU=false -e DOWNLOAD_MODEL=false \
+            -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
+            -e ENABLE_VOICE_TAGS=false -e ENABLE_SSML=false -e ENABLE_INNO_TUNER=false -e ENABLE_WATERMARK=false -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 "$KOKORO_IMAGE" >/dev/null
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 4 http://127.0.0.1:8880/health | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="healthy"'; then
+              curl -fsS --max-time 15 http://127.0.0.1:8880/v1/audio/voices | python3 -c 'import json,sys; assert any(v["id"]=="am_michael" for v in json.load(sys.stdin)["voices"])'
+              exit 0
+            fi
+            test "$(docker inspect -f '{{.State.Running}}' wb-proof-kokoro)" = true
+            sleep 3
+          done
+          echo "Exact pinned Kokoro failed to become healthy; no alternate model"
+          exit 1
+      - name: Start real Studio and run normal creator requests once
+        timeout-minutes: 38
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next dev --hostname 127.0.0.1 -p 3107 >"$ROOT/studio-private.log" 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          ready=false
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3107/ >/dev/null; then ready=true; break; fi
+            sleep 2
+          done
+          test "$ready" = true
+          status=0
+          node --import tsx scripts/native-whiteboard-reviewed-proof.mts || status=$?
+          # Do not upload private service logs. Count original Kokoro output requests.
+          docker logs wb-proof-kokoro >"$ROOT/kokoro-private.log" 2>&1
+          calls="$(grep -c 'POST /v1/audio/speech ' "$ROOT/kokoro-private.log" || true)"
+          printf 'Kokoro speech request count: %s\n' "$calls" >"$STUDIO_WB_EVIDENCE_DIR/provider-audit.txt"
+          test "$status" = 0
+          test "$calls" = 8
+          node --input-type=module -e 'import fs from "node:fs"; const p=process.env.STUDIO_WB_EVIDENCE_DIR+"/receipt.json"; const r=JSON.parse(fs.readFileSync(p)); if(r.stage!=="native-export-awaiting-provider-audit" || r.complete!==false)throw Error("Missing honest native export receipt"); r.complete=true;r.stage="native-export-complete";r.kokoroHttpCalls=8;fs.writeFileSync(p,JSON.stringify(r,null,2))'
+      - name: Stop CPU Kokoro
+        if: always()
+        run: docker stop wb-proof-kokoro >/dev/null 2>&1 || true
+      - name: Upload actual sanitized proof only
+        if: always() && env.STUDIO_WB_EVIDENCE_DIR != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-reviewed-whiteboard-proof
+          retention-days: 5
+          if-no-files-found: warn
+          path: |
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/final.mp4
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/receipt.json
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/ffprobe.json
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/contact.jpg
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/decode-diagnostics.txt
+            ${{ env.STUDIO_WB_EVIDENCE_DIR }}/provider-audit.txt
