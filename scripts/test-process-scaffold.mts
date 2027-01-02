@@ -301,3 +301,74 @@ console.log("Process selection, document round trip and three aspect ratios pass
   }
   console.log("Bounded source handwriting: exact legacy bytes, complete 58/60/64/56-unit statements, native 1080p ink geometry and refusal guards passed");
 }
+
+// The reviewed-only relation treatment must preserve the exact claim, not
+// just a keyword match. Its native ink / printed text and clock are bounded.
+{
+  const {sourceRelation}=await import("../src/lib/ibismuh/whiteboard/source-relation");
+  const {resolveQualityLaws}=await import("../src/lib/ibismuh/whiteboard/quality-profile");
+  const claims=[
+    "Oxygen producing photosynthesis has an important role in maintaining oxygen in our air.",
+    "A plant can transform light energy into chemical energy.",
+    "The loaded carts carry their parcels to the designated loading area.",
+    "The technician can later break down the reported faults during diagnosis.",
+    "In this process, water is split and oxygen is released.",
+  ];
+  const scenes=claims.map((narration,i)=>({index:i+1,narration,claimId:createHash("sha256").update(narration).digest("hex")}));
+  const prepared=prepareSourceSceneVisuals({videoId:"reviewed-relation",scenes,catalog:[]});
+  const lib=loadLibrary(prepared.assets);
+  const geometry=buildGeometry([...lib.extracted].map(([id,ex])=>({id,paths:ex.paths})));
+  const project=scaffoldWhiteboardProject({topic:"Reviewed relations",scenes:scenes.map(s=>({...s,title:"Reviewed claim"})),fitSceneClockToInk:true,readabilityHold:true,geometry,viewBoxByAsset:lib.libraryIndex.viewBoxByAsset,sourceVisuals:prepared.visuals});
+  assert.ok(validateWhiteboardProject(project,lib.libraryIndex).project);
+  for(const [i,scene] of scenes.entries()){
+    const visual=prepared.visuals.get(scene.index);assert.equal(visual?.kind,"source-relation");const intent=visual?.relation;assert.ok(intent);
+    assert.equal(intent.claimId,scene.claimId);assert.equal(intent.narrationHash,scene.claimId);
+    const spans=[...intent.labels,...(intent.arrowConnector?[intent.arrowConnector]:[])].sort((a,b)=>a.start-b.start);
+    assert.ok(intent.labels.length<=4);assert.equal(spans.map(s=>s.text).join(" ")+".",scene.narration);
+    for(const s of spans)assert.equal(scene.narration.slice(s.start,s.end),s.text);
+    assert.ok(visual);const asset=lib.assets.get(visual.assetId);assert.ok(asset);const ex=lib.extracted.get(asset.id);assert.ok(ex);
+    const native=project.scenes[i];assert.equal(native.narration,scene.narration);assert.equal(native.durationMs,intent.drawClockMs);
+    assert.ok(intent.plannedMs<=intent.budgetMs);
+    assert.equal(intent.annotationMode,"printed-native-reveal");
+    assert.ok(ex.texts.every(t=>t.size*native.placements[0].placement.scale>=56));
+    const seat=native.placements[0].placement;
+    const g=geometry.get(asset.id);assert.ok(g);
+    for(const path of ex.paths){
+      const segments=g.paths.get(path.id);assert.ok(segments);
+      for(const segment of segments)for(const point of segment.points){
+        const r=path.strokeWidth/2;
+        assert.ok(point.x-r>=0&&point.y-r>=0&&point.x+r<=asset.viewBox.w&&point.y+r<=asset.viewBox.h);
+        assert.ok(seat.x+(point.x-r)*seat.scale>=0&&seat.y+(point.y-r)*seat.scale>=0);
+        assert.ok(seat.x+(point.x+r)*seat.scale<=project.width&&seat.y+(point.y+r)*seat.scale<=project.height);
+      }
+    }
+    for(const t of ex.texts){
+      assert.ok(t.x>=0&&t.y-t.size>=0&&t.x+measureHandWidth(t.content,t.size)<=asset.viewBox.w&&t.y+t.size/4<=asset.viewBox.h);
+    }
+    const events=beatSceneEvents(native,intent.drawClockMs,geometry,new Map([...lib.assets.values()].map(a=>[a.id,a.tags])),undefined,undefined,resolveQualityLaws(project.qualityProfile),{fps:project.fps});
+    assert.equal(events.filter(e=>e.type==="draw_path").length,intent.pathCount);
+    assert.equal(events.filter(e=>e.type==="write_text").length,intent.textCount);
+    assert.equal(intent.visibleTailMs,intent.plannedMs-Math.ceil(Math.max(...events.map(e=>e.startMs+e.durationMs))));assert.ok(intent.visibleTailMs>=600);
+    for(const [j,l] of intent.labels.entries()){const rows=events.filter(e=>e.type==="write_text"&&e.textId.startsWith("label"+j+"-line"));assert.ok(rows.length);assert.ok(intent.plannedMs-Math.ceil(Math.max(...rows.map(e=>e.startMs+e.durationMs)))>=300+250*l.text.split(" ").length);}
+    if(i===1){
+      assert.equal(intent.arrowConnector?.text,"into");
+      assert.ok(asset.svg.includes("L 80 ") && asset.svg.includes("L 93 "));
+      assert.ok(!intent.labels.some(s=>s.text==="into"));
+    }else assert.equal(intent.arrowConnector,undefined);
+    const old=prepareSourceSceneVisuals({videoId:"reviewed-relation",scenes:[{index:scene.index,narration:scene.narration}],catalog:[]});
+    assert.notEqual(old.visuals.get(scene.index)?.kind,"source-relation","unreviewed input must remain on the prior path");
+  }
+  for(const narration of [
+    "Plants do not transform light into energy.",
+    "It is false that plants transform light into energy.",
+    "A person says plants transform light into energy.",
+    "A plant might transform light into energy.",
+    "A plant transforms light into energy while growing.",
+    "A plant transforms light into energy and produces sugar.",
+    "A plant that captures light transforms it into energy.",
+    "A plant can transform light into energy if conditions change.",
+    "Plants transform light into energy, unlike animals.",
+    "Plants transform light into energy 漢字.",
+  ]) assert.equal(sourceRelation(narration),null,narration);
+  console.log("Reviewed relation: exact claim spans/connector, native completing path/text schedule, readable labels, old/unreviewed and unsupported semantic refusals passed");
+}

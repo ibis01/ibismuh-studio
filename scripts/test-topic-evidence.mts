@@ -112,6 +112,22 @@ try{
   assert.ok(boarded.whiteboardProject);
   const board=JSON.parse(boarded.whiteboardProject);
   assert.deepEqual(board.project.scenes.map((x:{narration:string})=>x.narration),whiteboardClaims[i]);
+  const visualStage=await db.whiteboardStageState.findFirstOrThrow({where:{workflowId:wf.id,stageId:"visuals"}});
+  const artifacts=visualStage.outputArtifacts as Record<string,string>;
+  const treatments=JSON.parse(artifacts.reviewedVisualTreatments);
+  assert.equal(treatments.length,wbReview.claims.length);
+  const relations=JSON.parse(artifacts.reviewedRelations??"[]");
+  if(i===1)assert.ok(relations.length>0,"a supported reviewed bridge relation must persist through the normal route");
+  for(const relation of relations){
+   const claim=wbReview.claims[relation.index-1],native=board.project.scenes[relation.index-1];
+   assert.equal(relation.claimId,claim.id);assert.equal(native.narration,claim.text);
+   assert.equal(native.placements[0].assetId,relation.assetId);
+   assert.equal(native.durationMs+(native.pauseBeforeNextMs??0),relation.plannedMs);
+   assert.ok(relation.plannedMs<=relation.budgetMs&&relation.visibleTailMs>=600);
+   const spans=[...relation.labels,...(relation.arrowConnector?[relation.arrowConnector]:[])].sort((a,b)=>a.start-b.start);
+   assert.equal(spans.map(s=>s.text).join(" ")+".",claim.text);
+   for(const span of spans)assert.equal(claim.text.slice(span.start,span.end),span.text);
+  }
   assert.equal(await db.job.count({where:{organizationId:owner.org}}),0);
   if(i===0){
     // A deliberate manual re-record must lose current reviewed authority;
