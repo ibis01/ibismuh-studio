@@ -15,7 +15,14 @@
 
 import { db } from "@/lib/ibismuh/tenant-db";
 import { parseScenes } from "@/lib/ibismuh/story";
-import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import { parseWhiteboardDoc,serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
+import {validateWhiteboardProject} from "./storyboard";
+import {sha256Hex} from "../canonical";
+import {reviewedWhiteboardPlan,reviewedWhiteboardBinding} from "./reviewed-topic-plan";
+import {extendReviewedAudioSlots} from "./audio-slot-clock";
+import type {AssetGeometry} from "./timing";
+import {currentCtx} from "../tenant";
+import {gateTierRenderQuota} from "../tier-limits";
 import {
   WB_WORKFLOW_SCHEMA_VERSION,
   WB_WORKFLOW_STAGES,
@@ -1081,3 +1088,74 @@ export async function getWorkflowView(videoId: string): Promise<WorkflowView | n
     },
   };
 }
+
+// Only the exact, unedited first automatic reviewed board carries authority
+// to extend a generated pause. Neither a client-provided project nor a
+// manually saved clock can obtain this authority. The doc and visual
+// revision are committed in the existing optimistic workflow transaction.
+export async function reconcileReviewedAudioSlot(
+ videoId:string,
+ expectedDoc:string,
+ measured:Map<string,number>,
+ library:Parameters<typeof validateWhiteboardProject>[1],
+ geometry:Map<string,AssetGeometry>,
+ by:string,
+ tier:string
+) {
+ const actor=currentCtx();if(!actor||actor.userId!==by||!["owner","admin","editor"].includes(actor.role))return null;
+ const handle=await loadWorkflow(videoId);
+ if(!handle||handle.state.mode!=="automatic"||handle.organizationId!==actor.organizationId)return null;
+ const visual=handle.state.stages.visuals, audio=handle.state.stages.audio;
+ if(visual.status!=="READY_FOR_REVIEW"||!["READY_FOR_REVIEW","APPROVED"].includes(audio.status)||audio.outputArtifacts.source!=="recorded")return null;
+ if(visual.outputArtifacts.reviewedGeneratedDocHash!==sha256Hex(expectedDoc))return null;
+ const video=await db.video.findUnique({where:{id:videoId}});
+ if(!video||video.whiteboardProject!==expectedDoc||!video.hasVoiceover||video.voiceSource!=="tts"||video.hasVideo||video.hasPreview)return null;
+ assertSameOrg(handle.organizationId,video.organizationId,"video");
+ const doc=parseWhiteboardDoc(expectedDoc);
+ if(!doc||String(doc.rev)!==visual.outputArtifacts.docRev)return null;
+ const script=handle.state.stages.script.outputArtifacts;
+ let packed:ReturnType<typeof reviewedWhiteboardPlan>,relations:SourceRelationTiming[];
+ try{
+  packed=reviewedWhiteboardPlan(JSON.parse(script.reviewedReceipt),video.topic);
+  relations=JSON.parse(visual.outputArtifacts.reviewedRelations);
+  if(!Array.isArray(relations)||!relations.length||video.script!==packed.review.script)return null;
+ }catch{return null;}
+ const scenes=parseScenes(video.scenes);
+ const ids=new Set<string>();
+ for(const r of relations){
+  const scene=doc.project.scenes.find(s=>s.id==="scene-"+r.index),claim=packed.review.claims[r.index-1];
+  if(!scene||!claim||scene.narration!==claim.text||r.claimId!==claim.id||r.narrationHash!==sha256Hex(claim.text)||
+     scene.placements.length!==1||scene.placements[0].assetId!==r.assetId||scene.durationMs!==r.drawClockMs||
+     (scene.pauseBeforeNextMs??0)!==r.pauseMs||!measured.has(scene.id))return null;
+  ids.add(scene.id);
+ }
+ const extension=extendReviewedAudioSlots(doc.project,measured,ids,geometry);
+ if(extension.changes.length===0)return null;
+ const checked=validateWhiteboardProject(extension.project,library);
+ if(!checked.project)throw new WorkflowError("wb_audio_clock_invalid","The measured narration cannot fit a valid generated scene clock. Review scene timing.",409);
+ const nextDoc=serializeWhiteboardDoc({...doc,rev:doc.rev+1,project:checked.project});
+ const nextRelations=relations.map(r=>{
+  const changed=extension.changes.find(c=>c.sceneId==="scene-"+r.index);
+  return changed?{...r,pauseMs:changed.pauseMs,plannedMs:r.drawClockMs+changed.pauseMs,budgetMs:Math.floor(1.5*changed.measuredMs+1800),visibleTailMs:r.visibleTailMs+changed.pauseMs-r.pauseMs}:r;
+ });
+ const outcome=recordRun(handle.state,"visuals",{ok:true,outputArtifacts:{...visual.outputArtifacts,docRev:String(doc.rev+1),
+  reviewedGeneratedDocHash:sha256Hex(nextDoc),reviewedRelations:JSON.stringify(nextRelations),
+  measuredSlotRetiming:JSON.stringify(extension.changes)}},nowIso(),by);
+ return await db.$transaction(async tx=>{
+  const heads=await Promise.all(scenes.map(scene=>tx.sceneRevision.findFirstOrThrow({where:{videoId,sceneId:scene.id??""},orderBy:{version:"desc"},select:{sceneId:true,version:true}})));
+  const binding=reviewedWhiteboardBinding(packed.review,scenes,heads);
+  if(binding.reviewedBindingHash!==script.reviewedBindingHash||binding.reviewedSceneClaims!==script.reviewedSceneClaims)throw workflowConflict();
+  const active=await tx.job.findFirst({where:{kind:{in:["voiceover","whiteboard"]},status:{in:["pending","running"]},OR:[{entityId:videoId},{entityId:{startsWith:videoId+"#wb"}}]}});
+  if(active)throw new WorkflowError("wb_audio_clock_busy","Wait for the active voiceover or Whiteboard render before reconciling measured narration.",409);
+  // Pair the existing quota gate with the exact doc/workflow CAS. A refused
+  // quota or stale transaction cannot mutate the clock or consume its quota.
+  const quota=await gateTierRenderQuota({organizationId:actor.organizationId,userId:actor.userId,role:actor.role,tier,tx});
+  if(!quota.ok)return {quota};
+  const updated=await tx.video.updateMany({where:{id:videoId,organizationId:video.organizationId,whiteboardProject:expectedDoc,script:video.script,scenes:video.scenes,topic:video.topic,voice:video.voice,ttsSpeed:video.ttsSpeed,voiceSource:video.voiceSource,audioDuration:video.audioDuration,hasVoiceover:true,hasVideo:false,hasPreview:false},
+   data:{whiteboardProject:nextDoc}});
+  if(updated.count!==1)throw workflowConflict();
+  await persistIn(handle,outcome,tx);
+  return {rev:doc.rev+1,changes:extension.changes};
+ });
+}
+type SourceRelationTiming = {index:number;claimId:string;narrationHash:string;assetId:string;drawClockMs:number;pauseMs:number;plannedMs:number;budgetMs:number;visibleTailMs:number};

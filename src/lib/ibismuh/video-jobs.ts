@@ -102,6 +102,7 @@ import {
 // Slice 4 — the scene→WAV mapping law moved to the ONE anchors service
 // (the editor's preview resolves the SAME files through the same module).
 import { voFilesFor } from "./whiteboard/anchors-service";
+import {materializedWhiteboardWavs} from "./whiteboard/audio-slot-media";
 // S167 — the scene-story 3D engine lane: the video's scene3d doc renders
 // through the shared chromium rasterizer (render3d) and joins the assembly
 // the S143 way, as a pre-rendered engine segment.
@@ -2436,7 +2437,7 @@ export async function runWhiteboardJob(
         fps: 24,
         scenes: [scene],
       };
-      const voFiles = voFilesFor(previewProject.scenes, videoId);
+      const voFiles = video.hasVoiceover?await materializedWhiteboardWavs(videoId,previewProject.scenes,new Set(parseScenes(video.scenes).map(s=>s.index))):voFilesFor(previewProject.scenes, videoId);
       const result = await renderWhiteboard(previewProject, {
         outDir,
         voFiles,
@@ -2474,7 +2475,7 @@ export async function runWhiteboardJob(
     }
 
     // ---- full render: the project's own size/fps, VO + the music bed ----
-    const voFiles = voFilesFor(project.scenes, videoId);
+    const voFiles = video.hasVoiceover?await materializedWhiteboardWavs(videoId,project.scenes,new Set(parseScenes(video.scenes).map(s=>s.index))):voFilesFor(project.scenes, videoId);
     // MD-1 — the engine lane rides the SAME music resolution the story
     // family does: the timeline doc's renderPrefs pick re-tops the chains
     // (the S7 law — defect 4 closed: the export credits and the final can

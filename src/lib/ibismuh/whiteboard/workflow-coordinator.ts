@@ -30,6 +30,7 @@
 // their executor. Idempotent on retry by construction.
 
 import { db } from "@/lib/ibismuh/tenant-db";
+import {sha256Hex} from "../canonical";
 import { scaffoldWhiteboardProject, serializeWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { validateWhiteboardProject, WB_BUDGETS, type WhiteboardProductionIntent } from "@/lib/ibismuh/whiteboard/storyboard";
 import { ASSETS } from "./assets";
@@ -323,7 +324,7 @@ export async function runApprovalFreeStages(
           await recordStageOutcome(videoId, "visuals", {
             by,
             extraArtifacts: { planner: admitted?"native (source-directed storyboard)":"native (deterministic rule-table planner)",
-              ...(relationVisuals.length?{reviewedRelations:JSON.stringify(relationVisuals.map(v=>({index:v.index,assetId:v.assetId,...v.relation})))}:{}),
+              ...(relationVisuals.length?{reviewedGeneratedDocHash:sha256Hex(doc),reviewedRelations:JSON.stringify(relationVisuals.map(v=>({index:v.index,assetId:v.assetId,...v.relation})))}:{}),
               ...(reviewedVisuals.length?{reviewedVisualTreatments:JSON.stringify(reviewedVisuals.map(v=>({index:v.index,assetId:v.assetId,kind:v.kind,...(v.relationRefusal?{relationRefusal:v.relationRefusal}:{})})))}:{}) },
           });
           ran.push({ stage, note: admitted?"scaffolded source-directed verified visuals":"scaffolded via the engine's rule-table planner seam" });

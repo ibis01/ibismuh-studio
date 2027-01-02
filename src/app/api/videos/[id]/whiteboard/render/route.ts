@@ -7,7 +7,12 @@ import { validateWhiteboardProject, validWhiteboardId } from "@/lib/ibismuh/whit
 import { parseWhiteboardDoc } from "@/lib/ibismuh/whiteboard/whiteboard-planner";
 import { loadVideoLibrary } from "@/lib/ibismuh/whiteboard/asset-store";
 import { gateTierRequest, gateTierRenderQuota } from "@/lib/ibismuh/tier-limits";
-import { guardStageRun, bindLatestStageJob } from "@/lib/ibismuh/whiteboard/workflow-store";
+import { guardStageRun, bindLatestStageJob, reconcileReviewedAudioSlot,WorkflowError } from "@/lib/ibismuh/whiteboard/workflow-store";
+
+import {measuredWhiteboardWavs} from "@/lib/ibismuh/whiteboard/audio-slot-media";
+import {assertWhiteboardAudioFits,WhiteboardAudioClockError} from "@/lib/ibismuh/whiteboard/audio-slot-clock";
+import {buildGeometry} from "@/lib/ibismuh/whiteboard/timing";
+import {parseScenes} from "@/lib/ibismuh/story";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -108,12 +113,44 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (!wfGuard.ok)
     return NextResponse.json({ error: wfGuard.message, code: wfGuard.code }, { status: wfGuard.status });
 
+  let timingReconciled:Exclude<Awaited<ReturnType<typeof reconcileReviewedAudioSlot>>,{quota:unknown}>=null;
+  if(video.hasVoiceover){
+    // Native single-scene previews always encode at 24fps, even for a
+    // 30/60fps main project. Use exactly that frame quantum before enqueue.
+    const scoped=sceneId?{...project,fps:24,scenes:project.scenes.filter(s=>s.id===sceneId)}:project;
+    const expected=new Set(parseScenes(video.scenes).map(s=>s.index));
+    const geometry=buildGeometry([...lib.extracted].map(([id,ex])=>({id,paths:ex.paths})));
+    let measured:Map<string,number>;
+    try{measured=await measuredWhiteboardWavs(id,scoped.scenes,expected);}
+    catch{return NextResponse.json({code:"wb_scene_audio_unavailable",error:"A scene's measured narration is missing or unreadable. Restore the voiceover before rendering."},{status:409});}
+    try{assertWhiteboardAudioFits(scoped,measured,geometry);}
+    catch(err){
+      if(!(err instanceof WhiteboardAudioClockError))throw err;
+      try{
+        if(!sceneId&&video.whiteboardProject&&["owner","admin","editor"].includes(auth.ctx.role)){
+          const result=await reconcileReviewedAudioSlot(id,video.whiteboardProject,measured,lib.libraryIndex,geometry,auth.ctx.userId,tierGate.tier);
+          if(result?.quota)return NextResponse.json(result.quota.body,{status:result.quota.status});
+          timingReconciled=result;
+        }
+        if(!timingReconciled)throw err;
+      }catch(e){
+        if(e instanceof WorkflowError)return NextResponse.json({code:e.code,error:e.message},{status:e.status});
+        if(e instanceof WhiteboardAudioClockError)return NextResponse.json({code:e.code,error:e.message,sceneId:e.sceneId,measuredMs:e.measuredMs,slotMs:e.slotMs},{status:409});
+        throw e;
+      }
+    }
+  }
+
   // Phase 9 — the DAILY per-tier render quota (tier-limits.ts): the FULL
   // render IS an admitted render in the policy's sense (starter 3/day/org,
   // creator 20/day, studio unmetered — the counter is structural-reset per
   // UTC day and a refused attempt never consumes quota). The single-scene
   // previews above ride the per-minute ceiling alone.
   if (!sceneId) {
+    // Successful automatic reconciliation already admitted this quota
+    // atomically with its doc/workflow CAS. Every other full render uses
+    // the original gate here; single-scene previews never consume it.
+    if(!timingReconciled){
     const quotaGate = await gateTierRenderQuota({
       organizationId: auth.ctx.organizationId,
       userId: auth.ctx.userId,
@@ -121,6 +158,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       tier: tierGate.tier, // the ceiling already resolved the tier — one read per request
     });
     if (!quotaGate.ok) return NextResponse.json(quotaGate.body, { status: quotaGate.status });
+    }
   }
 
   // Clear any stale error before the job starts (the house convention).
@@ -139,7 +177,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (accepted) await bindLatestStageJob(id, sceneId ? "editor" : "review", "whiteboard", jobKey).catch(() => null);
 
   return NextResponse.json(
-    { accepted, generating: true, scope: sceneId ? "preview" : "full", sceneId },
+    { accepted, generating: true, scope: sceneId ? "preview" : "full", sceneId,...(timingReconciled?{timingReconciled}:{}) },
     { status: accepted ? 202 : 200 }
   );
 }
