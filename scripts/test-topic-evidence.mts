@@ -1,7 +1,7 @@
 // Actual authenticated local SQLite API. Hermetic source transport; no paid
 // provider, external requests, render, fixture mutation beyond actor rows.
 import assert from "node:assert/strict";
-import {randomBytes} from "node:crypto";
+import {randomBytes,createHash} from "node:crypto";
 import {NextRequest} from "next/server";
 import {completedEvidenceSpans,claimSceneMap} from "../src/lib/ibismuh/topic-evidence-contract";
 const mark="evidence-"+randomBytes(5).toString("hex"),secret=randomBytes(32).toString("hex");process.env.IBISMUH_STUDIO_AUTH_SECRET=secret;
@@ -47,11 +47,33 @@ const whiteboardClaims=[
 ];
 let transport=0,network=0,mode="ok";const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{network++;throw Error("No global network permitted");};
 __installTestTransport(async(url,init)=>{
- transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.has("rvlimit"),false);assert.equal(u.searchParams.get("rvprop"),"ids|timestamp");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
+ transport++;const u=new URL(String(url));assert.equal(u.origin,"https://en.wikipedia.org");assert.equal(u.pathname,"/w/api.php");if(u.searchParams.has("pageids")){
+  assert.equal(u.searchParams.has("generator"),false);assert.equal(u.searchParams.has("gsrsearch"),false);assert.equal(u.searchParams.get("exintro"),"1");assert.equal(u.searchParams.get("exlimit"),"2");
+ }else assert.equal(u.searchParams.get("gsrlimit"),"2");assert.equal(u.searchParams.has("rvlimit"),false);assert.equal(u.searchParams.get("rvprop"),"ids|timestamp");assert.equal(u.searchParams.get("exchars"),"1200");assert.equal(init?.redirect,"manual");assert.equal(new Headers(init?.headers as HeadersInit).has("Authorization"),false);
+ if(mode==="busy")return Response.json({error:{code:"cirrussearch-too-busy-error",info:"PRIVATE RAW ERROR"}});
+ if(mode==="deadline")throw new DOMException("PRIVATE TIMEOUT DETAIL","TimeoutError");
+ if(mode==="oversize")return new Response("x".repeat(40001));
  if(mode==="unavailable")return new Response(null,{status:503});if(mode==="redirect")return new Response(null,{status:302,headers:{Location:"https://example.test/unsafe"}});
- const f=fixtures.find(x=>x.topic===u.searchParams.get("gsrsearch"));assert.ok(f);
+ const exact=u.searchParams.has("pageids"),f=exact?fixtures[0]:fixtures.find(x=>x.topic===u.searchParams.get("gsrsearch"));assert.ok(f);
  const first={ns:0,pageid:12,title:f.topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
  const second={ns:0,pageid:13,title:f.topic+" second lead",revisions:[{revid:66,timestamp:"2026-12-01T00:00:00Z"}],extract:f.excerpt};
+ if(exact){
+  const ids=u.searchParams.get("pageids");assert.ok(ids==="12|13"||ids==="12");
+  const pages=ids==="12"?[first]:[first,second];
+  if(mode==="partial")pages.pop();
+  if(mode==="wrong")pages[0]={...first,pageid:99};
+  if(mode==="duplicate")pages[1]=first;
+  if(mode==="disambiguation")return Response.json({query:{pages:[{...first,pageprops:{disambiguation:""}},second]}});
+  if(mode==="html")return Response.json({query:{pages:[{...first,extract:"<b>"+f.excerpt+"</b>"},second]}});
+  if(mode==="continuation")return Response.json({continue:{continue:"||"},query:{pages}});
+  if(mode==="page-redirect")return Response.json({query:{pages:[{...first,redirect:true},second]}});
+  if(mode==="query-redirects")return Response.json({query:{redirects:[{from:"old",to:"new"}],pages}});
+  if(mode==="bad-json")return new Response("{");
+  if(mode==="changed-revision")pages[0]={...first,revisions:[{revid:67,timestamp:"2026-12-02T00:00:00Z"}]};
+  if(mode==="ok"||mode==="partial"||mode==="wrong"||mode==="duplicate"||mode==="changed-revision"){
+   return new Response(JSON.stringify({query:{pages}}),{headers:{"Content-Type":"application/json"}});
+  }
+ }
  if(mode==="too-many-pages")return Response.json({query:{pages:[first,second,{...second,pageid:14}]}});
  if(mode==="too-many-revisions")return Response.json({query:{pages:[{...first,revisions:[...first.revisions,...second.revisions]}]}});
  return Response.json({query:{pages:[first,second]}});
@@ -308,6 +330,45 @@ try{
  assert.equal(await db.whiteboardWorkflow.count({where:{videoId:classic.video.id}}),0);
  await db.video.delete({where:{id:classic.video.id}});
  assert.equal(transport,initial+3);mode="unavailable";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="redirect";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-pages";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),503);mode="too-many-revisions";await data(await POST(req({action:"retrieve",topic:fixtures[0].topic,approved:true},foreign.cookie)),422);assert.equal(transport,initial+7);assert.equal(network,0);
+ // Same shared bucket for search and exact public pages. The direct path is
+ // explicit, never a fallback, and signs the complete raw response only.
+ const directOwner=await actor("direct"),dreq=(body:unknown)=>req(body,directOwner.cookie);
+ const directInput={action:"retrieve-pages",topic:fixtures[0].topic,pageIds:[12,13],approved:true};
+ const resetBucket=()=>db.rateLimitCounter.deleteMany({where:{key:"topic-evidence:"+directOwner.org}});
+ let calls=transport;
+ await data(await POST(dreq({...directInput,approved:false})),422);
+ await data(await POST(req(directInput,viewer.cookie)),403);
+ await data(await POST(dreq({...directInput,url:"https://example.test"})),400);
+ for(const pageIds of [[],[12,12],[0],[12,13,14],["12"],[1.5],[9007199254740992]]){
+  await resetBucket();await data(await POST(dreq({...directInput,pageIds})),400);
+ }
+ assert.equal(transport,calls);
+ await resetBucket();mode="busy";
+ const search=await data(await POST(dreq({action:"retrieve",topic:directInput.topic,approved:true})),503);
+ assert.equal(search.sourceCategory,undefined);assert.equal(transport,++calls);
+ mode="ok";const exactSnapshot=(await data(await POST(dreq(directInput)))).snapshot;assert.equal(transport,++calls);
+ assert.deepEqual(exactSnapshot.sources.map((x:{pageId:number;revisionId:number})=>[x.pageId,x.revisionId]),[[12,65],[13,66]]);
+ const source=exactSnapshot.sources[0],span=completedEvidenceSpans(source.excerpt)[0];
+ const original={ns:0,pageid:12,title:fixtures[0].topic,revisions:[{revid:65,timestamp:"2026-12-01T00:00:00Z"}],extract:fixtures[0].excerpt};
+ const second={ns:0,pageid:13,title:fixtures[0].topic+" second lead",revisions:[{revid:66,timestamp:"2026-12-01T00:00:00Z"}],extract:fixtures[0].excerpt};
+ assert.equal(exactSnapshot.responseSha256,createHash("sha256").update(JSON.stringify({query:{pages:[original,second]}})).digest("hex"));
+ const reviewInput={action:"review",topic:directInput.topic,snapshot:exactSnapshot,claims:fixtures[0].claims.map(text=>({sourceId:source.id,start:span.start,end:span.end,text})),reviewed:true};
+ const directReview=(await data(await POST(dreq(reviewInput)))).review;assert.equal(directReview.script,fixtures[0].claims.join(" "));
+ const directPlan={action:"direct",topic:directInput.topic,script:directReview.script,aspect:"16:9",audience:"New students",purpose:"Explain a concept",contentPolicy:"standard",review:directReview};
+ const planned=await data(await POST(dreq(directPlan)));assert.deepEqual(planned.sceneClaims,claimSceneMap(directReview,planned.draft.rows));
+ await data(await POST(req(reviewInput,foreign.cookie)),409);
+ await data(await POST(dreq({...reviewInput,topic:"Changed topic"})),409);
+ await data(await POST(dreq({...reviewInput,snapshot:{...exactSnapshot,sources:[{...source,revisionId:67},exactSnapshot.sources[1]]}})),409);
+ await data(await POST(dreq({...reviewInput,snapshot:{...exactSnapshot,responseSha256:"0".repeat(64)}})),409);
+ const one=(await data(await POST(dreq({...directInput,pageIds:[12]})))).snapshot;assert.equal(transport,++calls);assert.equal(one.sources.length,1);
+ mode="changed-revision";const current=(await data(await POST(dreq(directInput)))).snapshot;assert.equal(transport,++calls);assert.equal(current.sources[0].revisionId,67);assert.notEqual(current.responseSha256,exactSnapshot.responseSha256);
+ await data(await POST(dreq(directInput)),429);assert.equal(transport,calls);
+ for(const [failure,category] of [["partial","invalid"],["wrong","invalid"],["duplicate","invalid"],["disambiguation","invalid"],["html","invalid"],["continuation","invalid"],["page-redirect","invalid"],["query-redirects","invalid"],["too-many-pages","invalid"],["too-many-revisions","invalid"],["bad-json","invalid"],["busy","busy"],["deadline","timeout"],["unavailable","http"],["redirect","transport"],["oversize","transport"]]){
+  await resetBucket();mode=failure;const notice=await data(await POST(dreq(directInput)),503);
+  assert.equal(notice.sourceCategory,category,failure);assert.doesNotMatch(JSON.stringify(notice),/PRIVATE|example.test/);assert.equal(transport,++calls);
+ }
+ await resetBucket();assert.equal(network,0);
+ console.log("Exact public page retrieval: single bounded direct request, raw digest, complete ID set, current revision binding, signed claims/direct plan, shared bucket, no search fallback, 16 sanitized refusals passed.");
  const where={organizationId:{in:orgs}};assert.equal(await db.video.count({where}),0);assert.equal(await db.job.count({where}),0);assert.equal(await db.usageRecord.count({where}),0);assert.equal(await db.spendReservation.count({where}),0);
  console.log("Topic evidence: 3 unrelated authenticated fixture topics, exact reviewed scripts and claim-to-scene mappings; consent, source/scope/actor/span/script and duplicate tamper refused; verified private draft roundtrip; exact reviewed Whiteboard creation + native scene plan and refusal; no model/provider/job/render/spend.");
 }finally{__installTestTransport(null);globalThis.fetch=oldFetch;await db.organization.deleteMany({where:{id:{in:orgs}}});await db.user.deleteMany({where:{id:{in:users}}});await db.$disconnect();}
