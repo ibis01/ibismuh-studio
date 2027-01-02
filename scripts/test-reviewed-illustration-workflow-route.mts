@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {randomBytes} from "node:crypto";
 import {NextRequest} from "next/server";
 import {fixtures} from "./fixtures/authored-whiteboard-vector-fixtures.mts";
+import {compactFixture} from "./fixtures/compact-whiteboard-fixtures.mts";
 import {makeTopicSnapshot,compileTopicEvidence} from "../src/lib/ibismuh/topic-evidence";
 import {completedEvidenceSpans} from "../src/lib/ibismuh/topic-evidence-contract";
 import {sha256Hex} from "../src/lib/ibismuh/canonical";
@@ -74,17 +75,20 @@ try {
  // transport seam. No external calls or injected provider argument.
  const local={provider:"ollama",model:"fixture-local-model",baseUrl:"http://127.0.0.1:11434/v1"};
  await db.userSetting.createMany({data:[{userId:owner.userId,key:"ai.chat",value:JSON.stringify(local)},{userId:owner.userId,key:"aiLlmPerMin",value:"600"}]});
- let calls=0,mode="ok";
+ const compact=compactFixture(0,claims);
+ let calls=0,mode="ok",single=false;
  __installTestTransport(async(url,init)=>{
    calls++;
    assert.equal(String(url),"http://127.0.0.1:11434/v1/chat/completions");
    assert.equal(new Headers(init?.headers as HeadersInit).has("authorization"),false);
-   const body=JSON.parse(String(init?.body));assert.equal(body.model,local.model);assert.ok(body.messages[1].content.includes("<untrusted-data>"));assert.ok(body.messages[1].content.includes(review.claims[0].id));
+   const body=JSON.parse(String(init?.body));assert.equal(body.model,local.model);assert.ok(body.messages[1].content.includes("<untrusted-data>"));assert.ok(body.messages[1].content.includes(review.claims[0].text));assert.ok(!body.messages[1].content.includes(review.claims[0].id));assert.equal(body.max_tokens,single?768:1536);assert.equal(body.response_format,undefined);if(single)assert.ok(!body.messages[1].content.includes(review.claims[1].text));
    if(mode==="redirect")return new Response(null,{status:307,headers:{location:"https://never.example.invalid/v1/chat/completions"}});
-   return new Response(JSON.stringify({choices:[{message:{content:mode==="ok"?JSON.stringify(raw):"{}"}}]}),{headers:{"content-type":"application/json"}});
+   const compactBody=JSON.stringify(single?{v:2,groups:[[compact.groups[0][0]]]}:compact);
+   const content=mode==="ok"||mode==="length"||mode==="overbudget"?compactBody:mode==="partial"?compactBody.slice(0,-2):"{}";
+   return new Response(JSON.stringify({choices:[{finish_reason:mode==="length"?"length":"stop",message:mode==="reasoning"?{reasoning_content:compactBody}:{content}}],...(mode==="overbudget"?{usage:{prompt_tokens:400,completion_tokens:1537}}:{})}),{headers:{"content-type":"application/json"}});
  });
  const generate=(cookie=owner.cookie)=>workflow(request({action:"generate-illustration-preview",scope},cookie,wfPath),ctx);
- const generated=await data(await generate());assert.equal(generated.semanticPreview.previewFingerprint,accepted.semanticPreview.previewFingerprint);assert.equal(calls,1);
+ const generated=await data(await generate());assert.equal(generated.semanticPreview.receipt.wireEncoding,"compact-illustration/v2");assert.equal(generated.semanticPreview.approvalState,"unapproved-native-preview");assert.equal(generated.semanticPreview.renderAuthority,false);assert.deepEqual(generated.semanticPreview.project.scenes.map((s:{narration:string})=>s.narration),claims.slice(0,2));assert.equal(calls,1);
  const validate=(cookie=owner.cookie,previewContext=generated.semanticPreview.previewContext)=>workflow(request({action:"validate-illustration-preview",scope,previewContext},cookie,wfPath),ctx);
  assert.equal((await data(await validate())).valid,true);
  await data(await validate(foreign.cookie),404);await data(await validate(peer.cookie),409);await data(await validate(viewer.cookie),403);
@@ -95,14 +99,21 @@ try {
  assert.equal(calls,1);
 
  await data(await generate(foreign.cookie),404);await data(await generate(peer.cookie),409);await data(await generate(viewer.cookie),403);assert.equal(calls,1);
- mode="bad";await data(await generate(),422);assert.equal(calls,2);
- mode="redirect";await data(await generate(),422);assert.equal(calls,3);
+ single=true;const one=await data(await workflow(request({action:"generate-illustration-preview",scope:{kind:"preview",startIndex:1,count:1}},owner.cookie,wfPath),ctx));
+ assert.equal(one.semanticPreview.project.scenes.length,1);assert.equal(one.semanticPreview.project.scenes[0].narration,claims[0]);assert.equal(calls,2);single=false;
+ const {llmChat}=await import("../src/lib/ibismuh/llm");await assert.rejects(()=>llmChat({messages:[]},{localPreviewOutputTokens:768}),/Invalid local preview token budget/);assert.equal(calls,2);
+ mode="bad";await data(await generate(),422);assert.equal(calls,3);
+ mode="partial";await data(await generate(),422);assert.equal(calls,4);
+ mode="length";await data(await generate(),422);assert.equal(calls,5);
+ mode="reasoning";await data(await generate(),422);assert.equal(calls,6);
+ mode="overbudget";await data(await generate(),422);assert.equal(calls,7);
+ mode="redirect";await data(await generate(),422);assert.equal(calls,8);
  await db.userSetting.update({where:{userId_key:{userId:owner.userId,key:"ai.chat"}},data:{value:JSON.stringify({...local,baseUrl:"https://never.example.invalid/v1"})}});
- await data(await generate(),422);assert.equal(calls,3);
+ await data(await generate(),422);assert.equal(calls,8);
  await db.userSetting.update({where:{userId_key:{userId:owner.userId,key:"ai.chat"}},data:{value:JSON.stringify({...local,model:"qwen3:cloud"})}});
- await data(await generate(),422);assert.equal(calls,3);
+ await data(await generate(),422);assert.equal(calls,8);
  await db.userSetting.update({where:{userId_key:{userId:owner.userId,key:"ai.chat"}},data:{value:JSON.stringify({...local,provider:"openai"})}});
- await data(await generate(),422);assert.equal(calls,3);
+ await data(await generate(),422);assert.equal(calls,8);
  // Rotate actual persisted Settings after the second exact selection read
  // returns the old bytes but before gated dispatch. Local admitDispatch
  // itself returns immediately, so instrument the DB read only in this
@@ -122,7 +133,7 @@ try {
    }
    return rows;
  }});
- try{await data(await generate(),422);assert.ok(rotated&&localReads>=3);assert.equal(calls,3);}
+ try{await data(await generate(),422);assert.ok(rotated&&localReads>=3);assert.equal(calls,8);}
  finally{Object.defineProperty(delegate,"findMany",{configurable:true,writable:true,value:originalFindMany});}
  __installTestTransport(null);
  const same=await data(await call());assert.equal(same.semanticPreview.previewFingerprint,accepted.semanticPreview.previewFingerprint);
@@ -143,5 +154,5 @@ try {
  // Expose only for local browser frame inspection of actual route output.
  const fs=await import("node:fs");if(process.env.WB_REVIEWED_PREVIEW_OUTPUT)fs.writeFileSync(process.env.WB_REVIEWED_PREVIEW_OUTPUT,JSON.stringify(accepted.semanticPreview));
  if(process.env.WB_REVIEWED_PREVIEW_OUTPUT)fs.writeFileSync(process.env.WB_REVIEWED_PREVIEW_OUTPUT+".api",JSON.stringify(generated));
- console.log("PASS actual authenticated preview route: exact two claims, native board and asset receipt, deterministic fingerprint, seven stale/forged/foreign/scope refusals, guided approval gate, no persisted board/assets/job or render authority.");
+ console.log("PASS actual authenticated V1/compact V2 preview route: exact source and deterministic native receipts; scoped 768/1536 local caps; partial, truncated, stale, forged, foreign, redirect and provider refusals; guided gate; no board/assets/job or render authority.");
 } finally {__installTestTransport(null);globalThis.fetch=oldFetch;setClaiming(!resolveNoClaim());for(const org of orgs)await db.organization.delete({where:{id:org}}).catch(()=>null);for(const id of users)await db.user.delete({where:{id}}).catch(()=>null);await db.$disconnect();}

@@ -64,7 +64,11 @@ export function readCommonsStillCandidate(raw:unknown):CommonsStillCandidate{
  const meta=object(info.extmetadata);
  const value=(k:string):string|null=>{const item=object(meta?.[k]);return item?.source==="commons-desc-page"&&typeof item.value==="string"&&item.value.length<=4000?item.value:null;};
  const license=value("LicenseUrl"),artist=value("Artist"),credit=value("Credit"),description=value("ImageDescription"),copyrighted=value("Copyrighted");
- const creator=artist&&plain(artist),origin=credit&&plain(credit),summary=description&&plain(description);
+ const creator=artist&&plain(artist),origin=credit&&plain(credit);
+ // Commons descriptions may contain ordinary prose line breaks. Only this
+ // display field may normalize CR/LF/TAB; rights, creator, credit and URL
+ // checks remain unchanged. Reject every other control before trim/markup.
+ const summary=description&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(description)&&plain(description.replace(/[\t\r\n]+/gu," "));
  if(value("LicenseShortName")!=="CC0"||!license||!normalizedCc0(license)||value("AttributionRequired")?.toLowerCase()!=="false"||value("Restrictions")!==""||!creator||!origin||origin.toLowerCase()!=="own work"||!summary||!copyrighted||!["true","false"].includes(copyrighted.toLowerCase()))fail("Not reviewed CC0 own-work metadata or source restrictions unknown");
  const sha1=text(info.sha1,40),timestamp=text(info.timestamp,40),size=info.size,width=info.width,height=info.height,mime=info.mime;
  if(!sha1||!/^([a-f0-9]{40})$/.test(sha1)||!timestamp||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(timestamp)||!Number.isFinite(Date.parse(timestamp))||!validInt(size,1,MAX_BYTES)||!validInt(width,1,8192)||!validInt(height,1,8192)||width*height>MAX_PIXELS||(mime!=="image/jpeg"&&mime!=="image/png"))fail("Original media identity or bounded image format unavailable");

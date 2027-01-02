@@ -29,10 +29,30 @@ const hash=(b:Buffer)=>createHash("sha256").update(b).digest("hex");
 const bytes=publicDir?await fs.readFile(path.join(publicDir,"image.jpg")):await sharp({create:{width:160,height:120,channels:3,background:"#204769"}}).jpeg().toBuffer();
 const filename="Fictional_turbine.jpg",md5=createHash("md5").update(filename).digest("hex"),pageId=14624935;
 const page=publicDir?JSON.parse(await fs.readFile(path.join(publicDir,"metadata.json"),"utf8")).query.pages[0]:
- {pageid:pageId,ns:6,title:"File:Fictional turbine.jpg",imagerepository:"local",imageinfo:[{timestamp:"2026-01-01T00:00:00Z",size:bytes.length,width:160,height:120,url:`https://upload.wikimedia.org/wikipedia/commons/${md5[0]}/${md5.slice(0,2)}/${filename}`,descriptionurl:`https://commons.wikimedia.org/wiki/File:${filename}`,sha1:createHash("sha1").update(bytes).digest("hex"),mime:"image/jpeg",extmetadata:Object.fromEntries(Object.entries({LicenseShortName:"CC0",LicenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/",AttributionRequired:"false",Restrictions:"",Artist:"Fixture",Credit:"Own work",ImageDescription:"Fictional turbine",Copyrighted:"True"}).map(([k,value])=>[k,{source:"commons-desc-page",value}]))}]};
+ {pageid:pageId,ns:6,title:"File:Fictional turbine.jpg",imagerepository:"local",imageinfo:[{timestamp:"2026-01-01T00:00:00Z",size:bytes.length,width:160,height:120,url:`https://upload.wikimedia.org/wikipedia/commons/${md5[0]}/${md5.slice(0,2)}/${filename}`,descriptionurl:`https://commons.wikimedia.org/wiki/File:${filename}`,sha1:createHash("sha1").update(bytes).digest("hex"),mime:"image/jpeg",extmetadata:Object.fromEntries(Object.entries({LicenseShortName:"CC0",LicenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/",AttributionRequired:"false",Restrictions:"",Artist:"Fixture",Credit:"Own work",ImageDescription:"Fictional turbine\r\nNear a field\twith a path.",Copyrighted:"True"}).map(([k,value])=>[k,{source:"commons-desc-page",value}]))}]};
 const candidate=readCommonsStillCandidate(page);
 assert.equal(candidate.pageId,pageId);
 if(publicDir){assert.equal(candidate.sourceSha1,"0c19ca0cbefddaca80a1326874a6eaef62cdd26c");assert.equal(hash(bytes),"c15277d820e018b173cd8779ca793d21bbbc341624f7176d1d329f5d9b1becd8");}
+// Standard multiline descriptive prose only. The route fixture itself
+// exercises preview/import canonical equality with CR/LF/TAB metadata.
+if(!publicDir)assert.equal(candidate.description,"Fictional turbine Near a field with a path.");
+const metadataWith=(key:string,value:string)=>{const clone=structuredClone(page);clone.imageinfo[0].extmetadata[key].value=value;return clone;};
+assert.equal(readCommonsStillCandidate(metadataWith("ImageDescription","<span class=\"description\">Wind turbine\r\nnear a field\twith a path.</span>")).description,"Wind turbine near a field with a path.");
+for(const description of ["Text\u0000bad","\u000bText","Text\u000c","Text\u001b bad","Text\u007f bad","Text\u0085 bad","<em>unknown markup</em>","<span class=\"x\"><b>nested</b></span>"])assert.throws(()=>readCommonsStillCandidate(metadataWith("ImageDescription",description)));
+for(const [key,value] of [["Artist","Fixture\nother"],["Credit","Own\twork"],["LicenseShortName","CC BY-SA 4.0"],["LicenseUrl","https://creativecommons.org/licenses/by-sa/4.0/"],["LicenseUrl","https://example.test/publicdomain/zero/1.0/"],["Restrictions","restricted"]])assert.throws(()=>readCommonsStillCandidate(metadataWith(key,value)));
+const wrongUrl=structuredClone(page);wrongUrl.imageinfo[0].url="https://example.test/photo.jpg";assert.throws(()=>readCommonsStillCandidate(wrongUrl));
+// Optional authentic public metadata-only diagnostic: no image bytes or
+// network needed; raw response fingerprint and reviewed source identity exact.
+const multilineFile=process.env.COMMONS_MULTILINE_METADATA_FILE;
+if(multilineFile){
+ const raw=await fs.readFile(multilineFile);assert.equal(hash(raw),"09a191224ee90cc6f6f38d71b6dcd65bd3f89c87012415b8f7e3ec4765646699");
+ const data=JSON.parse(raw.toString("utf8"));assert.equal(data.query.pages.length,1);
+ const value=data.query.pages[0].imageinfo[0].extmetadata.ImageDescription.value;assert.ok(value.includes("\n"));
+ const parsed=readCommonsStillCandidate(data.query.pages[0]);assert.equal(parsed.pageId,46577226);assert.equal(parsed.creator,"Kiwiev");assert.equal(parsed.credit,"Own work");assert.equal(parsed.licenseLabel,"CC0-1.0");assert.equal(parsed.licenseUrl,"https://creativecommons.org/publicdomain/zero/1.0/");assert.equal(parsed.description,value.replace(/[\t\r\n]+/gu," ").trim());
+ assert.equal(parsed.sourceSha1,"ec4df2855eecdde98d61dd6a8fc56dc66ca8f094");assert.equal(parsed.sourceBytes,3681280);assert.equal(parsed.sourceTimestamp,"2016-01-24T15:37:24Z");assert.equal(parsed.originalUrl,"https://upload.wikimedia.org/wikipedia/commons/1/1b/Wind_turbine_in_lush_field%2C_Austria_-_CC0_1.0_Universal_Public_Domain_Dedication.jpg");
+ assert.equal(hash(raw),"09a191224ee90cc6f6f38d71b6dcd65bd3f89c87012415b8f7e3ec4765646699");
+ console.log("PASS exact captured multiline CC0 metadata: raw SHA unchanged, producer/source/rights identity retained, only description whitespace normalized; original photo bytes not acquired.");
+}
 const calls:{kind:string;path:string}[]=[],timeouts:number[]=[];
 let mode:"ok"|"busy"|"rights"|"metadata"|"hash-change"|"bytes"|"wrong-page"|"oversize"|"http"|"redirect"|"timeout"|"nonimage"="busy";
 const newPage=()=>structuredClone(page);
